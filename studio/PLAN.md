@@ -82,7 +82,7 @@ synths, effects and samples into the build. `src/NAME/README.md` (not published)
   piano roll and take the pointer where `hit` returns an object. `view.x(beat) y(row) beatAt(x) rowAt(y) ask()` give the coordinates (see `view.js`).
 - `app.on(fn(what: Set))`: something in `app.state` or the project changed; `app.model.on(fn(change))`: `{kind: 'edit'|'undo'|'load'|..., label, prev, whole, quiet}`; `app.player.on(fn(what))`.
 - `app.edit(label, project => project, {merge?, quiet?})` is one undo step; `quiet` when your tool says itself what it did. `app.project`, `app.index` (maps of tracks, patterns, clips), `app.readOnly`
-  (the original is shown: changing is impossible), `app.say(text, {label, run})` (a line at the bottom), `ui.js`: `icon menu under dialog say announce esc`.
+  (the original is shown: changing is impossible), `app.say(text, {label, run})` (what came of a press, in the line below the song), `app.warn` (the same, for what is about to be lost), `app.partner.say` (everything else: part 10), `ui.js`: `icon menu under dialog say announce esc`.
 - `app.tools`: a promise, resolved when all tools are installed. A tool that uses another one looks for it when it is needed (`app.takes?.propose(...)`), not while loading, and copes when it is not there.
 
 **What the tools share** (these work now, in a simple form; their owners make them better behind the same calls):
@@ -412,6 +412,8 @@ On the page since 00:58, 25 December: eighteen songs written whole behind eleven
 On the page since 01:44: "Install" stands in a browser, too, and says in three steps how it is done there, with the names of Claude's own help page (the person did not know how to install it: whatever is explained once has to be explained where they stand); a hummed or jammed song stands in its week on the wall.
 
 On the page since 02:06: the first line somebody types for a clip stays when Claude's three arrive.
+
+On the page since 03:29: a line of the words that was written by hand is never replaced by Claude's second reading (found by the readers of the next version; it had been online since the third round). Since 04:02: one part sung again inside a longer take leaves what is sung before and behind it whole (the same readers).
 
 On the shared branch, for the next one: "Mix it"; "As I sang it" and "In tune" as two equal buttons; two questions about one's own story before Claude writes the words; the person's tune and words are put back when a change of Claude's touches them unasked; last choruses that come home; ideas unlike the last songs; "Sing" beside Play, and one hum into all verses; one row "Your voice" for the recording and what is made from it, with one sentence about what was straightened; a change that plays by itself, before and after, once it is allowed; "Hear it once from the beginning?" before the first file; words about the person that make up no events, and never more than two questions; a clip whose words stay off the face before a wall of any colour, with first line and caption by hand; a loop from the disk that ends with the song.
 

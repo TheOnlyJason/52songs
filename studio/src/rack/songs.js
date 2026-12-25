@@ -4,7 +4,6 @@ import { METERS, STYLES, build, styleOf } from './styles.js';
 import { another, mark, memory } from '../fresh/next.js';
 import { chooser } from '../fresh/options.js';
 import { dialog, say } from '../ui.js';
-import { sized } from '../sized.js';
 import { bring } from '../arrive.js';
 import { yearly } from '../year/count.js';
 import { blobs } from '../blobs.js';
@@ -49,13 +48,14 @@ export class Songs {
     const go = () => { const v = parseFloat(bpm.value); if (!(v >= 40 && v <= 260)) { wrong.textContent = 'The tempo has to be a number, 40 to 260 beats per minute'; bpm.focus(); return false; } this.make({ style: style.id, own: songFor(style), bpm: v, key: `${tonic.value} ${mode.value}`, meter: meter.value, title: tidy(title.value) || (style.id === 'empty' ? 'My song' : `My ${style.name} song`) }); };
     const d = dialog('New song', box, [{ label: 'Make the song', main: true, run: go }], { light: true }), beside = d.onpointerdown, opened = performance.now();
     d.onpointerdown = e => { if (performance.now() - opened > 500) beside(e); };   // the second click of a double click on the button lands beside the dialog
-    d.addEventListener('close', () => { clearTimeout(pointing); this.shown = null; preview.end(); }, { once: true }); preview.warm(options()); for (const f of [title, bpm]) f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (go() !== false) d.close(); } };
+    // on a busy page "close" is told long after the dialog has gone: whoever presses Escape and then Space would hear the style instead of their song
+    const over = () => { for (const ev of ['cancel', 'close']) d.removeEventListener(ev, over); clearTimeout(pointing); this.shown = null; preview.end(); }; for (const ev of ['cancel', 'close']) d.addEventListener(ev, over); preview.warm(options()); for (const f of [title, bpm]) f.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (go() !== false) d.close(); } };
   }
   /** opened(): as soon as the song is there, which on a first visit is long before all tools are */
   async make({ style, bpm, key, meter, title, own = null, more, opened }) {
     const at = this.preview.take(), p = build({ style, own, bpm, key, meter, title: this.free(title), week: newId() }); Object.assign(p, more); if (own) memory.add(own); await this.start(p); opened?.(); await this.app.tools; const steps = style === 'empty' || !this.app.upright?.(); if (steps) { this.app.shell.go('rack'); this.app.rack?.home(); this.app.rack?.list.focus({ preventScroll: true }); } else { this.app.set({ desk: 'rack' }); this.app.rack?.home(); this.app.whole({ quiet: true }); }   // else Space presses the button the dialog came from
     if (at !== null) await this.app.player.play(at).catch(() => {}); this.app.player.trying = false;
-    say(style === 'empty' ? `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} steps to build a beat. Play makes it go round.` : `Your ${styleOf(style).name} beat: ${sized(this.app.project)}. ${at === null ? 'Press Play' : 'Change what you like while it plays'}`, style === 'empty' && this.app.record ? { label: 'Hum a tune', run: () => this.app.record.hum.tune() } : null, style === 'empty' ? 12000 : 7000);
+    say(style === 'empty' ? `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} steps to build a beat. Play makes it go round.` : `Your ${styleOf(style).name} beat goes round. ${at === null ? 'Press Play' : 'Change what you like while it plays'}`, style === 'empty' && this.app.record ? { label: 'Hum a tune', run: () => this.app.record.hum.tune() } : null, style === 'empty' ? 12000 : 7000);
   }
   async start(p) { p = { ...p, src: p.week }; this.all = [{ week: p.week, title: p.title, bpm: p.bpm, sketch: p.sketch, at: Date.now(), ...yearly(p) }, ...this.all.filter(s => s.week !== p.week)]; await this.open(p.week, { project: p, fresh: true }); }
   rename() {

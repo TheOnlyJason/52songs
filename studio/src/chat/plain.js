@@ -48,6 +48,8 @@ export function names(p) {
   if (p.tracks.filter(t => /vocal|backing/.test(t.role)).length > 1) for (const w of ['vocals', 'voices']) { add(w, '?'); add(w, '??'); }
   for (const t of p.tracks) { const w = clean(t.name.replace(/\(.*\)/, '')); for (const v of [w, singular(w), `${singular(w)}s`]) whole(v, t.id); }
   const kit = p.tracks.find(t => t.kind === 'drums' && t.role === 'drums') || p.tracks.find(t => t.kind === 'drums'), rows = kit ? kit.rows.map(r => [clean(r), `${kit.id}#${r}`]) : [], last = new Map(); for (const [w, id] of rows) for (const v of new Set([w, `${w}s`])) if (!all.has(v)) { whole(v, id); if (p.tracks.some(t => t !== kit && t.kind === 'drums' && t.role !== 'fx' && t.rows.some(r => clean(r) === w))) add(v, '?'); } for (const [w, id] of rows) { const v = w.split(' ').pop(); last.set(v, last.has(v) ? null : id); } for (const [w, id] of last) for (const v of [w, `${w}s`]) if (!all.has(v)) { if (id) whole(v, id); else { full.add(v); all.set(v, new Set(['?', '??'])); } }
+  // Who has sung means themselves, whatever an instrument is called.
+  const sung = p.tracks.filter(t => t.kind === 'audio' && /vocal|lead|backing/.test(t.role)), main = sung.find(t => t.role === 'vocal') || sung[0]; if (main) for (const w of ['voice', 'my voice', 'my own voice', 'vocal']) all.set(w, new Set([main.id]));
   return new Map([...all].map(([w, s]) => [w, s.size === 1 ? [...s][0] : null]));
 }
 const longest = l => [...l].sort((a, b) => b.length - a.length), escaped = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

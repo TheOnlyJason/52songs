@@ -91,3 +91,8 @@ test('no name hides one that the same file brings in from another: joined from t
   }
   assert.ok(files.length > 100); assert.deepEqual(hidden, []);
 });
+// three times in two days a comment set into a long line has switched off what stood behind it, and the page went on without a word
+test('no comment swallows the rest of its line', () => {
+  const swallows = l => { const m = /(?<=[;{}),\]]) +\/\/ (.*)$/.exec(l); return Boolean(m) && /=> ?[{(]|\)\);|\bif \(.*\) \w+.*[;}]|[;}] *(const|let|return|await) /.test(m[1]); }; assert.ok(swallows('run();   // known only later if (fresh) await go();')); assert.ok(!swallows('run();   // whoever sent it is known only later (see store.js)'));
+  const root = new URL('../../src/', import.meta.url), odd = fs.readdirSync(root, { recursive: true }).filter(f => /\.js$/.test(f)).flatMap(f => fs.readFileSync(new URL(f, root), 'utf8').split('\n').flatMap((l, i) => swallows(l) ? [`${f}:${i + 1}`] : [])); assert.deepEqual(odd, []);
+});

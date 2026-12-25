@@ -138,8 +138,12 @@ Whoever says yes to everything has never heard the difference. So the page can p
 
 Not when something plays already, while somebody types, records, sings or reads a window, for words only, for what is taken back from the list, or for what somebody has just done by ear. Space ends it, and the message then offers "Switch that off"; Keep and Undo also end the sound, because the page began it. The menu has the same switch.
 
-While the ideas play, the green button means the one that is heard. A small repair of the ear that arrives while Before still sounds takes its place in After (`compare.keeps`); once After was heard (`take.listened`), it is only asked about.
+What the page began, the page ends: a press on another block, Mute, Undo or any other edit makes it quiet (`compare.stop` looks at `itself.run`); only a press on a version or on Play makes it the person's. It does not play into a microphone that listens to a wish.
+
+While the ideas play, Keep means the one that is heard, and afterwards the one heard last, until another is chosen or the song is edited: `takes.meant()`, for the button, the key and the typed "keep this one" alike. A small repair of the ear that arrives while Before still sounds takes its place in After (`compare.keeps`); once After was heard (`take.listened`), it is only asked about.
 
 `src/heard.js`: which bars of a song were ever played, and one question before its first MP3 or clip, "Hear it once from the beginning?", once for each song and never again after a no for two of them. `await app.heardOnce()`: true, go on with the file.
 
 In the tests both are off (`test/page.cjs`) unless a page is opened with `plays: true` or `fresh: true`.
+
+`propose` runs `alongside` (`src/sing/one.js`) over every version: the doubles of a voice are out of sight and go along when Claude moves, cuts or removes its blocks.

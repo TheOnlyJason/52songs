@@ -2,7 +2,7 @@
 
 /** what stands in the line first. A lower one waits */
 export const WEIGHTS = { lost: 1, done: 2, question: 3, next: 4, hint: 5 };
-const LAST = 12, READ = 45, TIRED = 30000, STALE = 8000;
+const LAST = 12, READ = 45, TIRED = 30000, STALE = 8000, OPENING = 1000, STOOD = 45000;
 /** long enough to be read, longer with a button that may be wanted */
 const lasting = (text, buttons) => Math.min(Math.max(1600 + text.length * READ, buttons.length ? 9000 : 2600), 15000);
 
@@ -14,22 +14,24 @@ const lasting = (text, buttons) => Math.min(Math.max(1600 + text.length * READ, 
  *   id        what it is about. A new sentence with the same id takes the place of the old one; one of weight 4 or 5 that was passed over is not said again (4: in this song, 5: ever)
  *   until     how long it holds: ms on the screen, 'change' (the next edit of the song), 'song' (another song is opened), or a function that says whether it still holds.
  *             An array: whatever comes first. Without it: 1, 3 and 4 until they are taken away, 2 and 5 as long as reading takes
+ *   again     the giver keeps in mind itself what was passed over
  *   from      who says it, for the memory: 'doctor', 'words' ...
  *   gone      called once when it is over: gone('pressed' | 'no' | 'time' | 'change' | 'song' | 'replaced' | 'taken' | 'stale')
  * }) -> {take(), renew(patch), shown, over}
  */
 export class Partner {
-  /** silent(): 'all' while somebody records, sings or jams (only what is about to be lost is said), 'still' while they type, have a window open or have just pressed (what stands there stays, answers to a press come), or '' */
-  constructor({ draw = () => {}, now = () => performance.now(), later = (f, ms) => setTimeout(f, ms), cancel = t => clearTimeout(t), silent = () => '', store = null, song = () => null } = {}) {
-    Object.assign(this, { draw, now, later, cancel, silent, store, song, items: [], shown: null, log: [], serial: 0, passed: new Map(), subs: new Set() }); for (const id of store?.get() || []) this.passed.set(id, null);
+  /** asked(): whether somebody has pressed something just now: what comes of that is said at any time, a button that seems dead is worse than a word.
+   *  silent(): 'all' while somebody records, sings or jams (only what is about to be lost is said), 'still' while they type, have a window open or have just pressed (what stands there stays, answers to a press come), or '' */
+  constructor({ draw = () => {}, now = () => performance.now(), later = (f, ms) => setTimeout(f, ms), cancel = t => clearTimeout(t), silent = () => '', asked = () => false, store = null, song = () => null } = {}) {
+    Object.assign(this, { draw, now, later, cancel, silent, asked, store, song, items: [], shown: null, log: [], serial: 0, passed: new Map(), subs: new Set() }); for (const id of store?.get() || []) this.passed.set(id, null);
   }
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
 
-  say({ text, buttons = [], weight = 2, id = null, until, from = '', gone = null }) {
+  say({ text, buttons = [], weight = 2, id = null, until, from = '', gone = null, again = false }) {
     const list = buttons.filter(Boolean); if (list.length > 3) throw new Error(`three buttons at most: ${list.map(b => b.label).join(', ')}`); if (!(weight >= 1 && weight <= 5)) throw new Error(`no such weight: ${weight}`);
-    const it = { text, buttons: list, weight, id, from, gone, until: [until ?? []].flat(), at: this.now(), n: ++this.serial, over: false, seen: 0, since: null }, handle = { take: () => this.end(it, 'taken'), renew: patch => this.renew(it, patch), get shown() { return it.shown === true; }, get over() { return it.over; } }; it.handle = handle;
-    if (id !== null && weight >= 4 && this.wasPassed(id, weight)) { it.over = true; return handle; }
-    const same = id !== null && this.items.find(o => o.id === id); if (same) this.end(same, 'replaced', true);
+    const it = { text, buttons: list, weight, id, from, gone, again, until: [until ?? []].flat(), at: this.now(), n: ++this.serial, over: false, seen: 0, answer: weight === 2 && this.asked(), since: null }, handle = { take: () => this.end(it, 'taken'), renew: patch => this.renew(it, patch), get shown() { return it.shown === true; }, get over() { return it.over; } }; it.handle = handle;
+    if (id !== null && weight >= 4 && !again && this.wasPassed(id, weight)) { it.over = true; return handle; }
+    const same = id !== null && this.items.find(o => o.id === id); it.next = Boolean(same && (same === this.shown || same.seen || same.next)); if (same) this.end(same, 'replaced', true);
     // what came of the last press is about the last press: an older answer has no place any more
     if (weight === 2) for (const o of this.items.filter(k => k.weight === 2)) this.end(o, 'replaced', true);
     this.items.push(it); this.settle(); return handle;
@@ -38,7 +40,7 @@ export class Partner {
     if (it.over) return; const { text, buttons, until } = patch; if (text !== undefined) it.text = text; if (buttons) it.buttons = buttons.filter(Boolean).slice(0, 3); if (until !== undefined) it.until = [until].flat(); if (it === this.shown) this.show(it, true); else this.settle();
   }
   wasPassed(id, weight) { if (!this.passed.has(id)) return false; const where = this.passed.get(id); return where === null || weight === 4 && where === this.song(); }
-  pass(it) { if (it.id === null || it.weight < 4) return; const ever = it.weight === 5; this.passed.set(it.id, ever ? null : this.song()); if (ever) this.store?.set([...this.passed].filter(([, where]) => where === null).map(([id]) => id)); }
+  pass(it) { if (it.id === null || it.weight < 4 || it.again) return; const ever = it.weight === 5; this.passed.set(it.id, ever ? null : this.song()); if (ever) this.store?.set([...this.passed].filter(([, where]) => where === null).map(([id]) => id)); }
 
   words(it) { return typeof it.text === 'function' ? it.text() : it.text; }
   /** what holds it: how long it has stood there, and whether it is still true */
@@ -51,12 +53,13 @@ export class Partner {
       const now = this.now(), quiet = this.silent();
       for (const it of [...this.items]) {
         if (!this.holds(it)) this.end(it, 'change', true); else if (it === this.shown && it.seen + now - it.since >= this.time(it)) this.end(it, 'time', true);
-        else if (it.weight === 2 && it !== this.shown && now - it.at > (it.buttons.length ? TIRED : STALE)) this.end(it, 'stale', true);
+        else if (it.weight === 2 && it !== this.shown && this.time(it) < Infinity && now - it.at > (it.buttons.length ? TIRED : STALE)) this.end(it, 'stale', true);
       }
-      const may = this.items.filter(it => quiet !== 'all' || it.weight === 1), first = may.sort((a, b) => a.weight - b.weight || (a.weight === 5 ? a.n - b.n : b.n - a.n))[0] || null;
-      // under a hand that writes or has just pressed nothing new appears; what stands there may go
-      const wait = quiet === 'still' && first && first !== this.shown && first.weight > 2; if (!wait || this.shown && !this.items.includes(this.shown)) this.show(wait ? null : first);
-      const left = this.shown && this.time(this.shown) - this.shown.seen - (now - this.shown.since), next = Math.min(Number.isFinite(left) && this.shown ? Math.max(left, 0) + 1 : Infinity, this.items.length && quiet ? 250 : Infinity, this.items.some(it => it.until.some(u => typeof u === 'function')) ? 1000 : Infinity); if (next < Infinity) this.timer = this.later(() => this.settle(), next);
+      const may = this.items.filter(it => quiet !== 'all' || it.weight === 1 || it.answer), rank = it => it.weight === 4 && it.seen + (it === this.shown ? now - it.since : 0) >= STOOD ? 6 : it.weight, first = may.sort((a, b) => rank(a) - rank(b) || (a.weight === 5 ? a.n - b.n : b.n - a.n))[0] || null;
+      // a next step nearly always stands there: one that nobody has answered for long lets a hint speak, else no hint ever would
+      // under a hand that writes or has just pressed nothing new appears, but the next word on the same matter; what stands there may go
+      const wait = quiet === 'still' && first && first !== this.shown && first.weight > 2 && !first.next && !first.seen; if (!wait || this.shown && !this.items.includes(this.shown)) this.show(wait ? null : first);
+      const left = this.shown && this.time(this.shown) - this.shown.seen - (now - this.shown.since), next = Math.min(Number.isFinite(left) && this.shown ? Math.max(left, 0) + 1 : Infinity, this.items.length && quiet ? 100 : Infinity, this.shown?.weight === 4 && this.items.some(it => it.weight === 5) ? 1000 : Infinity, this.items.some(it => it.until.some(u => typeof u === 'function')) ? 1000 : Infinity); if (next < Infinity) this.timer = this.later(() => this.settle(), next);
     } finally { this.settling = false; } if (this.again) { this.again = false; this.settle(); }
   }
   show(it, renewed = false) {
@@ -76,12 +79,15 @@ export class Partner {
 
   /** the song was edited: what was only true until then goes */
   changed() { for (const it of this.items.filter(o => o.until.includes('change'))) this.end(it, 'change', true); this.settle(); }
-  opened() { for (const it of this.items.filter(o => o.until.includes('song') || o.weight === 2 || o.weight === 3)) this.end(it, 'song', true); this.settle(); }
+  /** another song: what was said about the last one goes, but not what was said while this one was being opened */
+  opened() { for (const it of this.items.filter(o => o.until.includes('song') || o.weight === 3 || o.weight === 2 && this.now() - o.at > OPENING)) this.end(it, 'song', true); this.settle(); }
   /** "Yes", "no", "undo": an answer to the sentence in the line, typed or spoken somewhere else. True when it was one */
   answer(words) {
     const it = this.shown, s = String(words || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim(); if (!it?.buttons.length || !s) return false; const named = it.buttons.findIndex(b => b.label.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').trim() === s), no = it.buttons.findIndex(b => b.no);
     const k = named >= 0 ? named : /^(yes|yeah|yep|ok|okay|sure|do it|please do|yes please|go ahead)$/.test(s) && it.weight >= 3 ? 0 : /^(no|nope|not now|no thanks|leave it)$/.test(s) && it.weight >= 3 ? no : -1; if (k < 0) return false; this.press(k); return true;
   }
+  /** the answer that holds now, also while something weightier stands in the line */
+  last() { const it = this.items.find(o => o.weight === 2); return it ? this.words(it) : ''; }
   /** the last twelve sentences and what became of them, for Claude: the newest last */
   told() { return this.log.map(e => ({ said: e.text, ...(e.from ? { from: e.from } : {}), ...(e.buttons.length ? { buttons: e.buttons } : {}), answer: e.pressed || (this.shown?.entry === e ? 'stands there now' : 'nothing') })); }
 }
