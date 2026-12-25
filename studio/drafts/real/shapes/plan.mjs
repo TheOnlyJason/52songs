@@ -5,3 +5,5 @@ export const shapeOf = text => { const l = line(text).notes, top = Math.max(...l
 export const TUNES = Object.entries(SEEDS).flatMap(([style, b]) => b.turns.map((t, turn) => ({ id: `${style}-${turn}`, style, turn, key: styleOf(style).key, bpm: styleOf(style).bpm, t })));
 /** two orders for a tune: never the shape it has, never twice the same, the peak never in bar 7 */
 export const ordersOf = i => { const was = shapeOf(TUNES[i].t.hook), out = []; for (let k = 0; out.length < 2; k++) { const start = STARTS[(i * 2 + k) % 6], peak = PEAKS[(i * 3 + k * 2) % 7]; if (peak === was.peak || out.some(o => o.peak === peak || o.start === start) || start === 'on' && was.start === 'on') continue; out.push({ start, peak }); } return out; };
+/** the second round, small means: c is the tune with a run-up, d has the summit in bar 5 and again in 7. Tunes that have their summit elsewhere or begin after a rest as it is get no d or c */
+export const smallOf = i => { const was = shapeOf(TUNES[i].t.hook); return { c: { start: 'before', peak: was.peak, keep: 7 }, ...(was.peak === '7' ? { d: { peak: i % 3 === 2 ? '5' : 'twice', keep: 4 } } : {}) }; };
