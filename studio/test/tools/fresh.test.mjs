@@ -13,10 +13,12 @@ import { BAND_LEVELS } from '../../src/fresh/band-levels.js';
 import { BANDS } from '../../src/fresh/bands.js';
 import { BEATS } from '../../src/fresh/beats.js';
 import { faults } from '../../src/fresh/check.js';
-import { fresh, guests } from '../../src/fresh/index.js';
+import { fresh, guests, tuneOf } from '../../src/fresh/index.js';
 import { reminds } from '../../src/fresh/known.js';
 import { LEVELS } from '../../src/fresh/levels.js';
 import { another, mark } from '../../src/fresh/next.js';
+import { SHAPES } from '../../src/fresh/shape-list.js';
+import { shapesOf, upbeatOf } from '../../src/fresh/shapes.js';
 import { PLAYERS, REACH } from '../../src/fresh/players.js';
 import { wholeOf, wholes } from '../../src/fresh/whole.js';
 
@@ -43,6 +45,18 @@ test('ten songs of a style are played by several bands, in minor and in major', 
   for (const [id, l] of Object.entries(BANDS)) for (const b of l) { const mine = new Set(b.parts.map(p => p.voice)), usual = SEEDS[id].parts.map(p => p.voice); assert.ok(usual.filter(v => mine.has(v)).length <= 3, `${id} ${b.id} is the usual band`); for (const bar of b.parts.flatMap(p => [...(p.figures || []).flat(), ...(p.verse || [])])) assert.ok(Math.abs(bar.split(' ').reduce((n, x) => n + +x.split(':')[1], 0) - 4) < 0.01, `${id} ${b.id}: ${bar}`); }
 });
 test('a whole song plays the drums it names, and no instrument has the name of what a person sings', () => { for (const w of wholes()) { const own = wholeOf(w); for (const [row, sound] of Object.entries(w.sounds || {})) assert.equal(own.kit.find(r => r[0] === row)?.[1], sound, `${w.title} ${row}`); for (const p of own.seeds.parts) assert.doesNotMatch(p.name, /^(second )?voice$/i, w.title); assert.deepEqual(Object.keys(w.beat).filter(k => !['hook', 'verse', 'build', 'fill', 'last'].includes(k)), [], w.title); if (w.opens) assert.ok(own.seeds.parts.some(p => p.name === w.opens), w.title); for (const k of Object.keys(w.level || {})) assert.ok(k === 'Drums' || own.seeds.parts.some(p => p.name === k), `${w.title}: ${k}`); } });
+test('a tune in another shape: every bar is whole, what runs up to the hook also stands before the first one, and who had one shape has had the tune', () => {
+  const full = (text, n, what) => { const l = text.split(' | '); assert.equal(l.length, n, what); l.forEach((b, i) => assert.ok(Math.abs(b.trim().split(/\s+/).reduce((a, e) => a + +e.split(':')[1], 0) - 4) < 0.02, `${what} bar ${i + 1}: ${b}`)); };
+  for (const id of Object.keys(SHAPES)) { const [style, turn] = id.split('-'), old = fresh(styleOf(style), 5, { turn: +turn, asWritten: true });
+    shapesOf(style, +turn).forEach((_, i) => { const what = `${id} shape ${i + 1}`, t = tuneOf({ style, turn: +turn, shape: i + 1 }), up = upbeatOf(t.hook); full(t.hook, 8, what); full(t.answer, 8, what); full(t.tune, 8, what); full(t.pre.tune, 4, what);
+      if (up) for (const part of [t.pre.tune, t.tune, t.bridge.tune]) assert.ok(part.endsWith(up.up.map(e => `${e.what}:${+e.len.toFixed(4)}`).join(' ')), `${what}: ${part}`);
+      const own = fresh(styleOf(style), 5, { turn: +turn, shape: i + 1, asWritten: true }), p = M.prepare(build({ style, own, week: 'oshapes1' })); assert.ok(p.tracks.length > 3, what);
+      for (let seed = 0; seed < 4; seed++) { const next = another(styleOf(style), [mark(own)], seed); assert.notEqual(mark(next).tune, mark(old).tune, what); assert.ok(!mark(next).fours.some(x => mark(own).fours.includes(x)), what); } }); }
+});
+test('songs in a row do not all begin on the one and rise in bar 7', () => {
+  let bar7 = 0, one = 0, n = 0; for (let salt = 1; salt < 5; salt++) { const had = []; for (let i = 0; i < 26; i++) { const m = mark(another(styleOf(ids[(i * 5 + salt) % ids.length]), had, (i * 104729 + 17) * salt)); had.push(m); n++; const [peak, start] = m.shape.split(' '); if (peak === '7') bar7++; if (start === 'on') one++; } }
+  assert.ok(bar7 / n < 0.4, `bar 7 in ${bar7} of ${n}`); assert.ok(one / n < 0.5, `on the one in ${one} of ${n}`);
+});
 test('two songs that are one tune in two keys are told apart from others', () => { const [a, b] = ['synthwave', 'drill'].map((id, i) => mark(fresh(styleOf(id), 3, { turn: [1, 0][i], asWritten: true }))); assert.ok(a.fours.some(x => b.fours.includes(x))); });
 test('the same number makes the same song', () => { for (const id of ids) assert.deepEqual(fresh(styleOf(id), 4711), fresh(styleOf(id), 4711)); });
 test('tunes the page writes keep the rules of the written ones and are none of the old tunes on the list', () => {
