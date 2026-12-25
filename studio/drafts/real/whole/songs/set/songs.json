@@ -95,7 +95,7 @@
   "end": "F/C C7 | F",
   "players": [
    {
-    "name": "Voice",
+    "name": "Melody",
     "voice": "leadVoice",
     "role": "lead"
    },
@@ -130,7 +130,7 @@
   ],
   "level": {
    "Drums": 2.3,
-   "Voice": 2.07,
+   "Melody": 2.07,
    "Cello": 1.42,
    "Piano": 0.95,
    "Left hand": 2.5
@@ -230,7 +230,7 @@
   "end": "Gm7 A7 | Dm",
   "players": [
    {
-    "name": "Voice",
+    "name": "Melody",
     "voice": "leadVoice",
     "role": "lead"
    },
@@ -267,7 +267,7 @@
   ],
   "level": {
    "Drums": 1.27,
-   "Voice": 1.69,
+   "Melody": 1.69,
    "Piano": 1,
    "Cello": 1.5
   },
@@ -287,11 +287,6 @@
   "lead": "leadVoice",
   "echo": "real-harmonica",
   "beat": {
-   "sounds": {
-    "Kick": "live-hand-conga",
-    "Snare": "live-hand-conga-high",
-    "Hat": "live-hand-shaker"
-   },
    "hook": {
     "Kick": "x-----x---o-----|x-----x---------",
     "Snare": "----x--o----x-o-|----x--o--------",
@@ -388,7 +383,7 @@
   "end": "F#7 | Bm",
   "players": [
    {
-    "name": "Voice",
+    "name": "Melody",
     "voice": "leadVoice",
     "role": "lead"
    },
@@ -439,14 +434,19 @@
    }
   ],
   "level": {
-   "Drums": 1.16,
-   "Voice": 2.15,
+   "Drums": 2.03,
+   "Melody": 2.15,
    "Harmonica": 1.15,
    "Steel guitar": 0.45,
    "Accordion": 0.68,
    "Bass": 0.98
   },
-  "still": true
+  "still": true,
+  "sounds": {
+   "Kick": "live-hand-conga",
+   "Snare": "live-hand-conga-high",
+   "Hat": "live-hand-shaker"
+  }
  },
  {
   "id": "rnb-coat-chair",
@@ -484,7 +484,7 @@
   "end": "Db Eb7 | Ab",
   "players": [
    {
-    "name": "Voice",
+    "name": "Melody",
     "voice": "leadVoice",
     "role": "lead"
    },
@@ -593,7 +593,7 @@
   },
   "level": {
    "Drums": 0.77,
-   "Voice": 2.43,
+   "Melody": 2.43,
    "Electric piano": 0.62,
    "Deep bass": 0.71,
    "Finger bass": 1.29
@@ -678,9 +678,9 @@
    ]
   },
   "sounds": {
+   "Kick": "live-lofi-kick",
    "Snap": "rim-click",
-   "Hat": "live-dusty-hat",
-   "Kick": "live-lofi-kick"
+   "Hat": "live-dusty-hat"
   },
   "beat": {
    "hook": {
@@ -708,6 +708,10 @@
     "Kick": "x---------------",
     "Snare": "------------x-xo"
    }
+  },
+  "level": {
+   "Drums": 1.02,
+   "Upright bass": 0.8
   }
  },
  {
@@ -746,12 +750,12 @@
   "end": "Bm7b5 E7 | Am9",
   "players": [
    {
-    "name": "Voice",
+    "name": "Melody",
     "voice": "leadVoice",
     "role": "lead"
    },
    {
-    "name": "Second voice",
+    "name": "Hummed voices",
     "voice": "real-oohs",
     "role": "backing"
    },
@@ -844,8 +848,8 @@
   },
   "level": {
    "Drums": 0.78,
-   "Voice": 2.33,
-   "Second voice": 1.45,
+   "Melody": 2.33,
+   "Hummed voices": 1.45,
    "Jazz organ": 0.67,
    "Upright bass": 1.29
   },
@@ -934,7 +938,7 @@
   "end": "Bm7 E7 | A",
   "players": [
    {
-    "name": "Voice",
+    "name": "Melody",
     "voice": "leadVoice",
     "role": "lead"
    },
@@ -965,7 +969,7 @@
   "level": {
    "808": 0.51,
    "Drums": 0.67,
-   "Voice": 1.48,
+   "Melody": 1.48,
    "Pluck": 1.32
   }
  },
