@@ -28,10 +28,12 @@ Songs saved before the desk (`src/mixer/places.js`, `src/rack/desk.js`) sound as
 
 One press for somebody who does not mix: `app.doctor.mix()`. It resolves to the one sentence about what one hears now (for Claude, too), or to why nothing happened.
 
-1. `check()` on the song without an earlier finish; what the person has turned by hand (`byHand`, `against`) is left alone.
-2. `mend()`: all fixes, heard again. If they get in each other's way, the first half of them, then the first one, then none.
-3. `finish()` on what came of it.
+1. The hook goes round from the first moment, and `check()` listens to the song without an earlier finish. What the person has turned by hand or wished from Claude (`byHand`, `against`) is left alone, for instruments and for whole sections.
+2. After some 10 s the steps for the instruments are known; the player gets them at once (`heard`), the song does not. Stop brings the player back (`caught`).
+3. `mend()`: all steps, heard again. The finish is worked out beside it. If they get in each other's way: half of them, then the first one, then none, and the finish anew.
 
+- `stretches()` takes the hook and the verse that the person has sung, if there is one, and not the loudest.
+- A tune in a dense band may be given room up to four times. Where levels and tone cannot do more, the sentence says so and the panel offers another sound for it.
 - A change made while it works stays: the steps are done once more on the song as it is now, and the mix goes along (`carried`).
 - It is a take like every other: Before, After, Undo; both play equally loud (`final.level`).
 - **The sentence**: at most two things and the loudness, no number; what was hardly there (`WORTH`) is not called a rescue; what is still wrong comes along ("Only ..."); nothing done to the person's voice goes unsaid. The list, the numbers and equal loudness stand under "What I did", the single tools under "One thing at a time".
