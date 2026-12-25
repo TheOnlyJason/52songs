@@ -102,7 +102,7 @@ class Panel {
     const { app } = this, r = this.result, f = r.found, { title } = this.song, b = this.host.querySelector('#split-remix'); b.disabled = true;
     try {
       const parts = await this.kept(Object.keys(r.files)), name = app.songs.free(`${title.slice(0, 50)} remix`), p = remix({ parts, dur: r.seconds, title, scale: r.scale, found: f, ...(this.how ? { bpm: this.how.bpm, first: this.how.first } : {}), ...(f && (!this.how || this.how.bpm === f.tempo?.bpm) ? { per: f.per, meter: f.meter } : {}), week: newId(), name });
-      await app.songs.start({ ...p, year: 0 }); if (app.state.week !== p.week) return; this.done(); app.whole({ quiet: true }); app.say(`${name} is open: ${parts.length} parts${p.sections.length > 1 ? `, ${p.sections.length} sections to check` : ''}. The song before is in the song menu.`, null, 9000);
+      await app.songs.start({ ...p, year: 0 }); if (app.state.week !== p.week) return; this.done(); app.whole({ quiet: true }); app.say(`${name} is open, every part on a row of its own${p.sections.length > 1 ? '. Its sections are a guess: look at them once' : ''}. The song before is in the song menu.`, null, 9000);
     } catch (e) { console.warn(`split: ${e.stack || e}`); app.say('The remix project could not be made. Try again.', null, 9000); } finally { b.disabled = false; }
   }
   async put() {
@@ -115,7 +115,7 @@ class Panel {
       const how = under ? null : this.how, { at, bpm } = this.spot(under); let clips = [];
       app.edit(`split ${title}`, p => { const [q, c] = placed(how?.set ? setSong(p, { bpm }) : p, { parts, dur: r.seconds, title, scale: r.scale, at, under: under?.id, skip: this.song.skip }); clips = c; return c.length ? q : p; }); if (!clips.length) return under && app.say('The block now plays a stretch of the recording that was not split. Choose Split in its menu again.', null, 9000);
       app.select(clips); requestAnimationFrame(() => { const v = app.views.song; v?.show?.(clips); for (const c of [...clips].reverse()) v?.revealRow?.(v.rowOfClip(c)); });
-      const first = Math.floor(Math.max(under ? at : at + (how?.first || 0) * bpm / 60, 0) / app.project.bar + 1e-3) + 1; app.say(`${parts.length === 1 ? 'The part is' : `${parts.length} parts are`} in the song from bar ${first}`, { label: 'Undo', now: true, run: () => app.undo() });
+      const first = Math.floor(Math.max(under ? at : at + (how?.first || 0) * bpm / 60, 0) / app.project.bar + 1e-3) + 1; app.say(`${parts.length === 1 ? 'The part is' : 'The parts are'} in the song from bar ${first}`, { label: 'Undo', now: true, run: () => app.undo() });
     } finally { b.disabled = false; }
   }
   async save() {

@@ -4,6 +4,9 @@ The whole screen for singing one part of the song. "Sing" stands beside Play; th
 
 - `app.sing.enter(i)`: for whoever offers singing. Section `i`, or without a number the one that is meant (`enter.js`): what plays, else the playhead if it is in sight, else what is in sight. At the very beginning of a song nobody has chosen anything, and in an intro, an outro or a part of under four bars the playhead only happens to be: then the first hook that has something, else a verse. In the screen the name of the part is a button with the list of all parts; it waits while something is recorded, and is a plain name where another tool opened a stretch of its own. Where neither words nor a tune are, it opens "Hum it" for these bars instead, and in an empty song for a new one.
 - `app.sing.open(i)`: the screen for section `i`, whatever is there.
+- After a take: `job` is the recording with what the person wants of it (`way`), and `settle()` does it, also when the screen was closed before (cut off, or left right after Stop: then it closes as soon as the take is in the song). "In tune" is said only when `answer()` of the tuning says so, or when nothing had to be moved.
+- The last beat of a take may ring into the next part (`TAIL`), unless something is sung there: a take that goes on past the part, or began before it, is needed there.
+- A stumble in the count-in: the recorder counts again (`recounts`), and the screen counts with it. Stop, Esc and the cross work in between.
 - A guitar or keys are recorded in the panel Recording.
 
 | file | what |

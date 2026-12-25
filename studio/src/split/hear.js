@@ -29,7 +29,7 @@ export function hearing(app) {
       const bpm = spot.bpm || app.project.bpm, placed = inTime(r, { at: spot.at + skip * bpm / 60, bpm }); let clip = null, n = 0;
       if (r.notes.length || r.hits.length) app.edit(`notes from ${title}`, p => { const [q, c, k] = noted(spot.bpm ? setSong(p, { bpm }) : p, { ...placed, name: `${words.name}: ${title.replace(/^(Bass|Vocals|Drums): /, '')}`.slice(0, 80), from: spot.from, to: spot.to, sound: instrument(r.kind) }); clip = c; n = k; return k ? q : p; });
       if (!n) return app.say(words.none, null, 9000); app.select([clip]); requestAnimationFrame(() => { const s = app.views.song; s?.show?.([clip]); s?.revealRow?.(s.rowOfClip(clip)); });
-      app.say(`${n} ${r.kind === 'drums' ? n === 1 ? 'hit' : 'hits' : n === 1 ? 'note' : 'notes'} in a new instrument${placed.loose ? ', timed as played' : ', on the grid'}${cut && !skip ? ', from the first 7 minutes' : ''}. Mute the recording to hear them alone.`, { label: 'Undo', now: true, run: () => app.undo() }); return r.kind;
+      app.say(`The ${r.kind === 'drums' ? 'hits' : 'notes'} are in a new instrument${placed.loose ? ', timed as played' : ', on the grid'}${cut && !skip ? ', from the first 7 minutes' : ''}. Mute the recording to hear them alone.`, { label: 'Undo', now: true, run: () => app.undo() }); return r.kind;
     } catch (e) { console.warn(`split: ${e.stack || e}`); app.say('That did not work. Try again, or load the page again.', null, 9000); } finally { busy = false; }
   }
 
