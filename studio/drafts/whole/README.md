@@ -82,3 +82,9 @@ A chorus over a loop that goes round ends on a chord that wants to go on. In son
 - First rule, no semitone between tune and band: better in five of eight, worse in three, always where the tune holds a note that is not in the home chord (a second or a fourth).
 - Rule now, the long notes of the tune have to belong to the home chord (the seventh may stay in minor): better in seven of seven, 7.4 against 4.9 of 10. 18 of 48 end at home instead of 12; in the others the tune does not allow it.
 - What they still heard: the bass leaves home on the last half beat, and home that only repeats the chord before is weak.
+
+## Into the last hook
+
+A riser and a reversed cymbal led into nearly every last hook, and a bridge stood before it in 25 of 26 songs (`drafts/fourth/OWNER.md`). Now a song has one gesture (`src/arrange/seams.js`) or none, and some songs have no bridge or the hook itself, half and quiet, in its place.
+
+One blind reader, three series of eight R&B songs from timelines: without a memory 2 of 10, the version before 5, this one 6, "hardly a difference in kind" to the one before, but the one the reader would rather hear. Complaints: songs with one verse were too short (gone since), a stop at full force without a goodbye felt cut off (rarer since). Not read again after that, and noises cannot be read from a timeline: nobody has heard them.

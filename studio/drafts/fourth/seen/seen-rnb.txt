@@ -1,0 +1,19 @@
+wall: My 52 songs / Your week 10. Ten begun. / Another week? / Week 10, this week / My R&B song 10 / Begun / Go on / Week 9 / My R&B song 9 / Begun / Go on / Week 8 / My R&B song 8 / Begun / Go on / Week 7 / My R&B song 7 / Begun / Go on / Week 6 / My R&B song 6 / Begun / Go on / Week 5 / My R&B song 5 / Begun / Go on / Week 4 / My R&B song 4 / Begun / Go on / Week 3 / My R&B song 3 / Begun / Go on / Week 2 / My R&B song 2 / Begun / Go on / Week 1 / My R&B song / Begun / Go on / Need an idea? / 52 little stories with a band that already plays, for the week when nothing comes
+1: My R&B song | Eb major, 70 | 70 bars | Drums #d95d5d, Sub bass #3fb68b, Melody #f2b134, Electric piano #8f7ee7, Clean guitar #5aa9e6, Soft voices #6c8ae4, Second tune #ef8354, Harp #5aa9e6 | drums 86 % of the bars, from bar 1 | Intro Verse Pre-Chorus Chorus Verse Pre-Chorus Chorus Bridge Chorus Outro
+2: My R&B song 2 | E minor, 76 | 48 bars | Drums #d95d5d, Deep bass #3fb68b, Flute #f2b134, Nylon guitar #8f7ee7, Kalimba #ef8354 | drums 90 % of the bars, from bar 1 | Chorus Verse Pre-Chorus Chorus Verse Chorus Outro
+3: My R&B song 3 | A minor, 64 | 51 bars | Drums #d95d5d, Voice #f2b134, Second voice #ef8354, Jazz organ #8f7ee7, Upright bass #3fb68b | drums 16 % of the bars, from bar 40 | Intro Verse Verse Pre-Chorus Chorus Bridge Chorus Outro
+4: My R&B song 4 | Ab major, 84 | 60 bars | Drums #d95d5d, Voice #f2b134, Electric piano #8f7ee7, Deep bass #3fb68b, Finger bass #3fb68b | drums 72 % of the bars, from bar 4 | Intro Hook Verse Build Hook Verse Breakdown Hook Outro
+5: My R&B song 5 | D major, 68 | 52 bars | Drums #d95d5d, Upright bass #3fb68b, Melody #f2b134, Dark piano #8f7ee7, Slow strings #6c8ae4, Cello #ef8354 | drums 94 % of the bars, from bar 1 | Intro Verse Pre-Chorus Chorus Verse Pre-Chorus Chorus Outro
+6: My R&B song 6 | C minor, 66 | 62 bars | Drums #d95d5d, Finger bass #3fb68b, Tenor sax #f2b134, Jazz organ #8f7ee7, Jazz guitar #5aa9e6, Muted trumpet #ef8354 | drums 97 % of the bars, from bar 1 | Chorus Verse Pre-Chorus Chorus Verse Bridge Chorus Outro
+7: My R&B song 7 | Ab major, 74 | 60 bars | Drums #d95d5d, Sub bass #3fb68b, Melody #f2b134, Electric piano #8f7ee7, Clean guitar #5aa9e6, Soft voices #6c8ae4, Second tune #ef8354, Harp #5aa9e6, Transitions #7f8fa6 | drums 95 % of the bars, from bar 1 | Intro Verse Pre-Chorus Chorus Verse Pre-Chorus Chorus Last line Outro
+8: My R&B song 8 | D major, 68 | 44 bars | Drums #d95d5d, Deep bass #3fb68b, Flute #f2b134, Nylon guitar #8f7ee7, Kalimba #ef8354 | drums 86 % of the bars, from bar 1 | Intro Verse Pre-Chorus Chorus Verse Pre-Chorus Chorus Outro
+9: My R&B song 9 | Ab major, 82 | 55 bars | Drums #d95d5d, Sub bass #3fb68b, Melody #f2b134, Electric piano #8f7ee7, Clean guitar #5aa9e6, Soft voices #6c8ae4, Second tune #ef8354, Harp #5aa9e6 | drums 91 % of the bars, from bar 1 | Chorus Verse Pre-Chorus Chorus Verse Chorus Outro
+10: My R&B song 10 | Bb minor, 70 | 61 bars | Drums #d95d5d, Upright bass #3fb68b, Melody #f2b134, Dark piano #8f7ee7, Slow strings #6c8ae4, Cello #ef8354 | drums 84 % of the bars, from bar 4 | Intro Verse Verse Pre-Chorus Chorus Bridge Chorus Outro
+row 1: 10x drums #d95d5d
+row 2: 8x bass #3fb68b, 2x lead #f2b134
+row 3: 8x lead #f2b134, 1x backing #ef8354, 1x chords #8f7ee7
+row 4: 9x chords #8f7ee7, 1x bass #3fb68b
+row 5: 4x keys #5aa9e6, 2x backing #ef8354, 2x bass #3fb68b, 2x pad #6c8ae4
+row 6: 4x none, 3x pad #6c8ae4, 3x backing #ef8354
+titles: 1x My R&B song, 1x My R&B song 2, 1x My R&B song 3, 1x My R&B song 4, 1x My R&B song 5, 1x My R&B song 6, 1x My R&B song 7, 1x My R&B song 8, 1x My R&B song 9, 1x My R&B song 10
+blocks: 9x Build, 9x Beat, 8x Verse beat, 8x Second verse beat, 6x Drums, chorus 1, ending, 5x Drums, verse 1, 5x Melody, verse, 5x Melody, build, 5x Melody, 5x Melody, verse 2, 5x Last bar, 4x Drums, intro, 4x Electric piano, verse 2, 4x Melody, second verse

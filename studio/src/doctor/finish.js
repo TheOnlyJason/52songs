@@ -4,7 +4,7 @@ import { blocks, filtered, integrated, truePeak } from './loud.js';
 
 const round = (x, n = 10) => Math.round(x * n) / n, clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 // -9 LUFS: as loud as a loud record. `squeeze`: dB the limiter may take away on average; beyond that it is heard, and the song stays softer instead, but not softer than it was: for that it may take up to `most`, and as much as the person's own limiter took. The streaming services ask for -1 dBTP, so that their encoders do not clip; half a dB is kept for the places between the pieces that were heard. `eq`: gentler than for a guide song, because the average of all records is not the sound of every style.
-export const AIM = { loud: -9, peak: -1.5, squeeze: 2, most: 5, eq: 3, guided: 6, slack: 1.5, wide: [0.03, 0.12] };
+export const AIM = { loud: -9, peak: -1.5, squeeze: 2, most: 5, hook: 2.8, deep: 0.004, eq: 3, guided: 6, slack: 1.5, wide: [0.03, 0.12] };
 
 // The average of commercial records: a peak around 100 Hz, about 2 dB less per octave up to 4 kHz, steeper above (Pestana et al., AES 135, 2013).
 const slope = hz => hz < 60 ? -14 * Math.log2(60 / hz) : hz < 120 ? 0 : hz < 4000 ? -2 * Math.log2(hz / 120) : -2 * Math.log2(4000 / 120) - 4 * Math.log2(hz / 4000) - (hz > 10000 ? 6 * Math.log2(hz / 10000) : 0);
@@ -45,10 +45,11 @@ function betweenSamples(sound, top) {
   for (let i = 0; i < n; i++) { let m = 0; for (let k = Math.max(i - W + 1, 0); k <= i; k++) if (high[k] > m) m = high[k]; fit[i] = m > top ? top / m : 1; sum += fit[i] - (i >= W ? fit[i - W] : 1); if (i >= W + 3) for (const c of [0, 1]) out[c][i] = sound[c][i - W - 3] * sum / W; }
   return out;
 }
-export function ended(sound, push, top) {
-  const u = 10 ** (push / 20), t = 10 ** (top / 20), n = sound[0].length, out = [new Float32Array(n), new Float32Array(n)]; let env = 0, less = 0, busy = 0;
-  for (let i = 0; i < n; i++) { let v = 0; for (const x of sound) { const a = x[i - 1] || 0, b = x[i - 2] || 0, m = (a + b) * 0.5625 - (x[i] + (x[i - 3] || 0)) * 0.0625; v = Math.max(v, Math.abs(a), Math.abs(m)); } v *= u; env = v + (v > env ? UP : DOWN) * (env - v); const g = env > t ? t / env : 1; if (env > t * 0.05) { less -= 20 * Math.log10(g); busy++; } if (i > LATE) for (const c of [0, 1]) out[c][i] = clamp(sound[c][i - LATE - 1] * u * g, -t, t); }
-  return { sound: betweenSamples(out, t), less: busy ? less / busy : 0 };
+/** less: dB taken away on average while something sounds; hook: the same where it is loudest, and deep: the share of that time in which more than 10 dB go, which takes the punch out of a snare */
+export function ended(sound, push, top, hooks = [[0, sound[0].length]]) {
+  const u = 10 ** (push / 20), t = 10 ** (top / 20), n = sound[0].length, out = [new Float32Array(n), new Float32Array(n)]; let env = 0, less = 0, busy = 0, h = 0, hook = 0, beat = 0, deep = 0;
+  for (let i = 0; i < n; i++) { let v = 0; for (const x of sound) { const a = x[i - 1] || 0, b = x[i - 2] || 0, m = (a + b) * 0.5625 - (x[i] + (x[i - 3] || 0)) * 0.0625; v = Math.max(v, Math.abs(a), Math.abs(m)); } v *= u; env = v + (v > env ? UP : DOWN) * (env - v); const g = env > t ? t / env : 1; if (env > t * 0.05) { const d = -20 * Math.log10(g); less += d; busy++; while (h < hooks.length && i >= hooks[h][1]) h++; if (h < hooks.length && i >= hooks[h][0]) { hook += d; beat++; if (d > 10) deep++; } } if (i > LATE) for (const c of [0, 1]) out[c][i] = clamp(sound[c][i - LATE - 1] * u * g, -t, t); }
+  return { sound: betweenSamples(out, t), less: busy ? less / busy : 0, hook: beat ? hook / beat : 0, deep: beat ? deep / beat : 0 };
 }
 export function widened([l, r], mix) {
   const n = l.length, m = new Float32Array(n), up = Math.max(mix, 0); for (let i = 0; i < n; i++) m[i] = (l[i] + r[i]) / 2; let a = filtered(m, pass(350, 1.2, true));
@@ -97,12 +98,13 @@ export function design(sound, whole, { level = 0.3, places, taken = {}, own = nu
   const [thin, wide] = Number.isFinite(guide?.wide) ? [Math.max(guide.wide - 0.03, 0), guide.wide + 0.06] : AIM.wide; let width = 0; const piece = whole.map(c => c.subarray(0, RATE * 6));
   if (was.wide < thin) { const had = breadth(piece); for (width = 0.1; width < 0.5; width += 0.1) if (breadth(widened(piece, width)) - had >= thin - was.wide) break; } else if (Number.isFinite(guide?.wide) && was.wide > wide) width = -clamp((was.wide - wide) / was.wide * 0.6, 0.1, 0.4);
   width = round(width); const coming = (x, s) => arriving(times(equalized(width ? widened(x, width) : x, s), level)), at = heardOf(sound, places), strong = strongest(places, at.loud, at.each), had = bandsOf(sound, strong), far0 = distance(had, aim);
-  const run = (clean, push, top) => { const { sound: y, less } = ended(clean, push, top); return { y, less, loud: heardOf(y, places).loud - off, peak: truePeak(y) }; };
+  const loudest = strong?.filter(p => p.hook), hooks = (loudest?.length ? loudest : [{ from: 0, to: whole[0].length }]).map(p => [p.from, p.to]).sort((a, b) => a[0] - b[0]);
+  const run = (clean, push, top) => { const { sound: y, ...how } = ended(clean, push, top, hooks); return { y, ...how, loud: heardOf(y, places).loud - off, peak: truePeak(y) }; };
   const need = Math.min(goal, before + 0.2), squeeze = Math.max(AIM.squeeze, own ? (own.last ? ended : limited)(own.last ? coming(whole, strip) : whole, own.push, own.top).less : 0), most = Math.max(AIM.most, squeeze);
   const tried = (strip, goal) => {
     const clean = coming(whole, strip); let top = AIM.peak, push = clamp(goal - heardOf(clean, places).loud + off, -12, 20), best = null;
     for (let k = 0; k < 7; k++) {
-      const r = run(clean, push, top); best = { strip, push: round(push), top: round(top, 100), ...r }; const over = r.peak - (AIM.peak - 0.05), low = goal - r.loud, room = Math.max(squeeze - r.less, Math.min(need - r.loud, most - r.less)), step = room < 0 ? room : Math.min(low, room);
+      const r = run(clean, push, top); best = { strip, push: round(push), top: round(top, 100), ...r }; const over = r.peak - (AIM.peak - 0.05), low = goal - r.loud, free = own ? Infinity : r.deep > AIM.deep ? -Math.max(1.2, r.hook - AIM.hook) : r.deep > AIM.deep * 0.6 ? 0 : AIM.hook - r.hook, room = Math.max(Math.min(squeeze - r.less, free), Math.min(need - r.loud, most - r.less)), step = room < 0 ? room : Math.min(low, room);
       if (Math.abs(step) < 0.15 && over < 0.1 && over > -0.3) break; top = clamp(top - over, -8, AIM.peak); push = clamp(push + step, -12, 20);
     }
     const { y, ...rest } = best, bands = bandsOf(y, strong); return { ...rest, bands, far: distance(bands, aim) };

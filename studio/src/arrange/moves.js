@@ -317,6 +317,11 @@ export function together(l, x) {
 export function leadIn(l, x, target) { if (x.T.part !== 'bass' || target === undefined || !l.length) return l; const last = l.at(-1), e = eighth(x.M), at = round(x.len - e); if (last.n === target || last.t > at + 0.02) return l; const n = stepInKey(target + (x.T.track.tr || 0), last.n < target ? -1 : 1, x.key) - (x.T.track.tr || 0); const c = x.chord(at), here = mod(n + (x.T.track.tr || 0), 12); if (n === last.n || Math.abs(n - last.n) > 9 || (c && [1, 11].some(d => c.pcs.has(mod(here + d, 12)) && !x.key.pcs.has(mod(here + d, 12))))) return l; return [...l.map(m => m === last ? { ...m, l: round(Math.min(m.l, at - m.t)) } : m).filter(m => m.l > 0.04), { ...last, t: at, l: round(e * 0.9), n, v: round(last.v * 0.9) }]; }
 export const landing = (l, x) => x.T.part === 'drums' && l.some(m => m.t < x.bar && part(x, m) === 'kick') ? add(l, hit(x, 'crash', 0, 0.75)) : l;
 export function hush(l, x, beats) { const at = x.len - beats; return l.filter(m => m.t < at - EPS).map(m => m.t + m.l > at && x.T.kit === null ? { ...m, l: round(Math.max(at - m.t, 0.05)) } : m); }
+/** the band stops, and the last word comes back twice, softer each time */
+export function echoed(l, x) {
+  const { T } = x, at = x.len - 2; if (T.part === 'fx') return l; if (T.part !== 'melody') return hush(l, x, 2); const last = byTime(l).findLast(m => m.t < at + 0.3); if (!last || last.t < at - x.bar) return hush(l, x, 0.5); const kept = l.filter(m => m.t <= last.t + EPS), from = Math.max(last.t + Math.min(last.l, 1), at), { w: _, br: __, ln: ___, lk, lz, s, ...tone } = last;
+  return [...kept.map(m => m === last ? { ...m, l: round(Math.min(m.l, 1)) } : m), ...[0.5, 1.25].map((d, i) => ({ ...tone, t: round(from + d), l: 0.5, v: round((last.v ?? 1) * [0.45, 0.25][i]) })).filter(m => m.t < x.len - 0.2)];
+}
 const third = c => c.pcs.has(mod(c.root + 4, 12)) || c.pcs.has(mod(c.root + 3, 12)) ? 1 : 0;
 // a hook that goes up a step out of nowhere sounds like a mistake: the last two beats before it are the dominant of the new key
 export function turnUp(l, x, lift) {

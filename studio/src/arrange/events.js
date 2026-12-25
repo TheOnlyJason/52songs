@@ -48,8 +48,18 @@ function suits(M, form) {
 // measured on the 48 songs of the Channel Rack (test/tools/climaxes.mjs), so that no climax is found much more often than another
 export const EVEN = { lift: 0.05, turned: -0.28, under: -0.17, duo: -0.26, chant: 0.17, half: -0.04, tag: -0.14, again: -0.04, sparkle: -0.04, enter: 0.39, bare: 0.07, gap: 0.29 };
 export const seedOf = M => (M.of('melody')[0] || M.own[0]).notes.reduce((h, m) => mod(h * 31 + Math.round(m.n) * 7 + Math.round(m.t * 4), 9973), M.key.tonic + 13);
+// a last hook that was written as a moment of its own (`still` on its loop): nothing may go higher there, get other chords or talk into it
+const CALM = ['gap', 'bare', 'enter'];
+export const says = (M, mark) => M.p.patterns.some(q => (q.part || '').split(' ').includes(mark));
+/** does the song begin with loops made for it (`intro` in `part`), or say that it has a beginning (`opens`)? */
+export const opensItself = M => says(M, 'intro') || says(M, 'opens');
+/** how alike the two halves of a hook of eight bars are: 'twice' is the same thing two times, 'pair' two lines that answer each other, 'one' a single thought (or marked so: `one` in `part`) */
+export function hookKind(M) {
+  const T = M.of('melody')[0]; if (!T || M.bars !== 8) return 'twice'; if (says(M, 'one')) return 'one'; const bar = (k, n) => T.notes.filter(m => m.t >= k * M.bar - 0.05 && m.t < (k + 1) * M.bar - 0.05).map(m => `${Math.round((m.t - k * M.bar) * 8)}${n ? ` ${m.n}` : ''}`).join(), alike = n => [0, 1, 2, 3].filter(k => bar(k, n) === bar(k + 4, n)).length;
+  return alike(true) >= 2 && alike(false) >= 3 ? 'twice' : alike(false) >= 2 ? 'pair' : 'one';
+}
 export function chosen(M, form, sections) {
-  if (form === 'clip' || lastHook(sections) < 0) return 'none'; const high = M.of('melody').some(T => T.mine) && highest(M) >= SUNG, can = EVENTS.map(e => e.id).filter(id => possible(M, sections, id) && !(id === 'lift' && high)); if (!can.length) return 'none';
+  if (form === 'clip' || lastHook(sections) < 0) return 'none'; const high = M.of('melody').some(T => T.mine) && highest(M) >= SUNG, still = says(M, 'still'), whole = hookKind(M) === 'one', can = EVENTS.map(e => e.id).filter(id => possible(M, sections, id) && !(id === 'lift' && high) && (!still || CALM.includes(id)) && !(whole && ['tag', 'again'].includes(id))); if (!can.length) return 'none';
   const seed = seedOf(M), points = suits(M, form), of = id => points[id] + (EVEN[id] || 0) + mod(seed * (EVENTS.findIndex(e => e.id === id) * 2 + 3), 97) / 97; return can.reduce((a, b) => of(b) > of(a) ? b : a);
 }
 export function happen(M, sections, id) {
