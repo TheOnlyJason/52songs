@@ -13,7 +13,7 @@ export class Bands {
     app.keys.push(e => { if (e.ctrlKey || e.metaKey || e.altKey || !app.state.times.length || app.state.panel !== 'song' || e.target.closest?.('input, select, .tune, dialog')) return false; if (e.key === 'Delete' || e.key === 'Backspace') { away(app); return true; } if (e.key === 'Escape' && !v.drag) { app.set({ times: [] }); return true; } return false; });
   }
   bands(v) {
-    const p = this.app.project, out = [], add = (key, lane, t, len, e) => { const whole = lane === T.WHOLE, r = whole ? -1 : p.tracks.findIndex(k => k.id === lane), tall = whole || v.rowH >= 40, h = whole ? v.bottom - 5 : tall ? 16 : 8, y = whole ? v.H - v.bottom + 3 : v.y(r + 1) - h - 4; if (whole || r >= 0) out.push({ key, e, t, len, whole, tall, y, h, l: v.x(t), r: v.x(t + len) }); };
+    const p = this.app.project, out = [], add = (key, lane, t, len, e) => { const whole = lane === T.WHOLE, r = whole ? -1 : v.rowOfTrack(lane), tall = whole || v.rowH >= 40, h = whole ? v.bottom - 5 : tall ? 16 : 8, y = whole ? v.H - v.bottom + 3 : v.y(r + 1) - h - 4; if (whole || r >= 0) out.push({ key, e, t, len, whole, tall, y, h, l: v.x(t), r: v.x(t + len) }); };
     const p2 = this.held ? this.held.p : p; if (!p2.times?.length && !p2.clips.some(c => c.e)) return out; for (const [lane, l] of T.lanes(p2)) for (const w of l) add(w.clip ? `${w.clip}/${w.e.id}` : w.e.id, lane, w.t, w.len, w.e); return out;
   }
   paint(g, v) {

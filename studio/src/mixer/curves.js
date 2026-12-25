@@ -1,3 +1,4 @@
+import { YOURS, rowsOf, shut, standsFor } from '../sing/one.js';
 import { FONT, box, coarse, tag } from '../view.js';
 import { barBeat } from '../theory.js';
 import { fadeAt, fadeClips, fadeIn, fadeOut } from '../model.js';
@@ -20,7 +21,7 @@ export class Curves {
     a.track.push(id => [{ label: 'Draw its volume', off: app.readOnly, run: () => this.open(id) }, { label: 'Draw its balance or filter', off: app.readOnly, run: () => this.open(id, 'tone') }]);
     a.section.push(i => { const s = app.project.sections[i], off = app.readOnly, go = (name, fn) => () => { if (app.edit(name, p => L.setLine(p, MIX, fn(L.lineOf(p, MIX), s.t, s.t + s.len)))) app.say(`${name} over ${s.name}`, { label: 'Undo', now: true, run: () => app.undo() }); };
       return [{ label: 'Fade the song in here', off, run: go('Fade in', L.lineIn) }, { label: 'Fade the song out here', off, run: go('Fade out', L.lineOut) }, L.KINDS.some(k => L.lineOf(app.project, MIX, k).length) && { label: 'Take the song’s fades and curves away', off, run: () => app.edit('no fades', p => L.KINDS.reduce((q, k) => L.setLine(q, MIX, [], k), p)) }]; });
-    app.on(what => { if (what.has('project') || what.has('week')) this.rowsNow(); if (!this.id) return; if (what.has('week') || app.readOnly || !(this.id === MIX || F.channelOf(app.project, this.id)) || (!WHAT[this.kind] && !knobOf(F.channelOf(app.project, this.id), this.kind))) this.close(); else if (what.has('project')) { this.at = Math.min(this.at, this.line.length - 1); this.tell(); } });
+    app.on(what => { if (what.has('voices')) this.close(); if (what.has('project') || what.has('week')) this.rowsNow(); if (!this.id) return; if (what.has('week') || app.readOnly || !(this.id === MIX || F.channelOf(app.project, this.id)) || (!WHAT[this.kind] && !knobOf(F.channelOf(app.project, this.id), this.kind))) this.close(); else if (what.has('project')) { this.at = Math.min(this.at, this.line.length - 1); this.tell(); } });
   }
   // recordings have the same entries from src/record
   get plain() { const { app } = this, x = app.index, l = [...app.state.sel].filter(i => x.clips.has(i)); return l.every(i => x.tracks.get(x.pats.get(x.clips.get(i).p).track).kind !== 'audio') ? l : []; }
@@ -34,8 +35,8 @@ export class Curves {
   }
   get view() { return this.app.views.song; }
   /** groups and the whole mix have a row below the instruments as soon as something is drawn there, or is about to be */
-  get extra() { const p = this.app.project, has = id => id === this.id || Object.keys(F.channelOf(p, id)?.lines || {}).length; return p ? [...(p.groups || []).map(g => g.id), MIX].filter(has) : []; }
-  get rows() { return [...this.app.project.tracks.map(t => t.id), ...this.extra]; }
+  get extra() { const p = this.app.project, has = id => id === this.id || Object.keys(F.channelOf(p, id)?.lines || {}).length; return p ? [...(p.groups || []).map(g => g.id), MIX].filter(id => has(id) && !(id === YOURS && shut(p, this.app.state.voices))) : []; }
+  get rows() { const { project: p, state } = this.app; return [...rowsOf(p, state.voices).map(t => standsFor(p, t.id, state.voices)), ...this.extra]; }
   rowsNow() { const now = this.extra.join(), v = this.view; if (now === this.shown) return; this.shown = now; if (v) { v.rowsFit(); v.head(); v.measure(); v.redraw(); } }
   get line() { return L.lineOf(this.app.project, this.id, this.kind); }
   get what() {
@@ -46,7 +47,7 @@ export class Curves {
   title(id) { return id === MIX ? 'Whole mix' : F.channelOf(this.app.project, id)?.name || ''; }
   hang() { const v = this.view; if (v && !v.layers.includes(this)) v.layers.push(this); }
   open(id, kind = 'vol') {
-    const { app } = this; if (app.readOnly) return app.edit(); this.hang(); this.close(); hush(); this.id = id; this.kind = kind; this.at = -1; app.set({ panel: 'song' }); this.rowsNow(); this.view.revealRow(this.row); this.view.scroll.focus({ preventScroll: true });
+    const { app } = this; if (app.readOnly) return app.edit(); this.hang(); this.close(); hush(); id = standsFor(app.project, id, app.state.voices); this.id = id; this.kind = kind; this.at = -1; app.set({ panel: 'song' }); this.rowsNow(); this.view.revealRow(this.row); this.view.scroll.focus({ preventScroll: true });
     const bar = this.bar = document.createElement('div'), text = document.createElement('span'), button = (name, run) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = run; return b; }; bar.className = 'curvebar'; text.textContent = `${this.title(id)}: ${coarse() ? 'tap' : 'click'} its row for a point, drag points`; const kinds = document.createElement('div'); kinds.className = 'seg'; for (const [k, w] of [...Object.entries(WHAT), ...WHAT[kind] ? [] : [[kind, this.what]]]) { const b = button(w.name, () => { this.kind = k; this.at = -1; this.tell(); this.view.redraw(); this.app.announce?.(`${w.name}. ${w.flat}`); }); b.dataset.k = k; kinds.append(b); }
     bar.append(text, kinds, button('Remove curve', () => { if (this.line.length) this.edit([], `remove the ${this.what.word} curve`); }), button('Done', () => this.close())); document.querySelector('#song .tools').prepend(bar); this.tell(); app.announce?.(`${text.textContent}. Keys: N adds a point, left and right choose one, up and down change it, Delete removes it, Escape ends.`); this.view.redraw();
   }
@@ -61,7 +62,7 @@ export class Curves {
   words(i, l = this.line) { return l[i] ? `bar ${barBeat(l[i][0], this.app.project)}, ${this.what.say(l[i][1])}` : ''; }
 
   hit(p, v) {
-    if (p.x < v.gutter || p.y < v.top) return null; const r = Math.floor(p.row), id = this.extra[r - this.app.project.tracks.length]; if (id && id !== this.id) return { kind: 'whole', id }; if (!this.id || r !== this.row) return null; const z = p.touch ? 22 : 9, near = this.line.map((q, i) => [Math.hypot(v.x(q[0]) - p.x, (this.Y(this.row, q[1]) - p.y) * (p.touch ? 0.6 : 1)), i]).filter(q => q[0] < z).sort((a, b) => a[0] - b[0])[0];
+    if (p.x < v.gutter || p.y < v.top) return null; const r = Math.floor(p.row), id = this.extra[r - (this.rows.length - this.extra.length)]; if (id && id !== this.id) return { kind: 'whole', id }; if (!this.id || r !== this.row) return null; const z = p.touch ? 22 : 9, near = this.line.map((q, i) => [Math.hypot(v.x(q[0]) - p.x, (this.Y(this.row, q[1]) - p.y) * (p.touch ? 0.6 : 1)), i]).filter(q => q[0] < z).sort((a, b) => a[0] - b[0])[0];
     return near ? { kind: 'point', i: near[1] } : { kind: 'curve' };
   }
   cursor(h) { return h.kind === 'whole' ? 'pointer' : h.kind === 'point' ? 'move' : 'copy'; }
@@ -95,7 +96,7 @@ export class Curves {
   paint(g, v) {
     const p = this.app.project, { gutter: G, top: T, W, H } = v; if (!p) return; const x = this.app.index; g.save(); g.beginPath(); g.rect(G, T, W - G, H - T); g.clip();
     this.rows.map(id => F.channelOf(p, id)).forEach((t, r) => {
-      const [y, h] = this.span(r), extra = r >= p.tracks.length; if (y > H || y + h < T) return; if (extra) { g.fillStyle = '#2a343b'; g.fillRect(G, v.y(r), W - G, v.rowH - 1); } else if (t.kind !== 'audio') for (const c of x.lanes.get(t.id)) if ((c.fi || c.fo) && c.t < v.to && c.t + c.len > v.from) this.shade(g, v, r, c);
+      const [y, h] = this.span(r), extra = r >= this.rows.length - this.extra.length; if (y > H || y + h < T) return; if (extra) { g.fillStyle = '#2a343b'; g.fillRect(G, v.y(r), W - G, v.rowH - 1); } else if (t.kind !== 'audio') for (const c of x.lanes.get(t.id) || []) if ((c.fi || c.fo) && c.t < v.to && c.t + c.len > v.from) this.shade(g, v, r, c);
       const l = t.lines?.vol || []; if ((t.id || MIX) !== this.id) { for (const [k, dash] of [['pan', [2, 5]], ['tone', [7, 4]]]) if (t.lines?.[k]?.length) { g.setLineDash(dash); this.stroke(g, v, r, t.lines[k], '#d7e2e8', 1.2, 2); g.setLineDash([]); } if (l.length) this.stroke(g, v, r, l, INK, 1.5, MOST); for (const [k, x] of Object.entries(t.lines || {})) if (!WHAT[k] && x.length) { if (!extra) g.setLineDash([1, 4]); this.stroke(g, v, r, x, '#f3b26e', 1.4, 1); g.setLineDash([]); } return; }
       g.fillStyle = '#141b20a8'; g.fillRect(G, v.y(r), W - G, v.rowH - 1); g.fillStyle = '#ffffff30'; g.fillRect(G, Math.round(this.Y(r, 1)), W - G, 1);
     }); g.restore();
