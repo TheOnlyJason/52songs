@@ -12,6 +12,8 @@ const ROOMS = {
   poppunk: [{ size: 0.4, dark: 0.4, pre: 0.015 }, 1.8], synthwave: [{ size: 0.65, dark: 0.35, pre: 0.025 }, 1.5], ballad: [{ size: 0.7, dark: 0.4, pre: 0.03 }, 1.5], folk: [{ size: 0.35, dark: 0.45, pre: 0.015 }, 1.6], reggaeton: [{ size: 0.35, dark: 0.4, pre: 0.015 }, 1.7], disco: [{ size: 0.4, dark: 0.4, pre: 0.015 }, 1.3], afro: [{ size: 0.42, dark: 0.35, pre: 0.02 }, 1.5], amapiano: [{ size: 0.55, dark: 0.4, pre: 0.025 }, 1.6],
 };
 const r2 = x => Math.round(x * 100) / 100;
+/** what a voice sends into the room of a song that is neither dry nor wet */
+export const VOICE = SEATS.vocal.send;
 export const roomOf = style => (ROOMS[style] || ROOMS.usual)[0];
 /** a room that a style brought is exactly that of the style */
 export const ownRoom = p => { const r = p.mix?.room; return Boolean(r) && !Object.values(ROOMS).some(([o]) => ['size', 'dark', 'pre'].every(k => o[k] === r[k])); };
@@ -30,4 +32,6 @@ export const standing = p => p.tracks.map(t => t.pan || 0).filter(Boolean);
 export function loudOnPhone(p, amount = 0.5) {
   const e = effectNamed('overtones'); let q = p; for (const t of facts(p).tracks) if (t.part === 'bass' && t.kind === 'notes' && !slotsOf(q, t.id).some(u => u.fx === e.fx && !u.off)) [q] = addEffect(q, t.id, e, { mix: amount }); return q === p ? null : q;
 }
+/** how much of its room everybody gets in this song; null without a shared room. The song does not keep its style, but it has the style's room */
+export const wetness = p => { const r = p.mix?.room; if (!r) return null; return (Object.values(ROOMS).find(([o]) => ['size', 'dark', 'pre'].every(k => o[k] === r[k])) || ROOMS.usual)[1]; };
 export const roomed = (p, style) => p.mix?.room ? p : setChannel(p, MIX, { room: roomOf(style) });

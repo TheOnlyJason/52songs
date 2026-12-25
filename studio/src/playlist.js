@@ -4,6 +4,7 @@ import * as M from './model.js';
 import { autoBeats, barBeat, gridBeats, snapBar, snapDown, snapTo } from './theory.js';
 import { dialog, esc, icon } from './ui.js';
 import { STEPS, onWave, waveOf } from './record/waves.js';
+import { answer } from './tune/plan.js';
 
 const INK = '#161d22', PANEL = '#38444c', GO = '#f59d4c', HOOK = '#f0bf55';
 const ranges = new WeakMap(), signed = v => `${v > 0 ? '+' : '−'}${Math.abs(v)}`;
@@ -91,7 +92,8 @@ export class Playlist extends View {
     if (r - l > 20) {
       g.font = `600 13px ${FONT}`; g.textAlign = 'left'; let right = r - 4;
       const loud = Math.round((c.g ?? 1) * 100);
-      for (const s of [c.tk?.at.length > 1 ? `Take ${c.tk.k + 1}/${c.tk.at.length}` : '', c.tr ? signed(c.tr) : '', sel && loud !== 100 ? `${loud} %` : '']) if (s) { const tw = g.measureText(s).width + 8; if (right - l > tw + 4) { right -= tw + 2; box(g, right + 2, Y + 1.5, tw, strip - 3, 3); g.fillStyle = '#141b20'; g.fill(); g.fillStyle = '#fff'; g.fillText(s, right + 6, Y + strip / 2 + 0.5); } }
+      const sung = t.kind === 'audio' && t.role === 'vocal' ? answer(this.app.project.samples[t.voices[q.notes[0]?.x || 0]?.layers[0].y.slice(1)]) : '';
+      for (const s of [sung, c.tk?.at.length > 1 ? `Take ${c.tk.k + 1}/${c.tk.at.length}` : '', c.tr ? signed(c.tr) : '', sel && loud !== 100 ? `${loud} %` : '']) if (s) { const tw = g.measureText(s).width + 8; if (right - l > tw + 4) { right -= tw + 2; box(g, right + 2, Y + 1.5, tw, strip - 3, 3); g.fillStyle = '#141b20'; g.fill(); g.fillStyle = '#fff'; g.fillText(s, right + 6, Y + strip / 2 + 0.5); } }
       g.fillStyle = off && !sel ? '#dfe7eb' : INK; g.fillText(this.clipText(g, q.name || '', right - l - 6), l + 5, Y + strip / 2 + 0.5);
     }
     if (sel) { box(g, X + 0.75, Y + 0.75, w - 1.5, h - 1.5, 3.5); g.strokeStyle = open ? '#ffffff' : '#ffffffaa'; g.lineWidth = 1.5; g.stroke(); }
