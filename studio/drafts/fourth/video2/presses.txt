@@ -1,0 +1,224 @@
+104.5	picture 001.png
+109.5	press "Pop 118 BPM" at 544,385
+114.8	picture 002.png
+121.4	press "Build" at 1273,846
+126.0	picture 003.png
+126.1	press "Words" at 111,476
+128.4	picture 004.png
+132.1	press "Keep idea 1" at 1167,798
+133.7	press "Stop" at 29,73
+134.2	press "I have words Write or paste them, they go onto the tune" at 237,537
+136.4	picture 005.png
+141.0	key Enter
+141.1	key Enter
+141.3	key Enter
+141.4	key Enter
+142.9	picture 006.png
+143.0	press "Put them on the tune" at 926,638
+147.2	picture 007.png
+151.3	press "Yours?" at 243,486
+154.0	picture 008.png
+158.2	press "Sing" at 720,818
+165.4	picture 009.png
+192.4	picture 010.png
+195.7	press "In tune" at 932,627
+198.9	press "Make it a record" at 720,745
+205.6	picture 011.png
+209.8	press "Keep it" at 780,799
+212.4	press "Mix it" at 1272,846
+218.6	picture 012.png
+218.6	press "Clip" at 1407,797
+225.2	picture 013.png
+231.7	picture 014.png
+233.0	picture 015.png
+234.5	picture 016.png
+240.5	picture 017.png
+245.5	press "Pause the clip" at 1013,639
+265.7	picture 018.png
+268.6	press "Place in the clip" at 1050,639
+269.4	press "Play the clip" at 1013,639
+300.7	filmed 30 s
+301.8	press "Play the clip" at 1013,639
+302.1	picture 019.png
+306.4	picture 020.png
+307.8	press "Choose a film" at 1040,513
+308.7	chose me.mp4
+313.1	picture 021.png
+325.7	picture 022.png
+331.5	press "Keep it" at 780,799
+356.8	picture 023.png
+358.2	picture 024.png
+363.9	press "Play the clip" at 1013,639
+395.5	filmed 30 s
+395.5	press "Pause the clip" at 1013,639
+396.2	picture 025.png
+397.5	press "Another film" at 1037,355
+398.3	chose me.mp4
+401.4	picture 026.png
+404.5	picture 027.png
+407.6	picture 028.png
+410.6	picture 029.png
+413.7	picture 030.png
+416.8	picture 031.png
+419.8	picture 032.png
+422.9	picture 033.png
+424.1	picture 034.png
+436.4	press "Find a free place for the words" at 1091,502
+440.5	picture 035.png
+441.6	picture 036.png
+446.0	press "Preview: Sing it" at 1120,330
+447.1	picture 037.png
+448.1	picture 038.png
+459.2	press "Place in the clip" at 1051,639
+460.5	picture 039.png
+460.5	press "Place in the clip" at 1090,639
+461.7	picture 040.png
+461.7	press "Place in the clip" at 1140,639
+463.0	picture 041.png
+463.0	press "Place in the clip" at 1175,639
+464.3	picture 042.png
+464.3	press "Preview: Sing it" at 1120,540
+466.3	picture 043.png
+466.3	press "Preview: Sing it" at 1120,560
+468.4	picture 044.png
+474.6	press "Preview: Sing it" at 1160,320
+476.4	picture 045.png
+477.5	press "White words" at 1162,327
+479.6	press "Place in the clip" at 1051,639
+480.8	picture 046.png
+480.8	press "Place in the clip" at 1090,639
+482.1	picture 047.png
+482.1	press "Place in the clip" at 1140,639
+483.4	picture 048.png
+483.4	press "Place in the clip" at 1175,639
+484.6	picture 049.png
+484.6	press "Place in the clip" at 1200,639
+485.9	picture 050.png
+485.9	press "Place in the clip" at 1235,639
+487.2	picture 051.png
+493.9	press "Built up" at 1297,400
+495.5	press "Place in the clip" at 1051,639
+496.6	picture 052.png
+496.6	press "Place in the clip" at 1090,639
+497.6	picture 053.png
+497.6	press "Place in the clip" at 1130,639
+498.7	picture 054.png
+498.7	press "Place in the clip" at 1165,639
+499.8	picture 055.png
+499.8	press "Place in the clip" at 1200,639
+500.8	picture 056.png
+500.8	press "Place in the clip" at 1255,639
+501.9	picture 057.png
+502.0	picture 058.png
+502.0	press "Your turn" at 1297,540
+503.5	press "Place in the clip" at 1051,639
+504.6	picture 059.png
+504.6	press "Place in the clip" at 1090,639
+505.6	picture 060.png
+505.7	press "Place in the clip" at 1130,639
+506.7	picture 061.png
+506.7	press "Place in the clip" at 1165,639
+508.3	picture 062.png
+508.3	press "Place in the clip" at 1200,639
+509.4	picture 063.png
+509.4	press "Place in the clip" at 1255,639
+510.5	picture 064.png
+510.5	picture 065.png
+516.5	press "Sing it" at 1297,260
+518.6	press "Ask Claude for three better ones" at 1105,485
+523.6	picture 066.png
+583.9	picture 067.png
+662.6	picture 068.png
+667.8	press "Nothing on top" at 1170,400
+667.8	press "Nothing on top" at 1170,400
+667.8	press "Nothing on top" at 1170,400
+667.8	key Meta
+670.9	picture 069.png
+672.0	press "Place in the clip" at 1051,639
+673.1	picture 070.png
+674.2	picture 071.png
+679.8	press ""You left your hoodie on my chair" D major, 118 BPM. #newmus" at 1300,520
+682.0	picture 072.png
+683.1	press "Preview: Sing it" at 1100,237
+684.7	picture 073.png
+684.7	press "Place in the clip" at 1060,639
+685.6	picture 074.png
+685.6	press "Place in the clip" at 1070,639
+686.6	picture 075.png
+686.6	press "Place in the clip" at 1080,639
+687.6	picture 076.png
+695.0	press "Tall, for the post" at 1048,685
+701.3	picture 077.png
+702.4	picture 078.png
+707.7	press "Make the video" at 1110,790
+711.9	picture 079.png
+724.0	picture 080.png
+736.1	picture 081.png
+748.2	picture 082.png
+760.3	picture 083.png
+772.4	picture 084.png
+784.5	picture 085.png
+788.3	press "Save the video" at 1110,790
+793.6	picture 086.png
+838.9	press "Make the video" at 1110,790
+854.0	press "Save the video" at 1110,790
+859.4	picture 087.png
+863.6	press "Place in the clip" at 1051,639
+863.7	press "Play the clip" at 1013,639
+863.7	picture 088.png
+865.4	picture 089.png
+867.0	picture 090.png
+868.5	picture 091.png
+870.1	picture 092.png
+871.7	picture 093.png
+873.3	picture 094.png
+874.9	picture 095.png
+876.5	picture 096.png
+878.0	press "Pause the clip" at 1013,639
+885.7	press "Without the film" at 1154,355
+887.3	picture 097.png
+888.9	press "One line" at 1023,327
+891.1	press "Place in the clip" at 1051,639
+892.4	picture 098.png
+892.4	press "Place in the clip" at 1140,639
+893.8	picture 099.png
+895.4	press "Lights" at 1097,327
+897.6	press "Place in the clip" at 1051,639
+898.9	picture 100.png
+898.9	press "Place in the clip" at 1140,639
+900.3	picture 101.png
+901.9	press "Dots" at 1160,327
+904.0	press "Place in the clip" at 1051,639
+905.4	picture 102.png
+905.4	press "Place in the clip" at 1140,639
+906.7	picture 103.png
+908.3	press "Falling notes" at 1243,327
+910.4	press "Place in the clip" at 1051,639
+911.8	picture 104.png
+911.8	press "Place in the clip" at 1140,639
+913.2	picture 105.png
+914.7	press "Poster" at 1019,367
+916.9	press "Place in the clip" at 1051,639
+918.3	picture 106.png
+918.3	press "Place in the clip" at 1140,639
+919.6	picture 107.png
+927.0	dropped me.mp4 at 1130,400
+936.1	picture 108.png
+937.1	picture 109.png
+937.2	press "Claude is reading the words. Stop" at 1109,290
+938.7	picture 110.png
+938.8	press "Ask Claude for three better ones" at 1105,290
+950.6	Claude answers: {"text":"{\"lines\": [\"i changed my netflix password because of you\", \"who ge
+954.1	Claude answers: {"text":"{\"lines\": [\"i locked my ex out of my netflix\", \"is changing the pa
+959.0	picture 111.png
+969.5	dropped me.mp4 at 1130,400
+970.9	picture 112.png
+977.1	picture 113.png
+984.1	press "Choose a film" at 1040,427
+985.0	chose me.mp4
+997.1	picture 114.png
+998.1	press "Place in the clip" at 1051,639
+999.1	picture 115.png
+999.2	press "Make the video" at 1110,790
+1014.2	press "Save the video" at 1110,790
+1018.5	picture 116.png

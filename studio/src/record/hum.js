@@ -4,7 +4,7 @@ import { settings } from './mic.js';
 import { keyIsOpen, keyOfTune } from '../brain/voices.js';
 import { parseKey } from '../theory.js';
 
-const TUNEFUL = ['lead', 'keys', 'pad'], DRUMS = { kick: [/kick/i, /bass|808|boom|thump/i], snare: [/snare/i, /clap|rim|stick/i], hat: [/closed hat/i, /hat/i, /tick|shaker|air/i] }, ORDER = ['kick', 'snare', 'hat'], EARLY = 0.35, CRUMB = 0.08, BEHIND = 0.05;   // beats; seconds: nobody repeats a note that short, that close
+const TUNEFUL = ['lead', 'keys', 'pad'], DRUMS = { kick: [/kick/i, /bass|808|boom|thump/i], snare: [/snare/i, /clap|rim|stick/i], hat: [/closed hat/i, /hat/i, /tick|shaker|air/i] }, ORDER = ['kick', 'snare', 'hat'], EARLY = 0.35, CRUMB = 0.08, BEHIND = 0.05, RING = 0.2;   // beats; seconds: nobody repeats a note that short, that close; so long a beatboxed sound rings
 
 export function rowsFor(names) {
   const rows = {}; for (const d of ORDER) for (const like of DRUMS[d]) { const at = names.findIndex(n => like.test(n)); if (at >= 0) { rows[d] = at; break; } }
@@ -16,6 +16,13 @@ export function octaves(notes, middle) { if (!notes.length) return 0; const l = 
 export function oneMouth(hits) { const out = []; for (const h of [...hits].sort((a, b) => a.at - b.at)) { const was = out.at(-1); if (!was || h.at - was.at > 0.045) out.push(h); else if (was.drum === 'hat' && h.drum !== 'hat' || (was.drum === 'hat') === (h.drum === 'hat') && h.v > was.v) out[out.length - 1] = { ...h, at: was.at }; } return out; }
 /** The start or the end of a sung note is sometimes found as a note of its own */
 export function whole(notes) { const out = []; for (const n of notes) { const was = out.at(-1); if (was && was.n === n.n && n.at - was.at - was.len < BEHIND && Math.min(was.len, n.len) < CRUMB) out[out.length - 1] = { ...was, len: Math.max(n.at + n.len - was.at, was.len), v: Math.max(was.v, n.v) }; else out.push(n); } return out; }
+/** What the computer lost is silence in the sound: [from, to] in seconds. A note goes on behind it, and what still rings there is no new hit */
+export function mend(result, holes) {
+  if (!holes?.length) return result; const notes = [], hits = [];
+  for (const n of result.notes || []) { const was = notes.at(-1), end = was && was.at + was.len; if (was && was.n === n.n && holes.some(([a, b]) => a < n.at + BEHIND && b > end - BEHIND && a - end < BEHIND && n.at - b < BEHIND)) notes[notes.length - 1] = { ...was, len: n.at + n.len - was.at, v: Math.max(was.v, n.v) }; else notes.push(n); }
+  for (const h of result.hits || []) { const was = hits.at(-1); if (!(was && holes.some(([a, b]) => a > was.at && a - was.at < RING && h.at > a - 0.01 && h.at - b < BEHIND))) hits.push(h); }
+  return { ...result, notes, hits };
+}
 /** By how much all of them are late together. The finest lines lie so close that a voice may be nearer to the next one; when nearly all of it goes with whole or half beats, those tell. Sound takes its time through a device and never comes too soon, so late may be more than early */
 export function lateness(times, grid, k) { for (const step of [1, 0.5]) { const { close, lag } = fit(times, step); if (step > grid && times.length > 3 && close > 0.85 && lag > -0.2 && lag < (step === 1 ? Math.max(0.2, Math.min(0.35, 0.16 * k)) : 0.2)) return lag; } const { close, lag } = fit(times, grid); return close > 0.5 && Math.abs(lag) < 0.4 * grid ? lag : 0; }
 /** the notes stay where they were sung, except for what all of them are late together */
@@ -59,9 +66,9 @@ export class Hum {
   cancel() { if (!this.on) return; const { live, rec } = this; this.turn++; if (live) rec.cancel(); this.end(); }
   /** the panel is closed: what was hummed so far still counts */
   leave() { if (this.live) this.rec.stop(); else if (!this.hearing) this.cancel(); }
-  async done({ sound: { ch, rate, pre, secs, over }, found }, goal, inst, gone) {
+  async done({ sound: { ch, rate, pre, over, holes }, found }, goal, inst, gone) {
     const { app, hands } = this;
-      const drums = inst.kind === 'drums', p = app.project, c = app.index.clips.get(goal.c), heard = await toNotes({ left: ch[0], right: ch[1], rate }, { kind: drums ? 'drums' : 'tune' }); if (gone()) return; const keep = { label: 'Keep the sound', run: () => { this.rec.from = goal.t; this.rec.keep(); } }, shift = (c?.tr || 0) + (inst.tr || 0);
+      const drums = inst.kind === 'drums', p = app.project, c = app.index.clips.get(goal.c), heard = mend(await toNotes({ left: ch[0], right: ch[1], rate }, { kind: drums ? 'drums' : 'tune' }), holes); if (gone()) return; const keep = { label: 'Keep the sound', run: () => { this.rec.from = goal.t; this.rec.keep(); } }, shift = (c?.tr || 0) + (inst.tr || 0);
       const { key, said } = drums ? {} : keyFor(p, heard.notes, app.key), list = placed(heard, { bpm: p.bpm, pre, part: goal.part, step: hands.opts.grid, key, drums, names: inst.rows?.length ? inst.rows : [...new Set(inst.voices.map(v => v.row ?? 0))].map(String), middle: this.middle(inst) }).map(o => drums ? o : { ...o, what: { n: o.n - shift } }), leak = found && found.share > 0.12 ? ' The song was in the microphone, too: with headphones, or with "I wear headphones" off, it hears you better.' : '';
       if (!list.length) return app.say(`${drums ? 'No beat' : 'No tune'} was heard.${over ? ' It was too loud: step back a little.' : leak || ' Come closer to the microphone, or be a little louder.'}`, keep, 12000);
       if (!hands.enter(list, 'hum')) return app.say('The loop is not there any more', keep, 12000); if (said) app.edit('hum', q => M.setSong(q, { key: said }), { merge: `hands${hands.turn}`, long: true }); const n = list.length; app.say(`${n} ${drums ? n > 1 ? 'hits' : 'hit' : n > 1 ? 'notes' : 'note'} from what you ${drums ? 'beat' : 'hummed'}.${said ? ` The song is in ${said} now, as you hummed it.` : ''}${this.rec.why ? ` ${this.rec.why}, so it ends there.` : ''}${leak}`, { label: 'Undo', now: true, run: () => app.undo() }, 12000);

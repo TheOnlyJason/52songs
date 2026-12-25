@@ -1,6 +1,6 @@
 import { isOwn, ownFiles, used } from '../model.js';
 import { changedSince, lastSent, send, takeBack } from './share.js';
-import { calm, dialog, say } from '../ui.js';
+import { calm, dialog, say, placed } from '../ui.js';
 import { addressOf } from '../shared.js';
 import { LONGEST, given, proposed, tidy, unnamed } from '../naming.js';
 
@@ -25,7 +25,7 @@ export async function sendLink(app) {
 }
 /** whoever does not work on this page: a link cannot carry what they have here */
 export function sendFile(app) {
-  const can = app.saves?.(), box = text(app.store.foreign(app.state.week) ? 'Whoever sent you this song can send the link to others, too. What you have changed in it is only in this browser.' : 'This song is only in this browser, so a link cannot carry it.', can ? 'As a file you can send it to anybody.' : 'Files cannot be saved where the studio is open now, either.');
+  const can = app.saves?.(), box = text(placed(app.store.foreign(app.state.week) ? 'Whoever sent you this song can send the link to others, too. What you have changed in it is only in this browser.' : 'This song is only in this browser, so a link cannot carry it.'), can ? 'As a file you can send it to anybody.' : 'Files cannot be saved where the studio is open now, either.');
   dialog('Send this song', box, can ? [{ label: 'Save the MP3', main: true, run: () => { app.mp3(); return false; } }, ...app.clip ? [{ label: 'Save the video', run: () => app.clip.show() }] : []] : [{ label: 'Close', main: true }]);
 }
 const stop = why => void dialog(TITLE, text(why), [{ label: 'Close', main: true }]), over = (app, d, week) => { let closed = false; d.addEventListener('close', () => { closed = true; }, { once: true }); return () => closed || app.state.week !== week; };
@@ -55,10 +55,12 @@ async function offer(app, key, trouble = '', sent = null) {
 
 const KEY = '52songs-studio/named', asked = new Set(); try { for (const week of JSON.parse(localStorage.getItem(KEY)) || []) asked.add(week); } catch { /* asked again, then */ }
 const remember = week => { asked.add(week); try { localStorage.setItem(KEY, JSON.stringify([...asked].slice(-300))); } catch { /* the same */ } };
-export function named(app, title, go) {
-  const p = app.project, { week } = app.state; if (!isOwn(week) || app.readOnly || !unnamed(p) || asked.has(week)) return go();
-  const box = document.createElement('div'), label = document.createElement('label'), field = document.createElement('input'), then = () => { remember(week); calm().then(() => { if (app.state.week === week) go(); }); };   // what follows opens the same window: only after this one has told everybody that it is closed
-  const call = () => { const name = tidy(field.value); if (!name) { field.placeholder = 'Type a name first'; field.focus(); return false; } if (name !== app.project.title) app.edit('rename the song', q => ({ ...q, title: name })); then(); };
-  Object.assign(field, { type: 'text', id: 'song-name', className: 'wide-field', maxLength: LONGEST, autocomplete: 'off', value: given(p) ? proposed(p) : p.title.trim() }); label.htmlFor = field.id; label.textContent = 'What is this song called? Others see its name with the link and the file.'; box.append(label, field);
-  const d = dialog(title, box, [{ label: 'Go on without a name', run: then }, { label: 'Use this name', main: true, run: call }], { light: true }); field.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (call() !== false) d.close(); } }; const use = d.querySelector('.row .main'), may = () => { use.disabled = !tidy(field.value); }; field.oninput = may; may(); field.placeholder = 'A name for it'; field.focus(); field.select();
+/** heard (heard.js): what stands before the first file as well. One window for both questions, never two in a row */
+export function named(app, title, go, heard = null) {
+  const p = app.project, { week } = app.state; if (!isOwn(week) || app.readOnly || !unnamed(p) || asked.has(week)) return heard ? heard.once().then(on => { if (on && app.state.week === week) go(); }) : go();
+  const box = document.createElement('div'), label = document.createElement('label'), field = document.createElement('input'), long = heard?.due() || '', then = () => { if (long) heard.settled(); remember(week); calm().then(() => { if (app.state.week === week) go(); }); };   // what follows opens the same window: only after this one has told everybody that it is closed
+  const rename = name => { if (name !== app.project.title) app.edit('rename the song', q => ({ ...q, title: name })); }, proposal = given(p) ? proposed(p) : p.title.trim(), first = () => { const name = tidy(field.value); if (name && name !== tidy(proposal)) rename(name); heard.hear(); };
+  const call = () => { const name = tidy(field.value); if (!name) { field.placeholder = 'Type a name first'; field.focus(); return false; } rename(name); then(); };
+  Object.assign(field, { type: 'text', id: 'song-name', className: 'wide-field', maxLength: LONGEST, autocomplete: 'off', value: proposal }); label.htmlFor = field.id; label.textContent = 'What is this song called? Others see its name with the link and the file.'; box.append(label, field, ...(long ? text(`You have not heard it from the beginning yet. ${long}`).children : []));
+  if (long) box.lastChild.style.marginTop = '12px'; const d = dialog(title, box, [{ label: 'Go on without a name', run: then }, ...(long ? [{ label: 'Hear it first', run: first }] : []), { label: 'Use this name', main: true, run: call }], { light: true }); field.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (call() !== false) d.close(); } }; const use = d.querySelector('.row .main'), may = () => { use.disabled = !tidy(field.value); }; field.oninput = may; may(); field.placeholder = 'A name for it'; field.focus(); field.select();
 }

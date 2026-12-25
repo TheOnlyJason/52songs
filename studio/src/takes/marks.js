@@ -8,7 +8,7 @@ const lost = (g, x, y, w, h, r = 4) => { box(g, x, y, w, h, r); g.setLineDash([5
 
 export function marks(app, takes) {
   app.views.song.layers.push({ paint(g, v) {
-    const m = takes.marks, p = app.project; if (!m || !p) return; const { gutter: G, top: T, W, H, rowH } = v, X = b => Math.round(v.x(b)), row = new Map(p.tracks.map((t, i) => [t.id, i])), y = r => Math.round(v.y(r)), in_ = (a, b) => b > G && a < W;
+    const m = takes.marks, p = app.project; if (!m || !p) return; const { gutter: G, top: T, W, H, rowH } = v, X = b => Math.round(v.x(b)), row = { get: id => { const r = v.rowOfTrack(id); return r < 0 ? undefined : r; } }, y = r => Math.round(v.y(r)), in_ = (a, b) => b > G && a < W;
     g.save(); g.beginPath(); g.rect(G, T, W - G, H - T); g.clip();
     for (const id of m.tracks) { const r = row.get(id); g.fillStyle = MARK; g.fillRect(G, y(r) + 1, 4, rowH - 3); for (const c of app.index.lanes.get(id)) { const a = X(c.t), b = X(c.t + c.len); if (in_(a, b)) g.fillRect(a, y(r) + rowH - 6, b - a - 1, 3); } }
     for (const c of m.lost) { const r = row.get(c.track), a = X(c.t), b = X(c.t + c.len); if (r !== undefined && in_(a, b)) lost(g, a + 1, y(r) + 2, b - a - 3, rowH - 6); }
