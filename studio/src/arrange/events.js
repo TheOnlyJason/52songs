@@ -37,7 +37,7 @@ export function possible(M, sections, id) {
     default: return false;
   }
 }
-// how well a climax suits a song, from what the song is like: a simple tune can be chanted, a sparse one has room for a second one, slow songs bear an empty moment, fast ones a change of speed
+// a simple tune can be chanted, a sparse one has room for a second one, slow songs bear an empty moment, fast ones a change of speed
 function suits(M, form) {
   const T = M.of('melody')[0] || M.own[0], l = T.notes, bpm = M.p.bpm, names = new Set(l.map(m => mod(Math.round(m.n), 12))).size, rate = T.hits, busy = Math.max(0, ...harmonyOf(M).map(k => k.hits)), last = l.filter(m => m.t >= (M.bars - 2) * M.bar).length / 2, chords = new Set(roots(M)).size, minor = M.key.pcs.has(mod(M.key.tonic + 3, 12)), wide = Math.max(...l.map(m => m.n)) - Math.min(...l.map(m => m.n)), dance = form === 'club' || form === 'festival';
   return {

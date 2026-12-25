@@ -1,0 +1,117 @@
+{
+ "songs": {
+  "1": {
+   "verse": 6,
+   "hook": 7,
+   "whole": 7,
+   "own": "The four-note rocking figure long-short-short-long (Eb Db Eb C, resting on Db) that steps down the scale phrase by phrase over a bass climbing Ab-Bb-C-Db.",
+   "weak": "Hook bars 5-6, tune: the same figure slides down a third time to Eb4-F4, so the first hook loses its light in the middle and sounds like a pattern being filled in.",
+   "like": null
+  },
+  "2": {
+   "verse": 6,
+   "hook": 5,
+   "whole": 6,
+   "own": "The knocking swung D, seven quick notes on one pitch that jump to F and drop to A.",
+   "weak": "Hook bars 1, 3 and 5, tune: the hammering on one note is rhythm without melody, and moving it to F in bar 5 gives nothing new to hum.",
+   "like": null
+  },
+  "3": {
+   "verse": 6,
+   "hook": 7,
+   "whole": 7,
+   "own": "Phrases that keep coming home to the falling fourth E-B, each time through another coloured chord (A7, B7, the F natural in bar 5).",
+   "weak": "Verse bars 5-8, tune: after a good low opening it wanders up and down in even quarters without a goal, so the hook is not asked for.",
+   "like": null
+  },
+  "4": {
+   "verse": 6,
+   "hook": 7,
+   "whole": 7,
+   "own": "One C held stubbornly while the bass creeps down F-E-Eb-D under it, with a small curl of two notes back into the C.",
+   "weak": "Hook bars 1-6, tune: the C returns in nearly every bar at 68 BPM, so the harmony does all the work until the F5 in bar 5.",
+   "like": null
+  },
+  "5": {
+   "verse": 5,
+   "hook": 6,
+   "whole": 6,
+   "own": "The five knocked notes, played by the chords together with the voice, that leap a fourth and fall back down the chord.",
+   "weak": "Hook bars 5-6, tune: the knock on D drops to a long G4 just where it should open up, and the second half sags below the first.",
+   "like": null
+  },
+  "6": {
+   "verse": 4,
+   "hook": 6,
+   "whole": 5,
+   "own": "The seesaw C-Eb, C-Eb that breaks open to G at the second try.",
+   "weak": "Build bars 1-3, tune: plain rising triads in quarter notes (F-Ab-C, D-G-Bb, Eb-G-C) are a finger exercise and kill the way from a rambling verse into the hook.",
+   "like": null
+  },
+  "7": {
+   "verse": 7,
+   "hook": 8,
+   "whole": 8,
+   "own": "The hook starts three times from the same long F-Eb and leaps further each time, to Bb, to Db, to the high F.",
+   "weak": "Hook bar 1, tune: after the build has climbed to Eb5 the hook enters down on F4, below the keys and pad, so its first two beats arrive smaller than the build.",
+   "like": null
+  },
+  "8": {
+   "verse": 7,
+   "hook": 7,
+   "whole": 7,
+   "own": "A wide hymn-like line, E-D up to G, answered by F#-D, that rises to the A in its second half.",
+   "weak": "Hook bars 1-4, chords and bass: C-D-Bm-Em with even broken chords is stock, and the tune above it is well made but could belong to many ballads.",
+   "like": null
+  },
+  "9": {
+   "verse": 6,
+   "hook": 5,
+   "whole": 5,
+   "own": "The chattering verse line C-C-Bb-G-Eb with its hole on beat three and the late answer.",
+   "weak": "Hook bars 1-4, tune: Eb-C-Eb-D-Bb only rocks inside the chord and says less than the verse did, so the release feels like a step back.",
+   "like": null
+  },
+  "10": {
+   "verse": 6,
+   "hook": 4,
+   "whole": 5,
+   "own": "The dark turn to Gb before the C chord at the end of the verse, bars 7-8.",
+   "weak": "Hook bars 1-6, tune: C for three beats, C again, a little fall, then the same again at 64 BPM; it stands still and only the bass moves.",
+   "like": null
+  },
+  "11": {
+   "verse": 6,
+   "hook": 8,
+   "whole": 8,
+   "own": "The three-note fall D-C#-A that keeps landing on another beat of the bar and finally bends through A# to G over the minor chord.",
+   "weak": "Verse bars 1-4, tune: slow notes of the chord with a long E at the end, polite and flat, giving no hint of the playful hook.",
+   "like": null
+  },
+  "12": {
+   "verse": 6,
+   "hook": 7,
+   "whole": 7,
+   "own": "The leap of a sixth from A to F with the slide down through D and C into the unexpected Db of the A7 chord.",
+   "weak": "Hook bar 6, tune: A-C-Gb-D is an awkward climb onto a foreign note that the voice has to aim for, and it breaks the ease of the leap theme.",
+   "like": null
+  },
+  "13": {
+   "verse": 7,
+   "hook": 7,
+   "whole": 8,
+   "own": "The verse sings only the first half of each bar and the bass and drums answer in the second; the hook then enters late and reaches D, then E, then F.",
+   "weak": "Hook bars 1-4, chords: F-C-G-Am in even broken eighths under every bar is the most ordinary thing here and flattens the good gaps of the verse.",
+   "like": null
+  },
+  "14": {
+   "verse": 5,
+   "hook": 7,
+   "whole": 7,
+   "own": "The sigh B-C-E over the F chord, leaning from the wrong note into the right one and sinking back to A.",
+   "weak": "Verse bars 1-5, tune: quarter after quarter on chord notes at 70 BPM plods like a study and makes the wait for the hook long.",
+   "like": null
+  }
+ },
+ "general": "The best hooks have one idea that develops: 7 leaps wider from the same two notes, 11 lets a three-note fall wander across the beat, 13 enters late and reaches one step higher each time. In these the accompaniment has a part in the idea, as when bass and drums answer the voice in the verse of 13 or the A# bends the harmony in 11. Songs 4 and 10 share the trick of a held C over a falling bass; 4 lives because small turns lead back into the note, while 10 merely stands still. The weak hooks knock on one note or rock inside one chord, so a rhythm remains and no tune does (2, 9, 10, partly 5 and 6). Many verses are correct rather than wanted: they follow the chords in quarters and eighths, end every two bars on a long note, and could be exchanged between songs. The builds are the weakest link nearly everywhere, four bars of climbing chord notes and a stop, seldom taking anything from the verse or pointing to the hook's motif. The shared plan of verse, build, stop, hook, with a higher ending the second time, makes the songs resemble each other more than their styles should allow. Nothing is broken, but only a few would be known again by their tune alone."
+}

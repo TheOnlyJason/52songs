@@ -40,5 +40,4 @@ function sung(p, spot, turn = 0) {
   return { project: keep(end > len + EPS ? longer(q, spot.pattern, len, end, p) : q, spot.pattern, { kind: 'melody', at: c.at, len: end - c.at, notes }, end, p), bars: 8, from: c.at, title: SAID[plan], tidy: t && { moved: t.moved, tuned: t.tuned }, tight: false };
 }
 const repeats = (p, id) => { const q = index(p).pats.get(id), bars = new Map(); for (const n of q.notes) { const b = Math.floor(n.t / p.bar + 0.004); bars.set(b, `${bars.get(b) || ''} ${(n.t - b * p.bar).toFixed(2)}/${n.n}`); } return bars.size - new Set(bars.values()).size; };
-// the version that says the least twice comes first
 export function endings(p, spot, options) { const first = [0, 1].map(turn => sung(p, spot, turn)).filter(Boolean), l = ( [0, 1, 2].map(way => finished(p, spot, way, options)).filter(Boolean).map((r, i) => ({ r, i, n: repeats(r.project, spot.pattern) })).sort((a, b) => a.n - b.n || a.i - b.i).map(x => x.r)), all = [...first, ...l].slice(0, 3); return all.filter((r, i) => all.findIndex(o => JSON.stringify(index(o.project).pats.get(spot.pattern).notes) === JSON.stringify(index(r.project).pats.get(spot.pattern).notes)) === i); }

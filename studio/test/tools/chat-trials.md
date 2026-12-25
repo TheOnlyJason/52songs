@@ -155,5 +155,7 @@ try, 91 in the end, 7 half, 2 wrong. The aim of 95 is not reached. The causes we
 Real answers of the everyday model, played from outside (`drafts/real/`): 15 wishes twice, 29 rounds and then 23, refusals 3 and then 0; judged blind the second was better 8 times, the first 5, equal 2, with the music no better than chance
 (`SECOND.md`). After the critics' findings eight weak ones a third time: better 7 of 8, 12 rounds before, 15 now (`THIRD.md`). One try each, by notes and levels, nobody has listened.
 
+Two full counts with critics on the scale of the first round (did, taste, understandable): 7.1 6.4 6.6, then 7.9 7.0 7.3 (`FOURTH.md`), then no better, 7.8 6.7 6.8 for all 15 (`FIFTH.md`, with six conversations of three sentences). Fifteen wishes with one try each do not measure steps of half a mark.
+
 Only the real Claude in the page can show: how many rounds it takes, whether it uses "answer", whether a question that the page ends early really costs no further round, the seconds, and how the small model (`tier: 'quick'`, for wishes about
 settings alone) does.

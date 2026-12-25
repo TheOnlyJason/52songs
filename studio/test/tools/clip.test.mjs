@@ -9,6 +9,7 @@ import { plan } from '../../src/arrange/forms.js';
 import { build } from '../../src/arrange/build.js';
 import { sounding } from '../../src/score.js';
 import { KINDS, choose, lay, placeIn, secondsOf } from '../../src/clip/stretch.js';
+import { coverIs, titled } from '../../src/clip/cover.js';
 import { linesOf, rowsOf, sceneOf, signOf, textOf, voiceOf } from '../../src/clip/scene.js';
 import { BLOCK, CHEST, freePlace, within } from '../../src/clip/place.js';
 import { LONGEST, answer, nameFor, nameOf, openers, post, question } from '../../src/clip/say.js';
@@ -104,3 +105,6 @@ test('signs: a drawing from outside is made safe or dropped', () => {
   assert.equal(but(o => { o.shapes[0].x = '0.1'; }), null); assert.equal(but(o => { o.shapes[0].k = 'constructor'; }), null); assert.equal(but(o => { o.shapes[0].c = 'red'; }), null); assert.equal(but(o => { delete o.shapes[0].on; }), null, 'nothing moves'); assert.equal(but(o => { o.shapes = Array(25).fill(o.shapes[0]); }), null); assert.equal(but(o => { o.shapes[1].p = [[0, null], [1, 1]]; }), null); assert.equal(but(o => { o.shapes = [{ k: 'circle', x: 0.5, y: 0.5, r: 0.05, on: 'kick' }, { k: 'circle', x: 0.5, y: 0.5, r: 0.04 }]; }), null, 'too small to see'); assert.equal(but(o => { o.act = 'eval'; }).act, 'float'); assert.equal(but(o => { o.name = '<img>\n'; }).name, 'img');
   for (const o of [null, 3, {}, { drawings: 'x' }, { drawings: [null, 1, {}] }]) assert.deepEqual(drawings(o), []); assert.equal(drawings({ drawings: [good, good, good, good] }).length, 3);
 });
+
+test('a cover comes from the song alone: colour, title, sign or tune', () => { const a = coverIs(W1); assert.deepEqual(a, coverIs(structuredClone(W1))); assert.equal(a.title, W1.title); assert.ok(a.sign && a.notes.length); const [, p] = styles.find(s => s[0] === 'house'), own = coverIs({ ...p, title: 'My House song' }); assert.equal(own.title, ''); assert.ok(own.notes.length || own.len > 0); const none = coverIs({ ...p, title: 'Nothing yet', patterns: [], clips: [] }); assert.deepEqual([none.title, none.notes], ['Nothing yet', []]); });
+test('the title of a cover fills its box and loses no word', () => { const wide = s => s.length * 0.45; for (const t of ['Oh', 'Snow Day (Spoon Under My Pillow)', 'Unquestionably', 'one two three four five six seven']) { const { size, rows } = titled(t, wide, 150, 80); assert.equal(rows.join(' '), t); assert.ok(rows.length <= 4 && rows.every(r => wide(r) * size <= 150.01) && rows.length * size * 0.92 <= 80.01); } assert.deepEqual(titled('', wide, 9, 9).rows, []); });

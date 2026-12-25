@@ -5,7 +5,7 @@ import { dated, newSound } from './renew.js';
 
 const one = x => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(1)}`, plus = x => `${x > 0.049 ? '+' : ''}${one(x)}`, place = hz => hz >= 1000 ? `${hz / 1000} kHz` : `${hz} Hz`, apart = ({ was, now }) => Math.round((now.loud - was.loud) * 10) / 10;
 const louder = m => { const d = apart(m); return Math.abs(d) < 0.3 ? 'as loud as before' : `${one(Math.abs(d))} dB ${d > 0 ? 'louder' : 'softer'}`; };
-/** what was done to the whole mix, for somebody who has never seen a mixer */
+/** worded for somebody who has never seen a mixer */
 export function deeds({ did, was, now, like }) {
   const { strip: s, width, push, held } = did, turn = ([, d], what) => `${what} ${one(Math.abs(d))} dB ${d > 0 ? 'up' : 'down'}`, out = [louder({ was, now })];
   if (s.low) out.push(turn(s.low, 'deep bass')); for (const k of ['a', 'b']) if (s[k]) out.push(turn(s[k], `around ${place(s[k][0])}`)); if (s.high) out.push(turn(s.high, 'highs')); if (width) out.push(width > 0 ? 'a little wider' : 'a little narrower'); if (push > 0.2 || held) out.push(did.own ? 'your limiter set anew' : 'short peaks held back'); if (did.back) out.push('verses a little back, so that the hook still jumps out'); const text = out.join(', '); return `${text[0].toUpperCase()}${text.slice(1)}.${!like && apart({ was, now }) <= -0.3 ? ' Softer, because its highest peaks went too far up: holding them back and staying as loud would squeeze the song too much.' : ''}`;
@@ -15,7 +15,7 @@ export class Final {
   constructor(doctor) { this.doctor = doctor; this.app = doctor.app; this.equal = true; this.app.takes?.on(() => this.level()); }
   get guide() { const g = this.app.brain?.guide, bands = g?.hook?.bands || g?.bands; return bands ? { name: g.name, bands, loud: g.loud, wide: g.hook?.wide ?? g.wide } : null; }
   get mark() { return remains(this.app.project) ? markOf(this.app.project) : null; }
-  /** the finish that the open take brings, or null; found by what is in the take, because a take comes back after loading the page */
+  /** found by what is in the take, because a take comes back after loading the page */
   get brought() { const t = this.app.takes?.open; if (t?.tool !== 'doctor') return null; const m = markOf(t.shown < 0 ? t.lines[t.last + 1].project : this.app.project), old = markOf(t.lines[0].project); return m && JSON.stringify(m) !== JSON.stringify(old) ? m : null; }
   /** While the take is open the finished song plays as loud as the one before: the louder of two always seems the better one. */
   level() {

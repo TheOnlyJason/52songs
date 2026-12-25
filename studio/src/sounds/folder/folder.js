@@ -90,6 +90,5 @@ export class Folders {
   }
   /** the person's file for a path that another program wrote down: the same name, and most of its folders the same, counted from the file */
   find(path) { const l = [...this.items.values()].map(s => [s, alike(path, `${s.file.folder}/${s.file.path}`)]).filter(e => e[1] > 0); return l.length ? l.reduce((a, b) => b[1] > a[1] ? b : a)[0] : null; }
-  /** used: from now on it is one of the person's own sounds */
   async own(s) { const file = await this.file(s), { added, failed } = await addFiles([new File([file], s.file.path.split('/').at(-1), { type: file.type })], () => {}, new Set(), { name: telling(s.file.path), about: s.about }); if (!added.length) throw new Error(failed[0]?.why || 'it could not be read'); return get(added[0].id); }
 }

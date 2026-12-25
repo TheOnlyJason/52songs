@@ -23,9 +23,8 @@ export const KINDS = {
 const kind = e => KINDS[e.k] || KINDS.own;
 export const settings = e => ({ d: e.d ?? kind(e).d?.[0] ?? 1, a: e.a ?? kind(e).a ?? 1, cy: e.cy });
 const THIRDS = [[0.5, 1 / 3], [0.25, 1 / 6], [0.125, 1 / 12], [0.0625, 1 / 24]];
-/** the steps of a kind that lie on the beat of this song, the first is the usual one: where a beat has three eighths, halves and quarters of it lie beside them */
+/** where a beat has three eighths, halves and quarters of it lie beside them; the first step is the usual one */
 export const stepsOf = (k, p) => { const d = (KINDS[k].d || []).map(x => isCompound(p) ? r5(THIRDS.find(t => t[0] === x)?.[1] ?? x) : x), l = k === 'half' && p.bar !== 4 ? [p.bar, ...d] : d; return l.filter((x, i) => l.findIndex(y => Math.abs(y - x) < 1e-3) === i); };
-/** what a new effect of this kind needs beside place and length to go with the meter: nothing in 4/4 */
 export const fitting = (k, p) => { const d = stepsOf(k, p)[0]; return { ...(d !== undefined && d !== KINDS[k].d[0] ? { d } : {}), ...(k === 'trance' && p.bar !== 16 * (d ?? 1) ? { cy: p.bar } : {}) }; };
 const made = new WeakMap();   // effects are never changed in place
 export const curves = e => { let c = made.get(e); if (!c) made.set(e, c = e.p || e.v ? { cy: e.cy || whole(e), p: e.p, v: e.v } : kind(e).make(settings(e), whole(e))); return c; };
@@ -58,7 +57,7 @@ export const reach = e => pieces(e).reduce((m, q) => Math.max(m, q.d0, q.d1, (q.
 
 export const LONGEST = 16;
 export const WHOLE = '*';
-/** every effect of the song at its place: {lane: [{t, len, e, clip?}]}, lane: a track or WHOLE. Where two of a lane meet, the later one is heard and the other one goes on after it; one put on the instrument itself wins against that of a block */
+/** where two effects of a lane meet, the later one is heard and the other one goes on after it; one put on the instrument itself wins against that of a block */
 export function lanes(project) {
   const out = new Map(), add = (lane, x) => { const l = out.get(lane) || []; out.set(lane, [...l.flatMap(o => { const a = x.t - o.t, b = a + x.len; return a >= o.len - EPS || b <= EPS ? [o] : [...(a > EPS ? [{ ...o, len: a }] : []), ...(b < o.len - EPS ? [{ ...o, t: x.t + x.len, len: o.len - b, e: piece(o.e, b, o.e.len) }] : [])]; }), x].sort((a, b) => a.t - b.t)); };
   const track = new Map(project.patterns.map(q => [q.id, q.track]));
@@ -97,7 +96,7 @@ export function mended(p) {
 }
 
 let serial = 0; export const newId = () => `e-${Date.now().toString(36)}${(serial++).toString(36)}`;
-/** effects without what lies in [a, b): shortened, cut in two, or gone. What is left is heard as before; crumbs that nobody hears are swept away */
+/** in beats: crumbs that nobody hears are swept away */
 const CRUMB = 0.02;
 export const clear = (list, a, b) => list.flatMap(e => { const end = e.t + e.len; if (end <= a + EPS || e.t >= b - EPS) return [e]; return [...(e.t < a - CRUMB ? [piece(e, 0, a - e.t)] : []), ...(end > b + CRUMB ? [{ ...piece(e, b - e.t, e.len), ...(e.id ? { id: e.t < a - CRUMB ? newId() : e.id } : {}) }] : [])]; });
 export const put = (project, e) => { const same = o => (o.track || WHOLE) === (e.track || WHOLE), x = { ...e, id: e.id || newId() }, all = (project.times || []).filter(o => o.id !== x.id); return [{ ...project, times: [...all.filter(o => !same(o)), ...clear(all.filter(same), x.t, x.t + x.len), x].sort((a, b) => a.t - b.t) }, x.id]; };
@@ -105,7 +104,7 @@ const some = (p, times) => { if (times.length) return { ...p, times }; const { t
 export const remove = (project, id) => some(project, (project.times || []).filter(e => e.id !== id));
 export const drop = (project, track) => project.times ? some(project, project.times.filter(e => e.track !== track)) : project;
 export const dress = (c, e) => { const { e: _, ...o } = c; return e?.length ? { ...o, e: e.map(x => x.id ? x : { ...x, id: newId() }).sort((a, b) => a.t - b.t) } : o; };
-/** a block whose edge moved. What went up to its end goes up to the new one: a tape stop stays at the end, an effect of the whole block fills it */
+/** what went up to the end of the block goes up to the new one: a tape stop stays at the end, an effect of the whole block fills it */
 export function resized(c, was) {
   if (!was.e) return c; const cut = c.t - was.t, grow = c.t + c.len - was.t - was.len;
   return dress(c, was.e.flatMap(e => { const whole = e.t < EPS && e.len > was.len - EPS; if (whole) return [sized(e, r5(c.len))]; const end = Math.abs(e.t + e.len - was.len) < 0.01; const t = e.t - cut + (end ? grow : 0), len = e.len; const a = Math.max(-t, 0), b = Math.min(len, c.len - t); return b - a > CRUMB ? [piece({ ...e, t }, a, b)] : []; }));
@@ -119,7 +118,7 @@ export function joined(a, b, len) {
 }
 export const taken = (list, at, len) => clear(clear(list, -1, at), at + len, 1e9);
 
-/** a drawn curve that comes round every `cy` beats: pulled wider or narrower; how fast the sound runs in it stays */
+/** how fast the sound runs in a drawn curve stays the same when it is pulled wider or narrower */
 export const paced = (e, cy) => { const k = cy / (e.cy || whole(e)), wide = (l, y) => l?.map(([x, v, ...b]) => [r5(x * k), y ? r5(v * k) : v, ...b]); return { ...e, cy: r5(cy), ...(e.p ? { p: wide(e.p, true) } : {}), ...(e.v ? { v: wide(e.v) } : {}) }; };
 /** another length: a piece becomes an effect of its own. A drawn curve that fills its stretch once goes on filling it */
 export const sized = (e, len) => (e = entire(e), { ...((e.p || e.v) && Math.abs((e.cy || e.len) - e.len) < EPS ? paced(e, len) : e), len: r5(len) });

@@ -30,14 +30,12 @@ const stepOf = (n, key) => { const scale = [...key.pcs].map(p => mod(p - key.ton
 const pitchOf = (step, key) => { const scale = [...key.pcs].map(p => mod(p - key.tonic, 12)).sort((a, b) => a - b), low = Math.floor(step), n = k => key.tonic + 12 * Math.floor(k / 7) + scale[mod(k, 7)]; return n(low) + (n(low + 1) - n(low)) * (step - low); };
 // `returns`: the rhythm of the first bar comes back in the third and the fifth, which readers liked best
 let written = null; const sources = () => written ||= STYLES.filter(s => SEEDS[s.id]).flatMap(s => SEEDS[s.id].turns.map((_, turn) => { const p = partsOf(SEEDS[s.id], turn, s.key).find(x => x.role === 'lead'), key = parseKey(s.key); const bar = i => line(p.line).notes.filter(m => Math.floor(m.t / 4 + EPS) === i).map(m => m.t % 4).sort((a, b) => a - b).join(); return { style: s.id, bpm: s.bpm, returns: bar(0) === bar(2) && bar(0) === bar(4), parts: Object.fromEntries(Object.entries(PARTS).map(([part, k]) => [part, line(p[k]).notes.sort((a, b) => a.t - b.t).map(m => ({ t: m.t, l: m.l, s: stepOf(m.n, key) }))])) }; }));
-// where an arc is at a moment: on its notes, and between two of them on the way
 function arcAt(arc, t) { const i = Math.max(arc.findLastIndex(m => m.t <= t + EPS), 0), a = arc[i], b = arc[i + 1]; return b && t > a.t + EPS && b.t - a.t <= 2 ? a.s + (b.s - a.s) * 0.8 * (t - a.t) / (b.t - a.t) : a.s; }
 
 // where the words stay on one note is part of the timing; everywhere else the line moves on, the way the arc is going
 function stepped(timing, arc) {
   const out = []; timing.forEach((m, i) => { const now = arcAt(arc, m.t), was = out[i - 1], p = timing[i - 1]; if (!i) { out.push(Math.round(now)); return; } if (m.s === p.s && m.t - p.t - p.l < 0.9) { out.push(was); return; } const n = Math.round(now); if (n !== was) { out.push(n); return; } const next = timing[i + 1] ? arcAt(arc, timing[i + 1].t) : now, way = Math.sign(next - was) || Math.sign(m.s - p.s) || 1; out.push(was + way); }); return out;
 }
-/** the timing of one written tune with the arc of another, sung anew over other chords */
 function sung(part, { key, chords, low, high, hook, bpm, style, figure }, roll) {
   const from = dice(seedFor(figure, 'timing')), all = sources(), close = all.filter(x => x.bpm / bpm < 1.3 && bpm / x.bpm < 1.3), other = close.filter(x => x.style !== style), learned = l => { const back = l.filter(x => x.returns); return back.length > 3 ? back : l; }, timing = pick(from, learned(from() < 0.75 && other.length > 3 ? other : close)), arcs = all.filter(x => x !== timing), arc = arcs[Math.floor(dice(seedFor(figure, 'arc'))() * arcs.length + Math.floor(roll() * 7)) % arcs.length];
   const whole = part === 'last' ? timing.parts.last.filter(m => m.t >= 24 - EPS) : timing.parts[part], turn_ = part === 'last' ? 24 : part.startsWith('pre') ? 8 : 24, tail = whole.filter(m => m.t >= turn_ - EPS), lead = whole.filter(m => m.t < turn_ - EPS), highest = l => l.length ? Math.max(...l.map(m => m.s)) : -99, top = highest(whole), summit = whole.findIndex(m => m.s === top), roof = Math.floor(stepOf(high, key));
@@ -53,7 +51,6 @@ export function writeTune({ part, seed, ...o }) {
   const roll = dice(seedFor(seed, part)); if (part === 'answer') return answer(roll, o); return PARTS[part] ? sung(part, o, roll) : null;
 }
 const REPLIES = [[0, 2, 4], [4, 2, 0], [0, 1, 3, 2], [3, 2, 0], [0, 3, 2], [2, 0, 1], [0, 2, 1, 4], [4, 3, 1, 0]];
-// one figure that fills the pauses of the tune and the ends of its long notes
 function answer(roll, { key, chords, hook, low, high }) {
   const figure = pick(roll, REPLIES), slots = [], base = centre(low, high, 0.4, key), way = Math.floor(roll() * 2); let turn = 0; hook.forEach((m, i) => {
     const from = Math.ceil((m.t + Math.min(m.l, 1)) * 2 - 0.01) / 2, to = hook[i + 1]?.t ?? 32, room = Math.floor((to - from) * 2); if (room < 2 || turn++ % 3 === 2 - way) return; const f = figure.slice(0, room), start = room > f.length + 1 ? from + 0.5 : from; f.forEach((s, k) => slots.push({ t: start + k / 2, l: k === f.length - 1 ? Math.min(1, to - start - k / 2) : 0.5, want: base + scaled(base, s - 1, key) }));

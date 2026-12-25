@@ -103,12 +103,12 @@ const BASS = {
 const bare = l => l.map(({ w, br, sp, ln, lk, lz, ...m }) => m);
 export function phrases(l, x) { const out = []; for (const m of byTime(l)) { const p = out.at(-1), last = p?.at(-1); if (p && m.t - (last.t + Math.min(last.l, 2)) < (x.M.compound ? 0.6 : 0.95) && m.t - p[0].t < 4 * x.bar) p.push(m); else out.push([m]); } return out; }
 const cellLength = x => x.bar >= 3 ? x.bar : 2 * x.bar;
-// Four bars are one line: it starts off the beat, has one high point in its third bar and one long landing. Several shapes, so that not every song gets the same one: which one comes from the song itself, so that building twice gives the same
+// Four bars are one line with one high point, in its third bar, and one long landing. Several shapes, so that not every song gets the same one: which one comes from the song itself, so that building twice gives the same
 const ARCS = [
   { arc: [[0, 5], [5, 2], [2, 9], [5, 0]], begin: [1, 0, 1, 0] }, { arc: [[7, 4], [4, 5], [7, 9], [5, 2]], begin: [0, 1, 0, 2] }, { arc: [[0, 2], [4, 5], [7, 9], [9, 4]], begin: [0, 2, 1, 1] }, { arc: [[5, 2], [0, 4], [5, 9], [7, 2]], begin: [2, 1, 2, 0] }, { arc: [[2, 5], [2, 0], [4, 9], [4, -1]], begin: [1, 1, 0, 1] },
 ];
 const song = x => { const l = x.T.notes; return Math.abs(l.length * 3 + Math.round(l.reduce((s, m) => s + m.n, 0) / l.length) + x.M.key.tonic + Math.round(x.M.p.bpm)); };
-// the beats on which the notes of four bars begin: talking, pushing ahead, long notes, late, dotted, question and answer
+// one row is four bars, each with the beats on which its notes begin
 const LINES = {
   4: [[[0.5, 1, 1.5, 2, 2.5], [0, 1.5], [0.5, 1, 1.5, 2, 3], [0]], [[0, 1.5, 2.5], [0, 1.5, 3.5], [0.5, 1.5, 2.5, 3], [0, 1.5]], [[0, 3], [0, 2.5], [0, 3, 3.5], [0]], [[1.5, 2, 2.5, 3.5], [1, 2], [1.5, 2, 2.5, 3.5], [1.5]], [[0, 0.75, 1.5, 2], [0, 2], [0, 0.75, 1.5, 2, 3], [0.5, 1]], [[0, 0.5, 1], [2, 2.5, 3], [0, 0.5, 1, 2], [1.5, 2]],
     [[1, 2, 3], [0, 2], [1, 2, 3, 3.5], [0]], [[0, 1, 1.5, 3], [0], [0, 1, 1.5, 2.5], [0, 1]], [[0.5, 2, 2.5], [0.5, 2], [0.5, 2, 2.5, 3.5], [1]], [[2, 2.5, 3, 3.5], [0, 2], [2, 2.5, 3, 3.5], [0, 1.5]], [[0, 2, 2.75, 3.5], [0, 1], [0, 1, 2, 2.75], [0]], [[0, 0.5, 1.5], [0, 0.5, 1.5], [0, 0.5, 1.5, 2.5], [0, 2]]],
@@ -126,7 +126,7 @@ function verseRhythm(x, cell, rank = 0) {
   const pick = taken[Math.min(rank, taken.length - 1)], spots = new Set(pick.length ? pick : [0]); while (spots.size > want + 1) spots.delete([...spots].filter(t => !onBeat(t)).at(-1) ?? [...spots].at(-1));
   while (spots.size < want) { const l = [...spots, cell].sort((p, q) => p - q); let gap = l[0], at = 0; for (let i = 0; i + 1 < l.length; i++) if (l[i + 1] - l[i] > gap + EPS) { gap = l[i + 1] - l[i]; at = l[i]; } const t = round(at + Math.max(Math.floor(gap / 2 / e + EPS), 1) * e); if (gap < 2 * e - EPS || spots.has(t)) break; spots.add(t); } return [...spots].sort((p, q) => p - q);
 }
-// Hook notes over other chords would be wrong notes, and the hook heard early is no hook any more: verse, build and bridge get tunes of their own from its rhythm and its range.
+// Hook notes over other chords would be wrong notes, and the hook heard early is no hook any more: verse, build and bridge get tunes of their own in its range.
 const SHARE = { verse: 0.9, climb: 0.85, other: 0.9 };
 // a sparse hook would sound smaller than a busy verse before it
 function ownTune(l, x, style) {
@@ -174,7 +174,7 @@ const MELODY = {
   low: l => l.length && l.reduce((s, m) => s + m.n, 0) / l.length >= 60 ? up(-12)(bare(l)) : bare(l),
   high: l => l.length && Math.max(...l.map(m => m.n)) <= 84 ? softer(0.8)(up(12)(bare(l))) : bare(l),
   top(l, x) { const both = MELODY.double(l, x), at = x.len - Math.min(x.M.bars, Math.floor(x.bars / 2)) * x.bar; return x.bars < 8 || Math.max(...l.map(m => m.n)) + x.tr > 67 ? both : byTime([...both, ...bare(l).filter(m => m.t >= at - EPS && m.l >= 0.4).map(m => ({ ...m, n: m.n + (Math.max(...l.map(q => q.n)) + x.tr + 12 <= roofIn(x) ? 12 : -12), v: round(m.v * 0.35) }))]); },
-  // the last line leads somewhere new: same words, same rhythm, but it climbs, and its last note is the highest of the song
+  // same words, so the rhythm stays: only the pitches climb
   summit(l, x) {
     if (x.bars < 8 || x.T.track.kind === 'audio' || hitsOf(l).length < l.length * 0.8) return l; const from = x.len - 4 * x.bar, line = byTime(l).filter(m => m.t >= from - EPS), peak = Math.max(...l.map(m => m.n)), end = [...line].reverse().find(m => m.l >= 0.75) || line.at(-1); if (line.length < 4 || peak + x.tr > 81) return l;
     // a tune without words that is above G5 already is an instrument's, and may climb on
@@ -193,7 +193,6 @@ export function turn(l, x) {
 }
 
 const BY = { drums: DRUM, perc: DRUM, bass: BASS, chords: CHORDS, pad: CHORDS, melody: MELODY, counter: MELODY, backing: MELODY };
-// the same tune over other chords: each bar gets the chord of the key that holds most of the tune and is not the one before
 function turnedChords(x, first, bars) {
   const tunes = x.M.of('melody'), key = x.M.key, scale = [...key.pcs].sort((a, b) => mod(a - key.tonic, 12) - mod(b - key.tonic, 12)), triads = scale.map((_, i) => [0, 2, 4].map(k => scale[(i + k) % scale.length])), out = Array(first).fill(null);
   for (let b = first; b < bars; b++) {
@@ -209,7 +208,7 @@ const toChord = (h, c, old, tr) => {
 function turned(l, x, first = 0, bars = Math.max(x.bars - 4, Math.ceil(x.bars / 2))) {
   const chords = turnedChords(x, first, bars); return hitsOf(l).flatMap(h => { const b = barOf(Math.max(h.t, 0), x.bar), c = chords[b], old = c && x.chord(b * x.bar); return c && old ? toChord(h, c, old, x.tr) : h.notes; });
 }
-// a line of long notes that goes where the tune does not: down when it goes up, and moving when it rests
+// a second tune goes where the first does not: down when it goes up, and moving when it rests
 function under(l, x) {
   const tunes = x.M.of('melody'), all = tunes.flatMap(T => T.notes.map(m => ({ t: m.t, n: m.n + (T.track.tr || 0) }))); if (!all.length || !l.length) return l; const mean = all.reduce((s, m) => s + m.n, 0) / all.length - x.tr, like = l.reduce((a, m) => m.v > a.v ? m : a), kind = song(x), whole_ = x.bar >= 4 && kind % 3 === 0, step = x.bar >= 4 && !whole_ ? x.bar / 2 : x.bar, out = [], tone3 = (t, n) => { const c = x.chord(t), pcs = c && [...c.pcs].filter(p => [0, 3, 4, 7].includes(mod(p - c.root, 12))); return pcs?.length > 1 ? nearest(n, k => pcs.includes(mod(k + x.tr, 12))) : chordTone(x, t, n); }; let n = mean - 5 + (kind % 5) - 2, way = kind % 2 ? 1 : -1;
   const { w: _, run: __, s: ___, ...tone } = like; for (let t = 0; t < x.len - EPS; t += step) { const here = all.filter(m => m.t >= mod(t, x.M.bars * x.bar) - EPS && m.t < mod(t, x.M.bars * x.bar) + step).map(m => m.n); if (here.length > 1) way = here.at(-1) > here[0] ? -1 : 1; let next = tone3(t, n + way * 2.5); if (next === out.at(-1)?.n) next = tone3(t, n + way * 4); if (next > mean + 1 || next < mean - 13) { way = -way; next = tone3(t, mean - 5); } n = next; out.push({ ...tone, t: round(t), n, l: round(step * 0.94), v: round(like.v * 0.9) }); }
@@ -225,23 +224,21 @@ function farewell(l, x) {
   for (let b = 0; b < steps; b++) { const at = b * x.bar, down = chordTone(x, at, n - (b ? falls : 0)), next = b && down === n ? chordTone(x, at, n - 4) : down; n = next; if (b % 4 === 3) continue; const times = gait[b % gait.length]; times.forEach((t, k) => { const till = times[k + 1] ?? x.bar, tone1 = k === 0 ? n : k === times.length - 1 ? chordTone(x, at + t, keyTone(x, n - 2)) : keyTone(x, n + (kind % 2 ? 2 : -1)); out.push({ ...tone, t: round(at + t), n: tone1, l: round((till - t) * 0.92), v: round(like.v * (k ? 0.85 : 1)) }); }); }
   return [...out, { ...tone, t: round(steps * x.bar), n: chordTone(x, steps * x.bar, n), l: x.bar * 0.9 }];
 }
-// from the middle of a bridge on, everybody pulls towards the hook
 const rising = (l, x) => l.map(m => m.t < x.len / 2 ? { ...m, v: round(m.v * 0.88) } : { ...m, v: round(m.v * (0.9 + 0.4 * (m.t - x.len / 2) / (x.len / 2))) });
-// silence, then a pulse, then the whole kit: a bridge whose drums only thin out rests instead of going somewhere
+// a bridge whose drums only thin out rests instead of going somewhere
 const wakes = (l, x) => x.bars < 8 || !x.T.kit ? l : byTime([...DRUM.hats(l, x).filter(m => m.t >= x.len / 4 - EPS && m.t < x.len / 2 - EPS), ...DRUM.half(l, x).filter(m => m.t >= x.len / 2 - EPS && m.t < x.len * 0.75 - EPS), ...DRUM.build(l, x).filter(m => m.t >= x.len * 0.75 - EPS)]);
-// The hit comes three bars before the last chord, however long the section is. Who has no note on that beat plays its next one as a note of the chord that is there: as it stands it belongs to another chord, and without it the hit is thin
+// The hit comes two bars before the last chord, however long the section is. Who has no note on that beat plays its next one as a note of the chord that is there: as it stands it belongs to another chord, and without it the hit is thin
 const once = (l, x) => {
   const from = Math.max(x.bars - 4, 0) * x.bar, there = l.filter(m => Math.abs(m.t - from) < 0.05), next = there.length || x.T.kit || !['chords', 'pad', 'bass'].includes(x.T.part) ? [] : hitsOf(l.filter(m => m.t >= from))[0]?.notes || [], chord = x.chord(from), used = new Set();
   const lent = chord ? next.map(m => ({ ...m, t: from, n: nearest(m.n, k => { const pc = mod(k + x.tr, 12); return x.T.part === 'bass' ? pc === chord.root : [0, 3, 4, 7].includes(mod(pc - chord.root, 12)) && chord.pcs.has(pc) && !used.has(k); }) })).map(m => (used.add(m.n), m)) : [];
   const out = [...there, ...lent].map(m => ({ ...m, l: round(Math.min(m.l, 0.5)) })); return [...l.filter(m => m.t < from - 0.05).map(m => !x.T.kit && m.t + m.l > from ? { ...m, l: round(from - m.t) } : m), ...out, ...(x.T.kit && x.bars > 2 ? out.map(m => ({ ...m, t: round(m.t + 2 * x.bar) })) : [])];
 };
-// two or three notes on the way to the first one, before the bar line: nobody waits for the one with the hands in the lap
+// a band leads in before the bar line: nobody waits for the one with the hands in the lap
 function runTo(l, x, to, from = null) {
   const first = l.find(m => m.t >= to - EPS); if (!first || first.t > to + 0.05) return []; const e = eighth(x.M), many = 2 + song(x) % 2, up = from === null ? song(x) % 3 ? 1 : -1 : from < first.n ? 1 : -1, { w: _, run: __, s: ___, whole: ____, ...tone } = first;
   return Array.from({ length: many }, (_, i) => ({ ...tone, t: round(first.t - (many - i) * e), n: deep(x, stepInKey(first.n + x.tr, -up * (many - i), x.key) - x.tr), l: round(e * 0.9), v: round(first.v * (0.7 + 0.08 * i)), led: 1 }));
 }
 function rollTo(x, to) { const who = x.T.kit.has('snare') ? 'snare' : x.T.kit.has('tom') ? 'tom' : null, s = sixteenth(x.M), shape = ['x--x-xxx', '--x-x-xx', 'x-x---xx', '----x-xx'][song(x) % 4]; return who ? [...shape].map((c, i) => c === 'x' ? hit(x, who, round(to - (8 - i) * s), 0.55 + 0.06 * i) : null).filter(Boolean).map(m => ({ ...m, led: 1 })) : []; }
-// the tune of the section as it stands in its loop, over all its bars
 const tuneIn = x => { const l = x.M.of('melody').flatMap(T => T.notes.map(m => ({ ...m, n: m.n + (T.track.tr || 0) }))).filter(m => m.t >= -EPS), one = x.M.bars * x.bar, out = []; for (let t = 0; t < x.len - EPS; t += one) out.push(...l.map(m => ({ ...m, t: round(m.t + t) }))); return byTime(out.filter(m => m.t < x.len - EPS)).filter((m, i, own) => !i || m.t - own[i - 1].t > 0.04); };
 const figureBar = x => { const l = tuneIn(x), top = []; for (let b = Math.floor(x.bars / 4); b < x.bars - 2; b++) { const own = l.filter(m => m.t >= b * x.bar - EPS && m.t < (b + 1) * x.bar - EPS); if (own.length >= 3 && own.length <= 5 && near(own[0].t, b * x.bar)) top.push({ b, s: own.filter(m => !onBeat(m.t)).length + (own.some(m => m.l >= 1.4) ? 0.5 : 0) + (b % 4 === 1 || b % 4 === 2 ? 0.6 : 0) }); } return top.length ? top.sort((p, q) => q.s - p.s || p.b - q.b)[0].b : null; };
 // a walk that goes below D1 is felt, not heard
@@ -259,20 +256,17 @@ const BAND = {
   job(l, x) {
     const tune = tuneIn(x), four_ = 4 * x.bar, out = []; if (!tune.length) return l; for (let t = 0, k = song(x); t < x.len - EPS; t += four_, k++) { const own = l.filter(m => m.t >= t - EPS && m.t < t + four_ - EPS), along = own.filter(m => tune.some(n => near(n.t, m.t, 0.06))), after = own.filter(m => !along.includes(m)); out.push(...(!along.length || !after.length ? own : k % 2 ? along : after)); } return l.filter(m => m.t < -EPS || out.includes(m));
   },
-  // the whole band plays the rhythm of the tune for one bar: the bar in which the tune itself has the strongest figure
   hits(l, x) {
     const b = figureBar(x); if (b === null) return l; const from = b * x.bar, spots = tuneIn(x).filter(m => m.t >= from - EPS && m.t < from + x.bar - EPS), keep = l.filter(m => m.t < from - EPS || m.t >= from + x.bar - EPS).map(m => !x.T.kit && m.t < from && m.t + m.l > from ? { ...m, l: round(from - m.t) } : m);
     if (x.T.kit) return add(keep, ...spots.flatMap((m, i) => [hit(x, 'kick', m.t, 1), hit(x, 'snare', m.t, i ? 0.75 : 0.95)])); const here = hitsOf(l.filter(m => m.t >= from - EPS && m.t < from + x.bar - EPS)); if (!here.length) return l; const full = here.reduce((a, h) => h.notes.length > a.notes.length ? h : a);
     return byTime([...keep, ...spots.flatMap((s, i) => { const was = here.findLast(h => h.t <= s.t + 0.05 && h.notes.length >= full.notes.length) || full; return was.notes.map(m => ({ ...m, t: s.t, l: round(Math.max(Math.min(s.l, (spots[i + 1]?.t ?? from + x.bar) - s.t) * 0.85, 0.1)) })); })]);
   },
-  // in a bridge the answers are what was just sung, by somebody else
   echoes(l, x) { const tune = tuneIn(x), gaps = gapsIn(tune, x.bars, x.bar, 2); return gaps.length ? gaps.reduce((r, g) => says(r, x, g, tune), l.filter(m => m.t >= x.len - 2 * x.bar)) : l; },
-  // who accompanies steps back where much is sung, and moves where the tune holds a note
   yields(l, x) {
     const tune = tuneIn(x), out = []; if (!tune.length || x.T.kit) return l; for (let b = 0; b < x.bars; b++) { const from = b * x.bar, own = hitsOf(l.filter(m => m.t >= from - EPS && m.t < from + x.bar - EPS)), sung = tune.filter(m => m.t >= from - EPS && m.t < from + x.bar - EPS).length; const rests = b % 4 === 3 && own.length >= 4; if (rests) { const all = own.slice(0, 3).flatMap(h => h.notes).filter((m, k, a) => a.findIndex(q => q.n === m.n) === k).slice(0, 4); out.push(...all.map(m => ({ ...m, t: round(from), l: holds(x.T, m) ? round(x.bar * 0.9) : m.l }))); continue; } if (sung < 4 || own.length < 4) { out.push(...own.flatMap(h => h.notes)); continue; }
       const half = [own.filter(h => h.t < from + x.bar / 2 - EPS), own.filter(h => h.t >= from + x.bar / 2 - EPS)]; for (const [i, g] of half.entries()) { if (!g.length) continue; const all = g.flatMap(h => h.notes).filter((m, k, a) => a.findIndex(q => q.n === m.n) === k).slice(0, 3); out.push(...all.map(m => ({ ...m, t: round(from + i * x.bar / 2), l: holds(x.T, m) ? round(x.bar * 0.46) : m.l, v: round(m.v * 0.8) }))); } } return byTime([...l.filter(m => m.t < -EPS), ...out]);
   },
-  // what everybody knows gets another floor in the second round: a beat with one more push, a bass that walks, chords in another rhythm
+  // what everybody knows by the second round needs another floor
   fresh(l, x) {
     if (x.M.compound || x.bar < 4) return l; const at = whole(x, 0.5), old = l.filter(m => m.t < at - EPS), own = l.filter(m => m.t >= at - EPS), e = eighth(x.M), kind = song(x);
     if (x.T.kit) { const push = [[1.5, 3.5], [2.5], [0.75, 2.5], [3, 3.5]][kind % 4], open = x.T.kit.has('open'), more = []; for (let b = Math.round(at / x.bar); b < x.bars; b++) { for (const t of push) if (!own.some(m => part(x, m) === 'kick' && near(m.t, b * x.bar + t, 0.1))) more.push(hit(x, 'kick', b * x.bar + t, 0.7)); if (open) for (let t = 0.5; t < x.bar; t++) if (!own.some(m => part(x, m) === 'open' && near(m.t, b * x.bar + t, 0.1))) more.push(hit(x, 'open', b * x.bar + t, 0.45)); } return add(l, ...more); }
@@ -284,13 +278,12 @@ const BAND = {
   },
   listens: l => l,
 };
-/** a chord the tune can live with where the round would have gone home the usual way: for one bar, twice as fast, or held */
 export function newChord(x, b) { return turnedChords({ ...x, bars: b + 1 }, b, b + 1)[b] || null; }
 export const movedTo = (l, x, b, c, half) => { const from = (b + (half ? 0.5 : 0)) * x.bar, to = (b + 1) * x.bar, old = x.chord(b * x.bar); return !c || !old ? l : byTime([...l.filter(m => m.t < from - EPS || m.t >= to - EPS).map(m => half && !x.T.kit && m.t < from && m.t + m.l > from ? { ...m, l: round(from - m.t) } : m), ...(half ? (h => h.length ? h : hitsOf(l.filter(m => m.t >= b * x.bar - EPS && m.t < from)).slice(0, 1).map(k => ({ t: from, notes: k.notes.map(m => ({ ...m, t: round(from), l: round(Math.min(m.l, x.bar / 2)) })) })))(hitsOf(l.filter(m => m.t >= from - EPS && m.t < to - EPS))) : hitsOf(l.filter(m => m.t >= from - EPS && m.t < to - EPS))).flatMap(h => toChord(h, c, old, x.tr))]); };
-// a note too high for a voice becomes the next one of the chord below it, but not the one beside it: two different notes stay two
+// not the pitch of the note before it: two different notes stay two
 export function beneath(l, x, roof) { const top = roof - x.tr; let last = null; return byTime(l).map(m => { let n = m.n; if (n > top) { n = null; for (let k = Math.floor(top); k > top - 9; k--) if (chordTone(x, m.t, k) === k && (k !== last || last === null)) { n = k; break; } n ??= Math.floor(top); } last = n; return n === m.n ? m : { ...m, n }; }); }
 export const heldEnd = (l, x) => { const at = x.len - x.bar, here = hitsOf(l.filter(m => m.t >= at - EPS)); if (!here.length || here[0].t > at + 0.05) return l; const first = here.reduce((a, h) => h.t < at + 1.1 && h.notes.length > a.notes.length ? h : a); return [...l.filter(m => m.t < at - EPS), ...first.notes.map(m => ({ ...m, t: round(at), l: holds(x.T, m) ? round(x.bar * 0.95) : m.l }))]; };
-/** what one instrument says where the tune leaves room. tune: its notes up to there, for the best answer is the end of what was just sung */
+/** the best answer is the end of what was just sung: `tune` has the notes up to there */
 export function says(l, x, { from, to }, tune = []) {
   const e = eighth(x.M), kind = song(x) + Math.round(from), { w: _, s: __, whole: ___, run: ____, ...like } = l.findLast(m => m.t < to - EPS) || l[0] || x.T.notes[0];
   if (x.T.kit) { const s = sixteenth(x.M), who = x.T.kit.rows('tom').length > 1 && kind % 2 ? 'tom' : x.T.kit.has('snare') ? 'snare' : 'tom'; return add(l, ...['x-xx', '-x-x', 'xx-x', '--xx'][kind % 4].split('').map((c, i) => c === 'x' ? hit(x, who, round(to - (4 - i) * s), 0.4 + 0.08 * i) : null)); }

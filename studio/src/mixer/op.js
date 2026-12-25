@@ -1,10 +1,10 @@
 import { finished } from '../doctor/mark.js';
 import { NAMED } from './colours.js';
-import { EFFECTS, FULL, channelOf, setChannel, setSend, MIX, addEffect, effectNamed, effectOf, reading, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
+import { EFFECTS, FULL, channelOf, setChannel, setSend, MIX, addEffect, effectNamed, effectOf, reading, amounted, removeEffect, setEffect, slotsOf, squeeze, steps, switchEffect, valueAt, setStrip } from './effects.js';
 import { NAMES, nameOf, named } from './names.js';
 import { groupsOf, joinGroup, makeGroup, membersOf } from './groups.js';
 import { lineAt, lineOf, ramp, setLine, trim } from './lines.js';
-import { FORMS, knobOf, placeOf } from './knobs.js';
+import { FORMS, keyOf, knobOf, placeOf } from './knobs.js';
 
 const WHOLE = /^\s*(the )?(whole |entire |full )?(mix|master|song|master channel|master bus)\s*$/i;
 const heldIn = (p, id) => { const s = channelOf(p, id)?.strip || {}, l = [...(Object.keys(s).some(k => k !== 'comp' && k !== 'drive') ? ['an equalizer'] : []), ...(s.comp ? ['a compressor'] : []), ...(s.drive ? ['some drive'] : []), ...slotsOf(p, id).map(u => effectOf(u)?.name.toLowerCase() || u.fx)]; return l.join(', ') || 'no effect'; };
@@ -14,10 +14,10 @@ export function effect(p, o, { say, tracksNamed, who, number, all }) {
   const amount = o.amount === undefined || o.amount === null ? undefined : number(o, 'amount', 0, 100, 'per cent') / 100, off = o.off === true || o.off === 1 || o.off === 'true', gone = o.remove === true || o.remove === 'true';
   if (/^(comp|compress(or|ion)?)$/i.test(String(o.fx).trim())) { const a = off || gone ? 0 : amount ?? 0.4; let q = p; for (const id of ids) q = setStrip(q, id, { comp: squeeze(a) }); return { p: q, text: `${name}: ${a ? `compressed ${Math.round(a * 100)} %` : 'compressor off'}`, spans: all(p) }; }
   if (/^(shared|common)[ -]?(reverb|room)$|^send$/i.test(String(o.fx).trim())) { if (whole || lot) say('The shared reverb is for instruments: name some'); const a = off || gone ? 0 : amount ?? 0.3; let q = p; for (const id of ids) q = setSend(q, id, a); return { p: q, text: `${name}: ${a ? `${Math.round(a * 100)} % into the shared reverb` : 'out of the shared reverb'}`, spans: all(p) }; }
-  const e = effectNamed(o.fx ?? '') || say(`"fx" is one of ${EFFECTS.map(x => x.id).join(', ')}, compressor`), a = {}, told = []; if (e.whole && !whole) say(`The ${e.name.toLowerCase()} is for the whole mix: "tracks": "mix"`); if (amount !== undefined) { const n = e.knobs[0]; a[n.k] = valueAt(n, amount); told.push(`${Math.round(amount * 100)} %`); }
+  const e = effectNamed(o.fx ?? '') || say(`"fx" is one of ${EFFECTS.map(x => x.id).join(', ')}, compressor`), a = {}, told = []; if (e.whole && !whole) say(`The ${e.name.toLowerCase()} is for the whole mix: "tracks": "mix"`); if (amount !== undefined) { const n = e.knobs[0]; a[n.k] = amounted(n, amount); told.push(`${Math.round(amount * 100)} %`); }
   for (const [key, v] of Object.entries(o.set && typeof o.set === 'object' ? o.set : {})) {
-    const plain = s => String(s).toLowerCase().replace(/[^a-z0-9/]+/g, ''), n = e.knobs.find(k => plain(k.name) === plain(key) || plain(k.k) === plain(key)) || say(`${e.name} has no "${key}". It has ${e.knobs.map(k => k.name).join(', ')}`), l = steps(n, p);
-    if (l) { const c = l.find(([w]) => plain(w) === plain(v)) || say(`"${key}" is one of ${l.map(([w]) => w).join(', ')}`); a[n.k] = c[1]; } else { const x = typeof v === 'string' ? parseFloat(v) : v; if (!(x >= 0 && x <= 100)) say(`"${key}" has to be 0 to 100 per cent`); a[n.k] = valueAt(n, x / 100); } told.push(`${n.name.toLowerCase()} ${reading(n, a[n.k], p)}`);
+    const plain = s => String(s).toLowerCase().replace(/[^a-z0-9/]+/g, ''), much = plain(key) === 'amount' && e.knobs[0].down, n = much ? e.knobs[0] : e.knobs.find(k => plain(k.name) === plain(key) || plain(k.k) === plain(key)) || say(`${e.name} has no "${key}". It has ${e.knobs.map(k => k.name).join(', ')}`), l = steps(n, p);
+    if (l) { const c = l.find(([w]) => plain(w) === plain(v)) || say(`"${key}" is one of ${l.map(([w]) => w).join(', ')}`); a[n.k] = c[1]; } else { const x = typeof v === 'string' ? parseFloat(v) : v; if (!(x >= 0 && x <= 100)) say(`"${key}" has to be 0 to 100 per cent`); a[n.k] = (much ? amounted : valueAt)(n, x / 100); } told.push(`${n.name.toLowerCase()} ${reading(n, a[n.k], p)}`);
   }
   let q = p, k = 0; const its = u => effectOf(u)?.id === e.id || u.fx === e.fx || u.fx === e.id, inLoops = [];
   for (const id of ids) {
@@ -54,8 +54,7 @@ export function group(p, o, { say, number, tracksNamed, who, all }) {
 }
 
 const bare = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ''), PLAIN = ['send', 'comp', 'drive', 'eq.hp', 'eq.lp', ...['low', 'a', 'b', 'high'].flatMap(b => [`eq.${b}.db`, `eq.${b}.hz`]), 'comp.0', 'comp.1', 'comp.4', 'duck.db', 'room.size', 'room.dark'];
-/** the keys of the knobs a channel has, those of its effects first */
-export const keysOf = o => [...(o?.rack || []).flatMap(u => (effectOf(u)?.knobs || []).map(n => `fx${u.i}.${n.k}`)), ...PLAIN].filter(k => knobOf(o, k));
+export const keysOf = o => [...(o?.rack || []).flatMap(u => (effectOf(u)?.knobs || []).map(n => `fx${u.i}.${keyOf(n)}`)), ...PLAIN].filter(k => knobOf(o, k));
 function knobNamed(o, want, say) {
   const w = bare(want), l = keysOf(o).map(k => [k, knobOf(o, k).name]), hit = l.find(([, n]) => bare(n) === w) || l.find(([k, n]) => k.startsWith('fx') && bare(n.split(':')[0]) === w) || (some => some.length === 1 && w.length > 2 && some[0])(l.filter(([, n]) => bare(n).includes(w))); return hit || say(`There is no knob "${want}". There are ${l.map(x => x[1]).join(', ')}`);
 }

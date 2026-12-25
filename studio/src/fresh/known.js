@@ -41,7 +41,7 @@ const TUNES = Object.entries(KNOWN).map(([name, text]) => { let t = 0; return { 
 const RUN = 6, LONG = 9, same = (a, b, scale) => Math.abs(a - b * scale) < 0.06;
 // scales, broken chords on even notes and one note said again are in everything
 const plain = l => new Set(l.map(([, d]) => d.toFixed(2))).size === 1 && (l.every(([n]) => n > 0) || l.every(([n]) => n < 0)) || l.filter(([n]) => !n).length >= l.length - 1;
-/** the known tune a line runs along with, in any key and at half, the same or double speed: six steps with their rhythm, or nine without it */
+/** six steps with their rhythm, or nine without it, are enough to recall a tune */
 export function reminds(notes) {
   const own = steps(notes); for (const { name, steps: k } of TUNES) for (let i = 0; i + RUN <= own.length; i++) for (let j = 0; j + RUN <= k.length; j++) {
     let n = 0; while (own[i + n] && k[j + n] && own[i + n][0] === k[j + n][0]) n++; if (n < RUN) continue; const part = own.slice(i, i + n); if (plain(part)) continue; if (n >= LONG) return name;

@@ -41,7 +41,6 @@ const loudest = layers => layers.reduce((a, b) => level(b) > level(a) ? b : a);
 const soundOf = voice => loudest(voice.layers).y.replace('*', '').replace(/_/g, ' ');
 
 const programOf = t => { const s = get(t.sound); return rule(PROGRAMS, s ? `${s.kind === '808' ? 'synth bass 808' : s.name} ${s.kind}, ${t.role} ${s.kind}` : `${t.name}, ${t.role} ${soundOf(t.voices[0])}`)[0]; };   // a sound of the library says what it is
-/** one drum note per row of a kit: every row its first choice if it is free, then what is left */
 function drumNotes(t) {
   const out = [], wishes = t.rows.map((name, row) => {
     const voices = t.voices.filter(v => v.row === row), length = voices[0]?.len < 0.5 ? 'short' : 'long';
@@ -53,7 +52,7 @@ function drumNotes(t) {
 }
 /** every melodic track gets its own channel; more than 15 tracks have to share, those with the same program first */
 function shareChannels(parts) {
-  const taken = [];   // the program on each channel given out
+  const taken = [];
   parts.forEach((x, i) => {
     let c = parts.length - i > CHANNELS.length - taken.length ? taken.indexOf(x.program) : -1;
     if (c < 0) c = taken.length < CHANNELS.length ? taken.push(x.program) - 1 : i % CHANNELS.length;
@@ -118,7 +117,7 @@ function wheels(all, used, tick) {
   }
   return { ranges, extra };
 }
-/** events that turn the wheel along with these notes; a straight note on a channel that has been bent begins with the wheel in the middle */
+/** a straight note on a channel that has been bent begins with the wheel in the middle */
 function turns(own, ranges) {
   const out = [], at = new Map(); for (const n of [...own].sort((a, b) => a.t - b.t)) {
     const range = ranges.get(n.channel); if (!range) continue; for (const [t, up] of n.bend || [[0, 0]]) { const v = Math.min(Math.max(Math.round(up / range * 8192) + 8192, 0), 16383); if (n.t + t < Math.max(n.end, n.t + 1) && at.get(n.channel) !== v) { at.set(n.channel, v); out.push([n.t + t, TEXT, [0xe0 | n.channel, v & 127, v >> 7]]); } }
@@ -131,14 +130,13 @@ const varLen = n => n < 128 ? [n] : [...varLen(n >>> 7).map(b => b | 128), n & 1
 const meta = (type, data) => [0xff, type, ...varLen(data.length), ...data];
 const text = (type, s) => meta(type, [...new TextEncoder().encode(s)]);
 const chunk = (id, data) => [...new TextEncoder().encode(id), ...bytes(data.length, 4), ...data];
-/** events [tick, order, bytes] -> a track that ends at tick `end` */
 function track(events, end) {
   const data = []; let at = 0;
   for (const [t, , b] of events.sort((a, b) => a[0] - b[0] || a[1] - b[1])) { data.push(...varLen(t - at), ...b); at = t; }
   return chunk('MTrk', [...data, ...varLen(end - at), ...meta(0x2f, [])]);
 }
 
-/** tempo, bars, key and sections. A key signature knows only major and minor: other modes become the one on the same tonic. */
+/** A key signature knows only major and minor: other modes become the one on the same tonic. */
 function songTrack(p, quarters, tick) {
   const under = +(/^\s*\d+\s*\/\s*(\d+)/.exec(p.meter) || [0, 4])[1], over = Math.round(p.bar * quarters * under / 4);
   const key = parseKey(p.key), minor = key.pcs.has((key.tonic + 3) % 12), fifths = (key.tonic * 7 + (minor ? 9 : 0)) % 12, sharps = fifths > 7 || (fifths > 4 && key.flats) ? fifths - 12 : fifths;
@@ -147,7 +145,7 @@ function songTrack(p, quarters, tick) {
 }
 
 const FULL = 127 / Math.sqrt(1.5);   // a curve goes up to 1.5 times the usual level; controller 11 has nothing above 127
-/** volume curves and fades as controller 11, which a music program multiplies with the level of the track: [[tick, 0..127], …], nothing when there are none */
+/** controller 11, because a music program multiplies it with the level of the track */
 function expression(p, id, tick, end) {
   const both = [id && curve(p, id), curve(p, 'mix')].filter(Boolean); if (!both.length) return []; const at = b => Math.round(Math.min(FULL * Math.sqrt(both.reduce((v, c) => v * c.at(b), 1)), 127)), out = [[0, at(0)]], STEP = 1 / 8;
   for (let b = STEP; tick(b) <= end; b += STEP) { const v = at(b); if (v !== out.at(-1)[1]) out.push([tick(b), v]); } return out;
@@ -160,7 +158,6 @@ function places(t, own) {
 }
 function sides(t, tick, end) { const l = t.lines?.pan; if (!l?.length) return []; const at = b => Math.round(64 + 63 * Math.min(Math.max((t.pan || 0) + lineAt(l, b) - 1, -1), 1)), out = [[0, at(0)]]; for (let b = 1 / 8; tick(b) <= end; b += 1 / 8) { const v = at(b); if (v !== out.at(-1)[1]) out.push([tick(b), v]); } return out; }
 
-/** The song as it sounds now: what is muted or at level 0 is left out, and all other tracks while one is on solo. Returns the file as a Uint8Array. */
 export function midiFile(project) {
   project = notesOnly(project); if (project.groups) project = { ...project, tracks: project.tracks.map(t => { const v = groupOf(project, t.group)?.vol ?? 1; return v === 1 ? t : { ...t, vol: (t.vol ?? 1) * v }; }) };
   const quarters = isCompound(project) ? 1.5 : 1, tick = beats => Math.round(beats * quarters * PPQ);   // compound metres count dotted quarters
@@ -183,7 +180,7 @@ export function midiFile(project) {
   // a bare sample or noise that starts with a note of its melodic track is the attack of that note; as a note of its own it would be a wrong one
   const { ranges, extra } = wheels(all.filter(n => parts.get(n.part).kit === undefined), new Set([...parts.values()].map(x => x.channel)), tick);
   const notes = untangle(all.filter(n => !n.bare || !all.some(m => m.part === n.part && m.t === n.t && !m.bare)));
-  const bar = tick(project.bar), end = Math.ceil(notes.reduce((m, n) => Math.max(m, n.end), tick(lengthOf(project))) / bar) * bar;   // whole bars, with the last note rung out
+  const bar = tick(project.bar), end = Math.ceil(notes.reduce((m, n) => Math.max(m, n.end), tick(lengthOf(project))) / bar) * bar;
   const tracks = [...audible.values()].map(t => {
     const { channel, program, kit } = parts.get(t.id), own = notes.filter(n => n.part === t.id), channels = kit ? [] : [channel, ...extra.get(t.id) || []], control = (c, k, v) => [0, FIRST, [0xb0 | c, k, v]];
     const words = new Map(all.filter(n => n.part === t.id && n.w && n.w !== '~').map(n => [`${n.t} ${n.w}`, n]));   // each once, also where blocks of the same words lie on top of each other

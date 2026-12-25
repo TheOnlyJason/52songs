@@ -1,4 +1,4 @@
-// node --experimental-vm-modules fuzz.mjs KIND from to [trace]     KIND: one | two | devices
+// node --experimental-vm-modules play.mjs KIND from to [trace]     KIND: one | two | devices | mix
 import { World, Device, Window, rng } from './world.mjs'; import { createHash } from 'node:crypto';
 const [kind = 'one', from = '1', to = '40', trace] = process.argv.slice(2);
 const canon = x => Array.isArray(x) ? x.map(canon) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).filter(k => x[k] !== undefined).sort().map(k => [k, canon(x[k])])) : x;
@@ -49,7 +49,6 @@ async function play(seed) {
     for (const x of live()) if (x.app?.model.project) { const m = x.app.model, l = [...m.past, { project: m.project }]; for (let j = 0; j + 1 < l.length; j++) if (!l[j].take && !/^(last|Your) changes$/.test(l[j].label) && !known.has(`${sig(l[j].project)}>${sig(l[j + 1].project)}`) && sig(l[j].project) !== sig(l[j + 1].project)) { if (trace) globalThis.odd = [l[j], l[j + 1], bodies]; tell('a step of Undo that never was', seed, `${l[j].label}: ${label.get(sig(l[j].project))} > ${label.get(sig(l[j + 1].project))}`); known.add(`${sig(l[j].project)}>${sig(l[j + 1].project)}`); } }
   }
   for (const d of devices) d.setLine('ok'); for (const x of live()) { if (x.hidden) x.hide(false); x.fire('online'); } for (let i = 0; i < 12; i++) { await w.run(6000); for (const x of live()) if (x.dialog.open) await act(x, 'answer', () => x.dialog.buttons.length ? x.dialog.press(x.dialog.buttons.length - 1) : x.dialog.close()); } await w.run(20000);
-  // what is left at the end
   const left = new Map(), add = (s, where) => { if (!left.has(s)) left.set(s, where); }; for (const [path, text] of w.server.docs) { const d = JSON.parse(text), m = /^songs\/w(\w+)$/.exec(path); if (d.project) add(sigText(d.project), path); else if (m && d.project === '') add(originals.get(m[1]), path); }
   for (const d of devices) for (const [k, v] of d.store) { if (/\/before$/.test(k)) for (const o of JSON.parse(v)) add(sigText(o.project), `${d.name} ${k}`); else if (/^52songs-studio\/w\w+$/.test(k)) { const o = JSON.parse(v); if (o.project) add(sigText(JSON.stringify(o.project)), `${d.name} ${k}`); } } for (const x of live()) if (x.app?.model.project) add(x.now(), `${x.name} screen`); for (const [wk, s] of originals) add(s, `original ${wk}`);
   for (const d of devices) for (const t of d.aside) add(sigText(t), `${d.name}: was among the earlier versions`);

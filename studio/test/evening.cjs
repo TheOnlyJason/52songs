@@ -24,7 +24,6 @@ class Evening {
   ev(f, a) { return this.page.evaluate(f, a); }
   wait(ms) { return this.page.waitForTimeout(ms); }
   until(f, a, ms = 15000) { return this.page.waitForFunction(f, a, { timeout: ms }); }
-  /** the first thing a person can see that carries one of these words, or null */
   async find(what, within = '') { const l = typeof what === 'string' ? this.page.locator(`${within} ${what}`) : this.page.locator(`${within} button, ${within} [role^=menuitem], ${within} [role=option]`, { hasText: what }); for (let i = 0, n = Math.min(await l.count(), 12); i < n; i++) if (await l.nth(i).isVisible()) return l.nth(i); return null; }
   /** in one hand the tools are a sheet, a tool that has done its work lies low, and the next step waits for the answer to the last change: one press more each */
   async reach(what) {
@@ -37,7 +36,6 @@ class Evening {
     this.presses++; await (phone && !kind ? b.tap({ timeout: ms }) : b.click({ timeout: ms }));
   }
   async key(k) { this.presses++; await this.page.keyboard.press(k); }
-  /** the longest silence in ms while the song is meant to play */
   async listen(seconds = 3) {
     if (!await this.ev(() => studio.player.playing)) await this.press('#play'); await this.until(() => studio.player.playing); await this.wait(600);
     const r = await this.ev(s => new Promise(ok => { const from = performance.now(); let last = from, gap = 0, top = 0; const t = setInterval(() => { const now = performance.now(), p = studio.player.peak; top = Math.max(top, p); if (p > 0.004) last = now; gap = Math.max(gap, now - last); if (now - from > s * 1000) { clearInterval(t); ok({ gap: Math.round(gap), top: +top.toFixed(2) }); } }, 25); }), seconds); if (r.gap > 1200) throw new Error(`silence of ${(r.gap / 1000).toFixed(1)} s, ${await this.ev(() => { const v = studio.player, b = Math.floor(v.position / studio.project.bar) + 1; return `bar ${b} of ${studio.project.length / studio.project.bar}, ${v.playing ? 'playing' : 'not playing'}, ${v.status}, sound ${v.ctx?.state}`; })}`); return `loudest ${r.top}`;

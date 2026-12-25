@@ -35,7 +35,6 @@ export function panel(app) {
   /** nobody else is using the player: a comparison, a recording, or an idea that is heard before it is in the song */
   const free = () => !recording() && !app.takes?.compare.on && [app.project, on?.project].includes(app.player.project);
   const folders = app.sounds.folders = new Folders(app, reading => { if (reading) return tellFolder(); if (!on && !waiting && !over) search(); else tellFolder(); });
-  /** a file of the sample folder is read when somebody wants to hear it, and the ones after it at once */
   function fetchFile(sound, held) {
     if (waiting === sound.id) return; waiting = sound.id; if (held) last = sound.id; wake(); mark(); folders.prepare(sound).then(() => { if (waiting !== sound.id) return; waiting = null; hear(sound, { held }); mark(); const l = list.map(x => x.sound), i = l.indexOf(sound); for (const s of l.slice(i + 1, i + 3)) if (s.file && !folders.ready(s)) folders.prepare(s).catch(() => {}); })
       .catch(e => { if (waiting === sound.id) waiting = null; mark(); if (e.closed) { if (held) app.say(`Choose the folder ${sound.file.folder} again to hear its sounds. What is known about them is still here`, { label: 'Choose it', run: () => folders.choose() }, 9000); } else if (held) app.say(`${sound.name} cannot be played: ${e.message}`); });
@@ -138,7 +137,6 @@ export function panel(app) {
   const short = t => [...t].length > 64 ? `…${[...t].slice(-63).join('')}` : t;
   const whereIs = s => { const l = s.file.path.split('/').slice(0, -1); return `In ${short(l.slice(-2).join(', ') || s.file.folder)}`; };
   function showFolder() { near = true; own = songs = fresh = false; kind = null; like = null; many = PAGE; if (ui) { ui.scroll.scrollTop = 0; } search(); tellFolder(); }
-  /** the one line that says how far it is, and what to do when the browser has to be shown the folder again */
   function tellFolder() {
     if (!ui) return; const { closed, left, size, listing } = folders, busy = listing || left, n = k => k.toLocaleString('en'), text = listing ? `Looking through ${listing}: ${n(size)} sounds` : left ? `Listening to your folder: ${n(size - Math.min(left, size))} of ${n(size)}. You can search meanwhile` : closed.length && (near || last) ? `${closed.join(', ')}: ${n(size)} sounds known. Choose the folder again to hear them; only what is new is read` : near && size ? `${[...folders.all.keys()].join(', ')}: ${n(size)} sounds${folders.kept === false ? '. This browser does not remember them' : ''}${folders.blind ? '. They could not be measured: they are found by their names only' : ''}${folders.out ? `. ${n(folders.out)} left out: silent, longer than a minute, or of a kind this browser cannot read` : ''}` : '';
     ui.some.hidden = !near; ui.folder.hidden = !near && !busy; ui.folder.firstChild.textContent = text; ui.choose.hidden = !near || Boolean(busy); ui.choose.textContent = closed.length ? 'Choose it again' : size ? 'Another folder' : 'Choose a folder'; ui.leave.hidden = !near || !folders.all.size;

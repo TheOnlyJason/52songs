@@ -1,0 +1,90 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "look",
+    "input": {
+     "bars": "23-38",
+     "tracks": [
+      "Soft drums",
+      "Piano",
+      "Sub bass",
+      "Box melody",
+      "Clockwork",
+      "Phone sounds",
+      "Soft pad"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Verse 2 starts to rock, with soft drums",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "27,31: 1 Gb3 1.5 70%, 2 Db4 1.5 55%, 3 Gb4 1.5 55%, 4 Bb4 1.5 55%, 5 Gb4 1.5 55%, 6 Db4 1.5 55%\n28,32: 1 Ab3 1.5 70%, 2 Db4 1.5 55%, 3 F4 1.5 55%, 4 B4 1.5 55%, 5 F4 1.5 55%, 6 Db4 1.5 55%\n29,33: 1 Bb3 1.5 70%, 2 Db4 1.5 55%, 3 Gb4 1.5 55%, 4 Bb4 1.5 55%, 5 Gb4 1.5 55%, 6 Db4 1.5 55%\n30,34: 1 B3 1.5 70%, 2 Db4 1.5 55%, 3 F4 1.5 55%, 4 Ab4 1.5 55%, 5 F4 1.5 55%, 6 Db4 1.5 55%"
+      },
+      {
+       "op": "write",
+       "track": "Soft drums",
+       "notes": "27-30: Kick o----- ------ / Tick ------ o-----\n31-34: Kick x----- ----o- / Tick ------ x----- / Shaker o-o-o- o-o-o-"
+      },
+      {
+       "op": "write",
+       "track": "Box melody",
+       "notes": "30: 4 Ab5 1, 5 B5 1, 6 Db6 1.5"
+      }
+     ]
+    }
+   },
+   {
+    "name": "change",
+    "input": {
+     "title": "Verse 2 turns wistful, then Mum almost alone",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Piano",
+       "notes": "27: 1 Eb3+Bb3+Db4 5.5 80%\n28: 1 F3+Ab3+Db4 5.5 80%\n29: 1 Gb3+Bb3+Eb4 5.5 80%\n30: 1 Ab3+B3+F4 5.5 80%\n31-34: -"
+      },
+      {
+       "op": "write",
+       "track": "Sub bass",
+       "notes": "27: 1 Eb2 5.5\n28: 1 Bb2 5.5\n29: 1 B2 5.5\n30: 1 Db3 3, 4 Db2 2.5"
+      },
+      {
+       "op": "write",
+       "track": "Soft pad",
+       "notes": "27: 1 Bb3+Db4+Gb4 8.5\n28: 1 Ab3+Db4+F4 8.5\n29: 1 Bb3+Eb4+Gb4 8.5\n30: 1 Ab3+B3+F4 8.5"
+      },
+      {
+       "op": "clear",
+       "tracks": [
+        "Music box"
+       ],
+       "bars": "27-34"
+      },
+      {
+       "op": "level",
+       "tracks": [
+        "Mum's voice"
+       ],
+       "bars": "31-34",
+       "db": 2
+      }
+     ],
+     "version": 2,
+     "answer": "I made two takes on Verse 2 (bars 27-34), which mostly repeated Verse 1 with less going on. In version 1 the piano rocks note by note, soft drums carry on and grow when Mum comes in, and the music box adds a small reply in bar 30. In version 2 it turns wistful with new chords under your humming and no music box, then Mum sings from bar 31 with only the soft pad and bass, a little louder. The tune and words are the same in both.\nNext: Use the second one | Make Mum's part even barer | Change the tune in Verse 2 too"
+    }
+   }
+  ]
+ }
+]

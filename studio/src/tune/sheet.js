@@ -10,7 +10,6 @@ export class Sheet extends Roll {
     super(host, app); Object.assign(this, { voice, showPanel: show }); this.scroll.setAttribute('aria-label', 'The sung notes of a recording. Comma and full stop go to the previous and next note, up and down change the pitch, left and right the time, Alt with left and right the length, X cuts at the playhead, J joins with the next note, Delete takes a note back to how it was sung, the menu key opens the menu.');
     voice.on(() => this.arrive()); this.arrive();
   }
-  /** another recording: all of it in view. Another block of the same one: what that block plays */
   arrive() {
     const { voice: v } = this, id = v.state === 'ready' ? v.root : null, c = v.now?.c; this.seen = null; if (!id) { this.homed = null; return this.measure(); } if (id !== this.homed) { this.homed = id; this.block = c?.id; return this.home(); }
     this.measure(); if (c && c.id !== this.block) { this.block = c.id; const a = c.off || 0; if (this.x(a) < this.gutter || this.x(a + c.len) > this.W) this.reveal(a, a + c.len); this.redraw(); }

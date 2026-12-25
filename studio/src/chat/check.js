@@ -8,7 +8,7 @@ const spot = (p, t) => { const b = Math.floor(t / p.bar + 1e-6); return `bar ${b
 const strong = (p, t) => { const c = (t % p.bar) / unit(p), half = counts(p) % 3 ? 2 : 3; return Math.abs(c / half - Math.round(c / half)) * half < 0.05; };
 
 const pc = n => (Math.round(n) % 12 + 12) % 12;
-/** The key of a place, not the one at the head of the song: a last chorus a semitone higher is in a key of its own. beat -> the pitch classes that belong there */
+/** The key of a place, not the one at the head of the song: a last chorus a semitone higher is in a key of its own */
 function scales(p) {
   const key = parseKey(p.key), head = new Set([...Array(12).keys()].filter(n => inScale(n, key))); const own = p.sections.map(s => {
     const len = Array(12).fill(0); for (const t of p.tracks) if (t.kind === 'notes' && !t.mute) for (const h of sounding(p, t.id, s.t, s.t + s.len)) len[pc(h.n)] += Math.min(h.m.l, p.bar); const all = len.reduce((a, b) => a + b, 0); if (!all) return head;
@@ -61,7 +61,7 @@ export function uneven(p, sections = p.sections, least = 6) {
 }
 export const unevenText = u => u.of ? `${u.section}: ${u.name} ${u.plays ? `plays in only ${u.plays} of ${u.of} bars` : 'does not play'}, but nearly all the time in ${u.than}` : `${u.section}: ${u.name} is written ${Math.round(Math.abs(u.db))} dB ${u.db > 0 ? 'louder' : 'softer'} than in ${u.than}`;
 
-/** Where a section only repeats another stretch, bar for bar: what makes it dull, and what a cut can bring about */
+/** repeating bar for bar makes a section dull, and a cut can bring it about */
 export function repeats(p, sections, least = 0.7) {
   const on = p.tracks.filter(t => t.kind !== 'audio' && !t.mute && t.role !== 'fx'), last = Math.round(lengthOf(p) / p.bar), bar = new Map(on.map(t => { const l = Array.from({ length: last }, () => []); for (const h of sounding(p, t.id)) { const b = Math.floor(h.t / p.bar + EPS); l[b]?.push(`${(h.t - b * p.bar).toFixed(2)} ${h.row ?? h.n}`); } return [t.id, l.map(x => x.sort().join())]; })), out = [];
   for (const s of sections) {
@@ -87,7 +87,7 @@ export function worries(a, b, { moved = false, most = 8 } = {}) {
   if (!moved) out.push(...stumbles(a, b)); { const before = new Set(repeats(a, a.sections, 0.95).map(r => r.section)); if (moved) for (const r of repeats(b, b.sections, 0.95)) if (!before.has(r.section)) { out.push(`${repeatText(r)}. Before it did not`); light.add(out.at(-1)); } }
   const reach = a.tracks.filter(t => SUNG.has(t.role) && t.kind === 'notes').map(t => range(a, t.id)).filter(Boolean), top = Math.max(...reach.map(r => r[1])), floor = Math.min(...reach.map(r => r[0]));
   for (const t of b.tracks) {
-    if (!SUNG.has(t.role) || t.kind !== 'notes') continue; const o = A.tracks.get(t.id), r = range(b, t.id), q = o && range(a, t.id); if (!r) continue;
+    if (!SUNG.has(t.role) || t.kind !== 'notes' || (t.role !== 'vocal' && !b.patterns.some(q => q.track === t.id && q.notes.some(n => n.w)))) continue; const o = A.tracks.get(t.id), r = range(b, t.id), q = o && range(a, t.id); if (!r) continue;
     if (same && q) { if (r[1] > Math.max(q[1] + 2, top)) out.push(`${t.name} goes up to ${noteName(r[1], key)}, before it was ${noteName(q[1], key)} at most: hard to sing`); if (r[0] < Math.min(q[0] - 3, floor)) out.push(`${t.name} goes down to ${noteName(r[0], key)}, before it was ${noteName(q[0], key)} at least`); }
     if (!moved && q) { const mute = (p, id) => { let last = null; return sounding(p, id).filter(h => { const again = last !== null && Math.abs(h.t - last) < 0.03; last = h.t; return !again; }); }, B = mute(b, t.id), sungBars = new Set(mute(a, t.id).filter(h => h.m.w).map(h => Math.floor(h.t / a.bar + EPS))), bare = new Map(), old = new Set(mute(a, t.id).map(h => h.t.toFixed(2)));
       for (const h of B) { const k = Math.floor(h.t / b.bar + EPS); if (sungBars.has(k)) { const e = bare.get(k) || [0, 0]; e[h.m.w ? 0 : 1]++; if (!h.m.w && !old.has(h.t.toFixed(2))) e[2] = 1; bare.set(k, e); } } const lost = [...bare].filter(([, e]) => e[1] && (e[2] || !e[0])).map(([k]) => k + 1); if (lost.length) out.push(`${t.name}: notes without a syllable in bar${lost.length > 1 ? 's' : ''} ${lost.slice(0, 6).join(', ')} (put the syllable in brackets behind each note)`); }

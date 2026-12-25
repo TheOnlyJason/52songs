@@ -1,10 +1,8 @@
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-/** the order and length of the sections a finish was made for */
 export const formOf = p => p.sections.map(s => `${s.name} ${s.len}`).join(', ');
 export const markOf = p => p.brain?.finish || null;
 export const finished = p => Boolean(markOf(p)) && same(markOf(p).made, p.mix || {});
-/** is any of it still in the whole mix, whatever the person has changed there since? */
 export const remains = p => Boolean(markOf(p)) && !same(unfinished(p).mix, p.mix);
 /** The song without the finish, else a second one would be laid over the first. What the person has set on the whole mix since then is theirs and stays. */
 export function unfinished(p) {

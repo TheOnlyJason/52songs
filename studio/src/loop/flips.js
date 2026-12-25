@@ -57,7 +57,6 @@ export class Flips {
     return made;
   }
 
-  /** pointing at a way lets it be heard, a click takes it */
   async ways(clip) {
     const { app } = this, l = this.of(clip); if (!l || !lives(app.project, l.of.flip)) return; const box = document.createElement('div'), urls = new Map(), audio = new Audio(); box.className = 'loop-ways'; let plain = null, on = null; const p = app.project, whole = () => plain ||= this.made(p, { ...l.of.flip, way: 'plain' }), inside = Math.round((l.of.flip.to - l.of.flip.from) * 60 / p.bpm * RATE);
     const hear = async (way, b) => { on = way; if (!urls.has(way)) urls.set(way, whole().then(x => URL.createObjectURL(new Blob([wav(turned(x, way, inside, 60 / p.bpm * RATE), RATE, 16)], { type: 'audio/wav' })))); const url = await urls.get(way).catch(() => null); if (on !== way || !url || !box.isConnected) return; audio.src = url; audio.currentTime = 0; audio.play().catch(() => {}); for (const x of box.children) x.classList.toggle('on', x === b); }, hush = () => { on = null; audio.pause(); };

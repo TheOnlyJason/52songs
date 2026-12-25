@@ -1,7 +1,6 @@
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const bare = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** "@" and some letters before the cursor: which places and instruments are offered, those that begin with the letters first */
 export function offered(p, before) {
   const m = /(?:^|\s)@([\p{L}\p{N}' -]{0,24})$/u.exec(before); if (!m) return null; const w = bare(m[1]); if (/ $/.test(m[1]) && !w) return null;
   const all = [...p.sections.map(s => ({ name: s.name.replace(/ \(.*\)$/, ''), kind: `bars ${Math.round(s.t / p.bar) + 1}-${Math.round((s.t + s.len) / p.bar)}` })), ...p.tracks.map(t => ({ name: t.name, kind: 'instrument' }))], bar = /^(?:bars? )?(\d+)(?: (\d+))?$/.exec(w);
@@ -10,7 +9,7 @@ export function offered(p, before) {
 }
 
 let count = 0;
-/** offers sections, instruments and bars while "@..." is typed; what is chosen stands there as plain words, which Claude and the simple wishes both understand */
+/** what is chosen stands in the field as plain words, which Claude and the simple wishes both understand */
 export function mentions(field, project) {
   const box = el('ul', 'chat-mentions'); box.id = `mentions-${++count}`; box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'Sections and instruments'); box.hidden = true; let at = null, now = 0; field.setAttribute('aria-autocomplete', 'list'); field.setAttribute('aria-controls', box.id);
   const shut = () => { box.hidden = true; at = null; field.removeAttribute('aria-activedescendant'); }, mark = i => { now = i; [...box.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === i))); const li = box.children[i]; if (li) { field.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); } };

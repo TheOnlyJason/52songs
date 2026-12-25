@@ -6,12 +6,11 @@ import { dice } from '../../src/rack/groove.js';
 import { sheet } from './next-sheets.mjs';
 
 const has = (q, word) => (q.part || '').split(' ').includes(word);
-/** what lies ready in a style as the middle of a song: verse, hook, verse, hook with everybody */
 export function excerpt(p) {
   const len = p.length, home = p.clips, clips = [], put = (q, t, l = len) => clips.push({ id: `${q.id}@${t}`, p: q.id, t, len: l }), last = p.patterns.find(q => q.name === 'Last bar'), pre = p.patterns.filter(q => has(q, 'pre')), climb = Math.max(0, ...pre.map(q => q.len));
   const verse = (t, word) => { for (const q of p.patterns) if (has(q, word)) put(q, t); const again = word === 'verse2' ? p.patterns.filter(q => has(q, 'pre2')) : []; for (const q of pre) if (!again.some(o => o.track === q.track)) put(q, t + len, climb); for (const q of again) put(q, t + len, climb); }, hook = t => { for (const c of home) clips.push({ ...c, id: `${c.id}+${t}`, t: c.t + t }); }, two = len + climb, at = [0, len, two, two + len, two + 2 * len, 2 * two + len];
   verse(0, 'verse'); hook(at[2]); verse(at[3], 'verse2'); hook(at[5]); for (const q of p.patterns) if (has(q, 'ornament')) put(q, at[5]);
-  for (const q of p.patterns) if (has(q, 'last') || (has(q, 'answer') && !p.patterns.some(o => o.track === q.track && has(o, 'last')))) { const own = p.patterns.find(o => o.track === q.track && !o.part); clips.splice(clips.findIndex(c => c.p === own.id && c.t >= at[5]), 1); put(q, at[5]); }
+  for (const q of p.patterns) if (has(q, 'last') || (has(q, 'answer') && !p.patterns.some(o => o.track === q.track && has(o, 'last')))) { const own = p.patterns.find(o => o.track === q.track && home.some(c => c.p === o.id)); clips.splice(clips.findIndex(c => c.p === own.id && c.t >= at[5]), 1); put(q, at[5]); }
   return M.prepare({ ...p, length: at[5] + len, sections: ['Verse 1', 'Pre-Chorus 1', 'Hook 1', 'Verse 2', 'Pre-Chorus 2', 'Hook 2'].map((name, i) => ({ name, t: at[i], len: i % 3 === 1 ? climb : len, i, ...(i % 3 === 2 ? { hook: 1 } : {}) })), clips });
 }
 export function middle(week, names) { const p = M.prepare(JSON.parse(readFileSync(new URL(`../../songs/w${week}.json`, import.meta.url)))), a = p.sections.find(s => s.name.startsWith(names[0])), b = p.sections.find(s => s.name.startsWith(names[1])); return M.prepare(M.removeTime ? cut(p, a.t, b.t + b.len) : p); }

@@ -1,0 +1,50 @@
+{
+ "taxi": {
+  "song": "built:house",
+  "wishes": [
+   "make it darker and slower, like 3am in a taxi",
+   "no, only the quiet parts. the drops were good",
+   "and now the last drop like before, but bigger"
+  ]
+ },
+ "festival": {
+  "song": "built:trap",
+  "wishes": [
+   "make the hook hit like a festival",
+   "that's too much for the first one. only the last hook should be that big",
+   "good. and the second one somewhere in between"
+  ]
+ },
+ "sadder": {
+  "song": "built:folk",
+  "wishes": [
+   "make the second verse sadder",
+   "no, I want my old tune back, only the chords should be sad",
+   "yes like that. do the same in the bridge, but softer"
+  ]
+ },
+ "counter": {
+  "song": "built:pop",
+  "wishes": [
+   "add a counter melody in the last chorus that answers the tune",
+   "I can hardly hear it",
+   "now it's in the way of my tune. something in between"
+  ]
+ },
+ "lullaby": {
+  "song": "12",
+  "wishes": [
+   "it's pretty, but it gets boring by the second verse. do something about it",
+   "I like that, but the piano is too busy now",
+   "can the last chorus have a bit of that too?"
+  ]
+ },
+ "drummer": {
+  "song": "built:boombap",
+  "wishes": [
+   "make the drums feel like a real drummer, not a machine",
+   "now it's a bit messy in the verses, tidy that up",
+   "what did you change in the hook? I liked it before"
+  ]
+ }
+}

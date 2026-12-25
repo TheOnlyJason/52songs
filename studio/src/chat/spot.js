@@ -11,7 +11,7 @@ const button = (text, run, cls = '') => { const b = el('button', cls, text); b.t
 /** the small field at the selection. chat(): the panel, or null where Claude cannot be asked */
 export class Spot {
   constructor(app, chat) { this.app = app; this.chat = chat; this.box = null; app.on(what => { if (!this.box) return; if (what.has('week')) this.close(); else if (what.has('project') || what.has('sel') || what.has('notes') || what.has('loop')) this.label(); }); }
-  /** the section whose name was clicked last, as long as nothing else was selected since */
+  /** counts only as long as nothing else was selected since */
   clicked(i) { const s = this.app.project?.sections[i]; if (s) this.touched = { section: i, name: s.name, mark: this.mark() }; }
   mark() { const s = this.app.state; return `${s.week}|${[...s.sel].join()}|${[...s.notes].join()}|${s.pattern}|${s.loop?.join()}`; }
   open(about = null) {
@@ -23,14 +23,13 @@ export class Spot {
     box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); this.close(); } }); document.body.append(box); this.outside = e => { if (!box.contains(e.target)) this.close(false); }; setTimeout(() => { if (this.box === box) addEventListener('pointerdown', this.outside, true); });
     this.label(); this.place(); this.field.focus({ preventScroll: true });
   }
-  /** the section or instrument from the menu, wherever it is by now; null once it is gone */
+  /** by name: a section may have moved since the menu was opened, or be gone */
   place_(about = this.about) { const { app } = this; if (about?.name !== undefined) { const i = app.project.sections.findIndex(x => x.name === about.name && (x.k || 0) === about.k); return i < 0 ? null : { section: i }; } return about?.track && !app.index.tracks.has(about.track) ? null : about; }
   label() {
     if (this.last?.changed && this.app.model.project !== this.last.changed) { this.last = null; this.said.querySelectorAll('button').forEach(b => b.remove()); }   // something else has happened since: neither can be undone on its own any more
     this.meant = meantBy(this.app, this.place_()); this.what.textContent = this.meant.a.kind === 'song' ? 'The whole song' : this.meant.a.label;
     this.quick.replaceChildren(...usual(this.app, this.meant).map(t => button(t, () => this.run(t))));
   }
-  /** under what is meant, or above it, and always where it can be seen */
   place() {
     const { app, box } = this, { a, sel } = this.meant, song = app.views.song, notes = app.views.notes, w = Math.min(380, innerWidth - 16); box.style.width = `${w}px`; let x = innerWidth / 2 - w / 2, top = 90, foot = 90;
     const at = (view, l, y0, y1) => { const r = view.stick.getBoundingClientRect(); if (!view.W || !view.host.offsetParent) return; x = r.left + Math.min(Math.max(l, view.gutter), view.W - 60); top = r.top + Math.min(Math.max(y0, 0), view.H); foot = r.top + Math.min(Math.max(y1, view.top), view.H); };

@@ -2,6 +2,7 @@ import { dialog, icon } from '../ui.js';
 import { levelled, store, take } from './files.js';
 import { channelsOf, decode } from './waves.js';
 import { Draft } from './draft.js';
+import { straighten, taped } from './tape.js';
 import { hearing } from './mic.js';
 import { toNotes } from '../split/to-notes.js';
 import { listen } from '../split/listen.js';
@@ -52,7 +53,6 @@ export class Sketch {
   look() { const { job } = this, s = Math.max((performance.now() - job.since) / 1000, 0), text = clock(s); if (this.time.textContent !== text) this.time.textContent = text; if (job.ears || job.leans) { const l = Math.max(...this.mic.level()); this.big.style.setProperty('--level', Math.min(l * 1.6, 1)); if (l > 0.03 || s > 4) this.other.classList.add('gone'); } this.raf = requestAnimationFrame(() => this.look()); }
   press() { if (this.phase === 'on') return this.done(); if (this.phase === 'off') return this.start(); if (this.phase === 'failed') return { tap: () => this.tapping(), memo: () => this.choose() }[this.job?.way]?.() ?? (this.job?.way ? undefined : this.start()); }
 
-  /** another job begins, and what the one before still held is let go */
   begin(way) {
     const { job } = this; if (job) { job.over = true; if (this.phase === 'asking') { Sketch.wished(); if (job.mine) this.mic.close(); } if (job.ears && this.phase === 'on') { job.ears.stop(); this.quiet(job); } if (job.leans && !job.sung) { this.rec.cancel(); this.quiet(job); } job.drop?.(); } if (this.app.player.playing) this.app.player.pause(); return this.job = { way, here: this.here };
   }
@@ -63,8 +63,8 @@ export class Sketch {
     if (this.leans) return this.lean(job);
     try {
       const rate = mic.ctx.sampleRate, n = await hearing(mic.ctx), parts = []; if (job.over) return n.disconnect(); const draft = new Draft({ sketch: true, rate }); job.drop = () => draft.drop(); job.saved = () => draft.end(); let end, long = 0; const ended = new Promise(r => { end = r; });
-      n.port.onmessage = ({ data }) => { if (data.end) return end(); const d = { frame: data.frame, mic: data.mic }; parts.push(d); draft.add(d); long += d.mic[0].length; if (long > LONGEST * rate && this.job === job && this.phase === 'on') this.done(); };
-      mic.src.connect(n, 0, 0); n.port.postMessage({ on: true }); job.ears = { parts, rate, stop: async () => { n.port.postMessage({ on: false }); await Promise.race([ended, wait(400)]); n.port.postMessage({ gone: true }); n.disconnect(); } }; job.since = performance.now(); this.be('on', 'Listening. Hum the way you have it in your head.');
+      const give = d => { parts.push(d); draft.add(d); }, tape = taped(mic.track, rate, give); n.port.onmessage = ({ data }) => { if (data.end) return end(); const d = { frame: data.frame, wall: data.wall, mic: data.mic }; if (tape) tape.part(d); else give(d); long += d.mic[0].length; if (long > LONGEST * rate && this.job === job && this.phase === 'on') this.done(); };
+      mic.src.connect(n, 0, 0); n.port.postMessage({ on: true }); job.ears = { parts, rate, stop: async () => { n.port.postMessage({ on: false }); await Promise.race([ended, wait(400)]); if (tape) tape.stop(); else straighten(parts, rate); n.port.postMessage({ gone: true }); n.disconnect(); } }; job.since = performance.now(); this.be('on', 'Listening. Hum the way you have it in your head.');
     } catch (e) { console.error(e); if (!job.over) { this.quiet(job); this.be('failed', 'The microphone is open, but nothing could be recorded.'); } }
   }
   /** with the chords of the place in the headphones: the recorder plays them, counts in and knows where each moment lies in the song */
@@ -83,7 +83,6 @@ export class Sketch {
   async done() {
     if (this.phase !== 'on') return; const { job } = this; if (job.leans) { if (this.rec.phase === 'count') { this.begin(''); this.job = null; return this.be('off', this.asks()); } this.be('busy', 'Finding the notes.'); this.allow(); return this.rec.stop(); } this.be('busy', 'Finding the notes, the tempo and the key.'); if (job.hits) { this.allow(); return this.write(job, { kind: 'drums', notes: [], hits: job.hits }, null); } await job.ears.stop(); this.quiet(job); this.allow(); await this.read(job, joined(job.ears.parts), job.ears.rate);
   }
-  /** what was recorded or taken from a file; kept: the file is stored already */
   async read(job, channels, rate, kept = null, along = null) {
     const power = channels.map(x => x.reduce((s, v) => s + v * v, 0)); let x = channels[power.indexOf(Math.max(...power))], top = 0; for (const v of x || []) top = Math.max(top, Math.abs(v)); if (top < QUIET) return this.fail(job, kept ? 'There is nothing to hear in this file.' : 'Nothing came in. Is the right microphone chosen, and is it switched on?');
     if (!kept) x = x.map(v => v * Math.min(0.89 / top, 200)); job.cut = !along && x.length > (LONGEST + 1) * rate;
@@ -127,5 +126,5 @@ export class Sketch {
   /** closed while it listens or writes: what was hummed still counts, and opens when it is written down */
   shut(box) { if (box !== this.box) return; cancelAnimationFrame(this.raf); const { job, phase } = this; if (phase === 'busy' || !job) return; if (phase === 'on' && !(job.leans && this.rec.phase === 'count') && (job.ears || job.leans || job.hits?.length)) return this.done(); this.begin(''); this.job = null; this.phase = 'off'; }
 }
-const joined = parts => { if (!parts.length) return []; const n = Math.max(...parts.map(p => p.mic.length)), size = parts.reduce((s, p) => s + p.mic[0].length, 0), all = Array.from({ length: n }, () => new Float32Array(size)); let at = 0; for (const p of parts) { all.forEach((x, i) => x.set(p.mic[i] || p.mic[0], at)); at += p.mic[0].length; } return all; };
+const joined = parts => { if (!parts.length) return []; const n = Math.max(...parts.map(p => p.mic.length)), from = parts[0].frame, last = parts.at(-1), size = last.frame + last.mic[0].length - from, all = Array.from({ length: n }, () => new Float32Array(size)); for (const p of parts) all.forEach((x, i) => x.set(p.mic[i] || p.mic[0], p.frame - from)); return all; };
 const louder = sound => sound && { ...sound, amp: levelled(sound.wave.loud) * (sound.gain || 1) };

@@ -26,7 +26,7 @@ function sounding(song) {
   p.sections.forEach((x, i) => { shape(lineOf(p, MIX), all[i], MIX, x); for (const t of p.tracks) { const k = t.id.replace(COPY, ''); if (M.blocksOf(p, i).some(c => M.trackOf(p, c.id) === t)) shape(lineOf(p, t.id), all[i], k, x); } });
   for (const m of all) for (const [k, l] of m) m.set(k, l.sort().join('\n')); parts.set(song, all); return all;
 }
-/** the instruments that play something else in section i of a than in section j of b, whatever the tempo */
+/** whatever the tempo: the same part in another tempo is no difference */
 export function differing(a, i, b, j) {
   const x = sounding(a)[i], y = sounding(b)[j], name = id => !id ? 'Time effects' : id === MIX ? 'Volume of the whole song' : [a, b].map(p => M.index(p).tracks.get(id) || p.tracks.find(t => t.id.replace(COPY, '') === id)).find(Boolean).name; return [...new Set([...x.keys(), ...y.keys()])].filter(id => x.get(id) !== y.get(id)).map(name);
 }

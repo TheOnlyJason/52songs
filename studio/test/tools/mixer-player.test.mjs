@@ -8,7 +8,6 @@ const one = M.prepare(JSON.parse(fs.readFileSync(new URL('../../songs/w01.json',
 const krush = p => ({ ...set(p, 'bass', { rack: [{ i: 1, fx: 'krush', a: { mix: 1 } }] }), scale: { ...p.scale, fx_krush: [] } });
 
 const all = []; test.after(() => all.forEach(p => { clearInterval(p.timer); clearTimeout(p.sleep); }));   // also when a test failed half-way
-/** a player whose engine lacks what is in `missing` until it was asked for it, `delay` ms long */
 function setup(project) {
   const p = new Player(), log = [], e = { bufs: {}, alloc: new Alloc(), missing: new Set(), delay: 300, lead: () => 0, hold() {}, free() {}, now: () => performance.now() / 1000 + 100, sc: { purge: () => wait(5), resume: async () => {}, suspend() {}, node: { connect() {} } },
     send(m, at) { for (const x of m) log.push({ at: at ?? e.now(), x }); }, need: q => [...Object.keys(q.scale), ...Object.keys(q.samples)], tidy() {}, ready: q => !e.need(q).some(k => e.missing.has(k)), async prepare(q) { const l = e.need(q).filter(k => e.missing.has(k)); if (l.length) { await wait(e.delay); l.forEach(k => e.missing.delete(k)); } } };

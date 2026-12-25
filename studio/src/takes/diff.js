@@ -41,7 +41,7 @@ let sounds = known(soundsOf);
 // numbers of two rounds must not be compared, so everything that carries one goes together
 const forget = () => { if (texts.size > 20000) { texts = new Map(); sounds = known(soundsOf); } };
 const spot = t => Math.round(t * 500 + 0.137), audible = p => { const solo = p.tracks.some(t => t.solo); return t => !t.mute && (!solo || Boolean(t.solo)); };
-/** whether the instruments play the same in both, whatever words are sung to it */
+/** words sung to the notes do not count */
 export function sameNotes(x, y) { forget(); const l = p => sounds(p).map(n => `${spot(n.t)}|${spot(n.end)}|${n.tone}`).sort(); return x.bpm === y.bpm && alike(l(x), l(y)); }
 function only(x, y) {
   const there = new Set(sounds(y).map(n => `${spot(n.t)}|${n.key}`)), by = shifts(x, y); return sounds(x).filter(n => !by(n.t).some(d => [0, 1, -1].some(e => there.has(`${spot(n.t + d) + e}|${n.key}`))));

@@ -4,7 +4,7 @@ import { isTens } from '../score.js';
 const V = 'aeiouy', isV = c => c !== undefined && V.includes(c);
 let known = null, rhymes = null;
 
-/** the table of common words, as tools/studio_words.py writes it: 'AYN 1line 2de.cline ...', one line for each rhyme: number of the stressed syllable, the word, its breaks where the rules below would put them elsewhere */
+/** the table that tools/studio_words.mjs writes: 'AYN 01line 12de.cline ...', one line for each rhyme; in front of a word its stressed syllable (0 = the first) and how many it has, dots where it breaks */
 export function learn(text) {
   known = new Map(); rhymes = new Map();
   for (const row of text.split('\n')) { const [key, ...l] = row.split(' '); if (!l.length) continue; const own = []; for (const e of l) { const w = e.slice(2).replace(/\./g, ''), n = +e[1]; if (!known.has(w)) known.set(w, { key, stress: +e[0], n, parts: e.includes('.') ? e.slice(2).split('.') : null }); own.push(w); } rhymes.set(key, own); }
@@ -12,7 +12,6 @@ export function learn(text) {
 export const learned = () => Boolean(known);
 
 const ENDS = /(?:n't|'(?:s|d|m|re|ve|ll))$/;
-/** how many syllables an English word has, by its letters */
 function counted(w) {
   const tail = ENDS.exec(w)?.[0] || '', s = (tail ? w.slice(0, -tail.length) : w).replace(/'/g, ''); if (!s) return 1; const last = s.at(-1);
   const more = tail === "n't" ? !isV(last) && !/r$/.test(s) && !/^(ca|wo|do)$/.test(s) ? 1 : 0 : tail === "'s" ? /(?:s|x|z|ch|sh|ce|ge|se|ze)$/.test(s) ? 1 : 0 : tail === "'d" ? /[td]$/.test(s) ? 1 : 0 : /'(ll|ve)/.test(tail) ? isV(last) ? 0 : 1 : 0;
@@ -50,7 +49,6 @@ export function cut(w, n, short = null) {
 }
 
 const plain = w => w.toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z']/g, '').replace(/^'+|'+$/g, ''), ENGLISH = /^[^\p{L}]*[a-zA-Z'’]+[^\p{L}]*$/u;
-/** what is known of a word: from the table, by its stem, as two known words, or by its letters */
 function entry(w) {
   if (!known) return null; const e = known.get(w); if (e) return e; const m = /^(.+?)('s|s|in'?|'d|'ll|'ve|'re)$/.exec(w), stem = m && (/^in/.test(m[2]) ? known.get(`${m[1]}ing`) : known.get(m[1]));
   if (stem) { const more = /^'(ll|ve)$/.test(m[2]) && !isV(m[1].at(-1)) || /s$/.test(m[2]) && /(?:s|x|z|ch|sh|ce|ge|se|ze)$/.test(m[1]) ? 1 : 0; return { n: stem.n + more, stress: stem.stress, key: null, parts: null }; }
@@ -58,7 +56,6 @@ function entry(w) {
   if (w.length > 5) for (let i = w.length - 3; i > 2; i--) { const a = known.get(w.slice(0, i)), b = known.get(w.slice(i)); if (a && b && (w.length - i > 3 || /^(?:day|man|men|way|off|out|box|car|bed|sea|sun|top|bag|pot)$/.test(w.slice(i)))) return { n: a.n + b.n, stress: a.stress, key: b.key, parts: [...(a.parts || cut(w.slice(0, i), a.n)), ...(b.parts || cut(w.slice(i), b.n))] }; }
   return null;
 }
-/** a word as it is sung: ['Mon', 'day']. In other scripts and languages: one for each group of vowels */
 export function split(word) {
   const spelt = /^[^\p{L}]*(?:\p{L}\.){2,}/u.test(word) && word.match(/[^\p{L}]*\p{L}\.[^\p{L}]*/gu); if (spelt) return spelt; if (!ENGLISH.test(word)) return foreign(word); const w = plain(word); if (!w) return [word]; if (/^[a-z]?([hm]+|sh+|s+t+|p+f+t*)$/.test(w) && !/[aeiouy]/.test(w)) return [word];
   const e = entry(w), n = e?.n ?? counted(w); if (n < 2) return [word]; const head = /^[^\p{L}]*/u.exec(word)[0], core = word.slice(head.length), parts = e?.parts;
@@ -75,7 +72,6 @@ const LATER = /^(?:a(?:bout|bove|cross|fraid|fter|gain|gainst|go|head|larm|live|
 const ONES = [1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 3, 1, 2, 2, 2, 2, 3, 2, 2];
 /** a number as it is said: 25 has three syllables */
 function said(n) { return n < 20 ? n === 0 ? 2 : ONES[n] : n < 100 ? (n - n % 10 === 70 ? 3 : 2) + (n % 10 ? ONES[n % 10] : 0) : n < 1000 ? ONES[Math.floor(n / 100)] + 2 + (n % 100 ? said(n % 100) : 0) : n < 1e6 ? (n > 1099 && n < 2000 || n > 2009 && n < 2100 ? said(Math.floor(n / 100)) + (n % 100 ? said(n % 100) + (n % 100 < 10 ? 1 : 0) : 2) : said(Math.floor(n / 1000)) + 2 + (n % 1000 ? said(n % 1000) : 0)) : 1; }
-/** which syllable of a word carries it (0 = the first), and whether the word itself is one that people lean on */
 export function stress(word, n = split(word).length) {
   const w = plain(word), e = entry(w), weak = WEAK.has(w); if (n < 2) return { at: 0, weak }; if (e?.stress >= 0) return { at: Math.min(e.stress, n - 1), weak };
   const at = /(?:tion|sion|cian|ic|ity|ical|ial|ious)s?$/.test(w) ? n - (/(?:ity|ical)s?$/.test(w) ? 3 : 2) : /(?:ee|eer|oon|ette)$/.test(w) ? n - 1 : n === 2 ? !known && LATER.test(w) && !/^re[^aeiou]+[aeiou]?$/.test(w) ? 1 : 0 : n > 3 ? n - 3 : LATER.test(w) ? 1 : 0; return { at: Math.max(at, 0), weak };
@@ -91,13 +87,10 @@ export function spoken(text) {
 function holds(word, pieces) { const own = pieces.map(() => 0); let i = 0, k = 0; for (const c of word) if (c === '~') { while (k < pieces.length - 1 && i > pieces.slice(0, k + 1).join('').length) k++; own[k]++; } else i++; return own; }
 export const many = text => spoken(text).length;
 
-/** the sound at the end of a line, from its last stressed vowel on; '' when there is nothing to go by */
 export function rhymeOf(text) {
   const word = String(text).trim().split(/[\s-]+/).filter(w => /\p{L}/u.test(w)).at(-1), w = word && plain(word); if (!w) return ''; const e = entry(w); if (e?.key) return e.key;
   const s = /('s|s)$/.exec(w), base = s && entry(w.slice(0, -s[0].length)); if (base?.key) return `${base.key}+z`; return alike(w);
 }
 function alike(w) { if (known) for (let k = Math.min(w.length - 1, 5); k > 1; k--) { const end = w.slice(-k), votes = new Map(); if (!/[aeiouy]/.test(end)) break; for (const [x, e] of known) if (x.endsWith(end)) votes.set(e.key, (votes.get(e.key) || 0) + 1); const top = [...votes].sort((a, b) => b[1] - a[1])[0]; if (top) return top[0]; } return `~${/[aeiouy]+[^aeiouy]*e?$/.exec(w)?.[0] ?? w}`; }
-/** the vowel that is held at the end of a line, as the table writes it: 'AY'; '' when it is not known */
 export function vowelOf(text) { const k = rhymeOf(text); return /^[A-Z]{2}/.test(k) ? k.slice(0, 2) : ''; }
-/** common words that rhyme with this one, the shortest first */
 export function rhyming(text, most = 40) { const key = rhymeOf(text).replace(/\+z$/, ''), own = plain(String(text).trim().split(/\s+/).at(-1) || ''); return (rhymes?.get(key) || []).filter(w => w !== own).sort((a, b) => known.get(a).n - known.get(b).n || a.length - b.length).slice(0, most); }

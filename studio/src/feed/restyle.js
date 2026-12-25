@@ -22,12 +22,11 @@ function emptied(p, ids, a, z) {
 }
 export const worth = (p, i) => { const s = p.sections[i], F = s && facts(p); return Boolean(s) && [2, 3, 4].includes(p.bar) && F.tracks.some(t => t.kind === 'notes' && !['drums', 'perc', 'fx'].includes(t.part) && plays(p, t.id, s.t, s.t + s.len)); };
 
-/** what the card draws: the tune of a section, or its highest line when it has none */
 export function melodyIn(p, i) {
   const s = p.sections[i], F = facts(p), l = F.tracks.filter(t => t.kind === 'notes' && !t.mute && !['drums', 'perc', 'fx', 'bass'].includes(t.part) && plays(p, t.id, s.t, s.t + s.len)), rank = t => ['vocal', 'lead'].indexOf(t.part) < 0 ? 2 : ['vocal', 'lead'].indexOf(t.part), t = l.sort((a, b) => rank(a) - rank(b))[0];
   return { len: s.len, notes: t ? sounding(p, t.id, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS).map(m => ({ t: m.t - s.t, n: m.n, l: Math.min(m.m.l, s.t + s.len - m.t) })) : [] };
 }
-/** the sections `which` in another style: tune, voices and recordings stay as they are, the band around them is the other style's, on the chords that were there. `was`: the song it came from, so that a second section joins the instruments of the first */
+/** tune, voices and recordings stay as they are; the band around them is the other style's, on the chords that were there */
 export function restyle(p, which, look) {
   const F = facts(p), old = bandOf(p), ids = old.map(b => b.id), by = 10 ** ((isOwn(p.week) ? 0 : FINISHED) / 20), home = new Map(); let q = p;
   for (const i of which) {

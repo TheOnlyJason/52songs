@@ -15,7 +15,7 @@ import { linesIn, resung } from './words.js';
 const LONG = 8, third = (n, key) => { let m = n, k = 0; while (k < 2) { m--; if (key.pcs.has(pc(m))) k++; } return m; };
 const isHook = s => s.hook || kindOf(s.name) === 'hook';
 
-/** where a tune for the hook goes: the hook `at` (or the first one), or the loop itself in a song without sections. null with `why` when a voice was recorded there */
+/** the hook `at` or the first one, the loop itself in a song without sections; {why: who sings} when a voice was recorded there */
 export function hookOf(p, at = null) {
   const F = facts(p), S = F.sections.map((f, i) => ({ t: p.sections[i].t, len: p.sections[i].len, name: p.sections[i].name, hook: f.by ? f.hook : isHook(p.sections[i]) || f.hook })), hooks = S.filter(s => s.hook), end = Math.ceil(lengthOf(p) / p.bar - 0.004) * p.bar, one = S[at]?.hook ? S[at] : hooks.find(s => s.len >= 4 * p.bar - EPS), spans = one ? [one, ...hooks.filter(s => s !== one)] : S.length > 1 ? [] : [{ t: 0, len: Math.min(Math.max(end, 4 * p.bar), LONG * p.bar), name: 'Loop' }]; if (!spans.length) return null;
   const [h] = spans, bars = h.len >= LONG * p.bar - EPS ? LONG : h.len >= 4 * p.bar - EPS ? 4 : 0; if (!bars) return null; const plays = t => sounding(p, t.id, h.t, h.t + h.len).length, lead = F.tracks.filter(t => TUNE.has(t.part) && !t.mute), sung = lead.find(t => t.kind === 'audio' && plays(t)) || voicesIn(p, h.t, h.t + h.len)[0], voice = hooks.flatMap(s => voicesIn(p, s.t, s.t + s.len))[0]?.name || null; if (sung) return { why: sung.name }; const own = lead.filter(t => t.kind === 'notes'), track = own.find(plays) || own[0] || null, key = parseKey(F.sections.find(s => Math.abs(s.from - h.t) < EPS)?.key || p.key);
@@ -84,11 +84,9 @@ export function sing({ set, row, high, kind, key, bar, bars, centre, held, chord
 }
 export const alikeStarts = (a, b) => { const has = (l, m) => l.some(x => Math.abs(x.t - m.t) < 0.06), both = a.filter(m => has(b, m)).length; return 2 * both / (a.length + b.length); };
 
-/** what can be measured of a tune, for the words under its name */
 export function measured(notes, bar, bars) {
   const n = notes.map(m => m.n), top = Math.max(...n), low = Math.min(...n), at = notes.find(m => m.n === top), key = b => notes.filter(m => Math.floor(m.t / bar + 0.004) === b).map(m => (m.t - b * bar).toFixed(2)).join(), first = key(0); return { notes: notes.length, pitches: new Set(n).size, low, top, peak: Math.floor(at.t / bar + 0.004) + 1, again: Array.from({ length: bars }, (_, b) => key(b)).filter(k => k === first).length, wide: top - low };
 }
-/** the first half of one and the second half of another; they meet at the bar line */
 export function joined(a, b, half) { const first = a.filter(m => m.t < half - EPS).map(m => ({ ...m, l: round(Math.min(m.l, half - m.t)) })), second = b.filter(m => m.t >= half - EPS); return [...first, ...second]; }
 
 /** the song with this tune in every hook. A last hook that had the tune in two voices has the new one in two voices, a hook in a higher key has it there */
@@ -131,7 +129,7 @@ function* ideas(p, H, { seed = 0, plan = null } = {}) {
   if (!plan) for (const k of INSTEAD) if (found.length < 5 && (yield* one(k))) yield inOrder(); return inOrder();
 }
 
-/** five tunes that cannot be mistaken for one another. more: five of one kind, from there on */
+/** five tunes that cannot be mistaken for one another; with `kind`: five of that one */
 export function five(p, H, how) { const work = writeFive(p, H, how); for (;;) { const r = work.next(); if (r.done) return r.value; } }
 /** the same piece by piece, for a page that must not stand still: yields the tunes there are so far, or nothing where one can take a breath; returns them all */
 export function* writeFive(p, H, { seed = 0, kind = null, old = false, only = null } = {}) {
@@ -152,7 +150,6 @@ ${had.map(c => `- ${c.title}: ${line(c.notes.filter(m => m.t < 2 * p.bar - 0.01)
 One voice, between ${name(H.centre - 8)} and ${name(H.centre + 9)}. A short figure that comes back, one single highest note, at least one real pause in every two bars, ${home}. A tune to sing, not a broken chord. Long notes and first beats take notes of the chord. It must be your own, never a line from an existing song.
 Answer with JSON only: {"title": "at most four plain words", "notes": [[bar, beat, "C5", length in beats], ...]}`;
 }
-/** Claude's answer as a tune, or null when it does not fit */
 export function answered(p, H, a, had = []) {
   const long = H.bars * p.bar, l = (Array.isArray(a?.notes) ? a.notes : []).slice(0, 120).flatMap(m => { const [b, t, name, len] = Array.isArray(m) ? m : [], n = typeof name === 'string' ? pitch(name) : null, at = (Number(b) - 1) * p.bar + Number(t) - 1; return n === null || !Number.isFinite(at) || at < -EPS || at > long - 0.1 || !(Number(len) > 0) ? [] : [{ t: round(at), l: round(clamp(Number(len), 0.1, p.bar * 2)), n, v: 1 }]; }).sort((x, y) => x.t - y.t).filter((m, i, all) => !i || m.t - all[i - 1].t > 0.05); if (l.length < 6 || l.length < (a?.notes?.length || 0) * 0.8) return null;
   const notes = l.map((m, i) => ({ ...m, l: round(Math.min(m.l, (l[i + 1]?.t ?? long) - m.t)) })), said = measured(notes, p.bar, H.bars); if (said.low < 52 || said.top > 84 || had.some(c => alikeStarts(c.notes, notes) > 0.95 && c.notes.every((m, i) => m.n === notes[i]?.n))) return null; const title = typeof a.title === 'string' && a.title.trim() ? a.title.trim().replace(/\s+/g, ' ').slice(0, 40) : 'From Claude', project = withTune(p, H, notes, `${title}, by Claude`); return project && checks(project).length <= checks(p).length ? { id: `claude ${had.length}`, by: 'claude', title, about: 'Written by Claude', notes, facts: said, project } : null;
