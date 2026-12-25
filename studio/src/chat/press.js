@@ -32,7 +32,7 @@ const named_ = (app, name) => { if (!name) return []; try { return tracksNamed(a
 function chosen(app, all, who) { const of = c => app.index.pats.get(c.p).track, ids = who.length ? who : app.chat?.aim()?.kind === 'track' ? app.chat.aim().tracks : [], l = ids.length ? all.filter(c => ids.includes(of(c))) : all.filter(c => app.state.sel.has(c.id)); return l.length ? l : sung(app, all); }
 /** a recording that waits for the microphone cannot be stopped yet: it ends as soon as it begins */
 const halt = rec => { if (/count|on/.test(rec.phase)) return rec.stop(); let n = 0; const t = setInterval(() => { if (/count|on/.test(rec.phase)) rec.stop(); if (rec.phase !== 'wait' || ++n > 400) clearInterval(t); }, 25); };
-const STRICT = { gentle: 0.25, natural: 0.5, robot: 1 };
+const STRICT = { gentle: 0.25, natural: 0.4, robot: 1 };
 async function voices(app, clips, x) {
   hush(); let done = 0, last = ''; for (const c of clips) { if (!app.index.clips.has(c.id)) continue; if (await app.tune.finish(c.id, x)) done++; last = message() || last; if (clips.length > 1 && /not on this device/.test(last)) break; }
   if (!done) return last || 'Nothing was changed.'; return `${clips.length > 1 ? `${done} of ${clips.length} recordings sit in the song now. ` : ''}${clips.length > 1 ? 'In tune, in time and in front of the band' : last || 'The voice is in tune, in time and in front of the band'}. ${done > 1 ? `Undo takes them back one by one, ${done} steps.` : 'Undo takes it back.'}`;

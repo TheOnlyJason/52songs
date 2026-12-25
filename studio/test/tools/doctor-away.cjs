@@ -1,6 +1,6 @@
 const { open, SLACK } = require('../page.cjs'); let bad = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) bad++; };
 // The styles bring overtones for their basses: here they are taken away again.
-const start = async o => { const t = await open(o); await t.page.waitForFunction(() => window.studio?.booted && studio.doctor, null, { timeout: 15000 * SLACK }); await t.page.evaluate(() => { window.bare = p => ({ ...p, tracks: p.tracks.map(({ rack, ...t }) => { const l = rack?.filter(u => u.fx !== 'studio_over'); return { ...t, ...(l?.length ? { rack: l } : {}) }; }) }); }); return t; };
+const start = async o => { const t = await open(o); await t.page.waitForFunction(() => window.studio?.booted && studio.doctor, null, { timeout: 15000 * SLACK }); await t.page.evaluate(() => { studio.doctor.wide = true; }); await t.page.evaluate(() => { window.bare = p => ({ ...p, tracks: p.tracks.map(({ rack, ...t }) => { const l = rack?.filter(u => u.fx !== 'studio_over'); return { ...t, ...(l?.length ? { rack: l } : {}) }; }) }); }); return t; };
 const shown = r => JSON.stringify(r, (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v);
 async function filters() {
   const t = await start({ claude: true }), { page } = t, r = await page.evaluate(async () => {

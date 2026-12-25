@@ -74,3 +74,11 @@ Ten R&B songs one after the other had nearly the same form (`drafts/fourth/OWNER
 - `unlike` (`src/arrange/shape.js`) made from that agreed with two readers of 14 new pairs with r = 0.85; its weights were set once more afterwards (0.91 on the same pairs, so that figure proves nothing).
 - Series of eight songs, 0 = one plan, 10 = eight plans. Without a memory: 2, 1 and 2. With the first version: 4 and 3 (two readers). With a small ending as a further course: 5 (one reader, other songs), who found a small ending after a single big hook disappointing and a short last hook with nothing after it cut off; both are excluded since, and that has not been read again.
 - Named by all as what still gives the maker away: the same players nearly throughout, and a biggest chorus at the end.
+
+## Coming home
+
+A chorus over a loop that goes round ends on a chord that wants to go on. In songs around a tune of the person's own, with chords and bass by the page, that was so in 36 of 48 last choruses. `homeAt` (by Words) takes the band home; one blind reader per round got the last three bars in both versions, as notes. The readers are Claude.
+
+- First rule, no semitone between tune and band: better in five of eight, worse in three, always where the tune holds a note that is not in the home chord (a second or a fourth).
+- Rule now, the long notes of the tune have to belong to the home chord (the seventh may stay in minor): better in seven of seven, 7.4 against 4.9 of 10. 18 of 48 end at home instead of 12; in the others the tune does not allow it.
+- What they still heard: the bass leaves home on the last half beat, and home that only repeats the chord before is weak.
