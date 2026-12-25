@@ -18,7 +18,7 @@ const slim = r => r && { ops: r.ops, title: r.title, gone: r.gone, project: r.pr
 
 const does = {
   start({ p, notes: n }) { project = p; notes = n || []; heards = []; found = []; high = -Infinity; return true; },
-  sound({ s, parts }) { high = Math.max(high, truePeak(parts.mix)); heards.push(heardFrom(project, s, parts)); return true; },
+  sound({ s, parts }) { high = Math.max(high, truePeak(parts.mix)); const h = heardFrom(project, s, parts); if (s.key === 'hook') heards.unshift(h); else heards.push(h); return true; },
   glance({ s, parts }) { const h = [heardFrom(project, s, parts)]; return { found: examine(project, h, notes).filter(x => SURE.has(x.kind) && x.score > 0.3), vitals: vitals(project, h) }; },
   examine() { found = examine(project, heards, notes); return { found: found.map(x => ({ ...x, picture: picture(x) })), vitals: does.vitals(), heard: summary() }; },
   vitals() { return vitals(project, heards, high); },
