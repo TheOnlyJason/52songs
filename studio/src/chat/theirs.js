@@ -22,9 +22,9 @@ function carried(before, after, id, bar) {
   return by.size === 1 ? { by: [...by][0], whole: leaps.size === 1, late: a.some((h, i) => Math.abs(h.t - b[i].t) > 0.01) } : null;
 }
 /** The tune is the same, and the band has gone the same way: another key, a swing. The bass may turn an octave to stay in its range */
-function along(before, after, id, bar) {
+function along(before, after, id, bar, swung) {
   const own = carried(before, after, id, bar); if (!own?.whole) return false; const band = before.tracks.filter(t => t.id !== id && t.role !== 'fx' && (t.kind === 'notes' || t.kind === 'drums') && barsOf(before, t.id, bar).length).map(t => ({ t, c: t.kind === 'drums' ? drumsLate(before, after, t.id, bar) : carried(before, after, t.id, bar) }));
-  if (own.by) return band.filter(e => e.t.kind === 'notes').every(e => e.c?.by === own.by); return own.late && band.some(e => e.c?.late);
+  if (own.by) return band.filter(e => e.t.kind === 'notes').every(e => e.c?.by === own.by); return own.late && swung(id);
 }
 function drumsLate(before, after, id, bar) { const a = barsOf(before, id, bar), b = barsOf(after, id, bar); return a.length === b.length && a.every((h, i) => Math.abs(h.t - b[i].t) < 0.4) ? { by: 0, late: a.some((h, i) => Math.abs(h.t - b[i].t) > 0.01) } : null; }
 
@@ -34,11 +34,13 @@ function drumsLate(before, after, id, bar) { const a = barsOf(before, id, bar), 
  */
 export function guarded(before, after, may) {
   if (before === after || !sameBars(before, after)) return { project: after, said: [] }; let q = after; const said = [], now = index(after), end = Math.round(before.length / before.bar);
+  // In a bar in which nobody else plays beside the beat a swing moves the tune alone, so the whole song says whether the band swings.
+  const late = new Map(), lateOf = t => { if (!late.has(t.id)) late.set(t.id, Array.from({ length: end }, (_, k) => k + 1).some(b => (t.kind === 'drums' ? drumsLate : carried)(before, after, t.id, b)?.late)); return late.get(t.id); }, swung = id => before.tracks.some(t => t.id !== id && t.role !== 'fx' && (t.kind === 'notes' || t.kind === 'drums') && lateOf(t));
   for (const t of before.tracks) {
     if (t.kind !== 'notes' || !now.tracks.has(t.id) || may.selected?.has(t.id)) continue; const own = may.tune ? new Set() : ownBars(before, t), tune = [], words = [], back = new Map();
     for (let b = 1; b <= end; b++) {
       const was = barsOf(before, t.id, b), is = barsOf(after, t.id, b); if (!was.length || !is.length) continue;   // silent for a while is a matter of the arrangement, and the card says it
-      const lost = own.has(b) && notesOf(was) !== notesOf(is) && !along(before, after, t.id, b), other = !may.words && !may.tune && wordsIn(was) && wordsIn(was) !== wordsIn(is); if (!lost && !other) continue;
+      const lost = own.has(b) && notesOf(was) !== notesOf(is) && !along(before, after, t.id, b, swung), other = !may.words && !may.tune && wordsIn(was) && wordsIn(was) !== wordsIn(is); if (!lost && !other) continue;
       if (lost) tune.push(b); else words.push(b); const sung = may.words && is.length === was.length && is.some(h => h.m.w) ? is : was; back.set(b, was.map((h, i) => ({ t: h.t, n: h.n, l: h.m.l, v: h.m.v ?? 1, w: sung[i].m.w, s: h.m.s })));
     }
     if (!back.size) continue; const rest = [...Array(end).keys()].every(k => back.has(k + 1) || exact(before, t.id, k + 1) === exact(after, t.id, k + 1)), kept = rest && !(may.words && [...back].some(([b, l]) => l.map(n => n.w || '').join(' ') !== barsOf(before, t.id, b).map(h => h.m.w || '').join(' '))); if (kept) q = asBefore(q, before, t.id); else [q] = put(q, t.id, back); if (tune.length) said.push({ track: t.name, bars: barList(tune), what: 'tune' }); if (words.length) said.push({ track: t.name, bars: barList(words), what: 'words' });
