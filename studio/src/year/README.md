@@ -25,6 +25,7 @@ An idea is a band, beat, chords, tempo, key, meter, a first tune, the story in t
 
 `app.year.wall()` opens it, `app.year.ideas(week)` the ideas, `app.year.put(song, label, change)` changes a song that need not be open, `await app.year.glance()` gives `{now, done, begun}`.
 
+- **Which idea.** Four stand in front, "Unlike your last songs": `app.brain.choose` with what `cards.json` says of each (`traits`: instruments, mode, chords of the hook). Without a song of their own all stand in the order of their numbers.
 - **The line at the top** comes once in each of these weeks, when the page is opened or looked at again and the week has no song yet; never in week 1, for a guest, or on a phone held sideways. That it was shown is kept per browser.
 - "This one is done" is offered once for each song, in the message after an MP3 or a video was saved (`offer`).
 - With the window open, messages stand in it: those of the page lie behind it, and their Undo cannot be pressed.

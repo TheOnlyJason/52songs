@@ -2,6 +2,7 @@ import { parseKey } from '../brain/keys.js';
 import { chordsOf } from '../brain/harmony.js';
 import { facts } from '../brain/facts.js';
 import { addClip, addPattern, addTrack, index, removeClips, round, setNotes } from '../model.js';
+import { signed } from '../maker.js';
 import { standing, spotOf } from '../mixer/places.js';
 import { STYLES, build } from '../rack/styles.js';
 import { kindOf } from '../rack/groove.js';
@@ -90,7 +91,9 @@ export function addPart(p, part, { from, to, way = 0, look = null }) {
   const total = S.length, was = (l => b => l.findLast(c => c.at <= b + 0.02 && c.name) || null)(chordsOf(S)), now = chordsFor(p, from, to, way), src = sounding(S, t.id, 0, total); let notes = [];
   if (part === 'melody') notes = tune({ p, key, bars, chord: now, rhythm: Array.from({ length: bars }, (_, i) => src.filter(s => Math.floor(s.t / p.bar + 0.004) === i % Math.round(total / p.bar)).map(s => ({ t: s.t - Math.floor(s.t / p.bar + 0.004) * p.bar, l: s.m.l, v: s.m.v ?? 1 }))), centre: 71, seed: hash(p.week) + way * 101, clash: held(p, null, from) });
   else for (let k = 0; k * total < len - EPS; k++) notes.push(...moved(src.filter(s => k * total + s.t < len - EPS).map(s => ({ t: s.t, n: s.n, l: Math.min(s.m.l, len - k * total - s.t), v: s.m.v ?? 1, x: s.m.x || 0 })), part, was, b => now(k * total + b), key, p.bar).map(m => ({ ...m, t: m.t + k * total })));
-  if (part !== 'melody') notes = apart(notes, p, from, len, part); const tr = index(q).tracks.get(id).tr || 0; return { project: lay(q, id, waiting ? notes.map(({ x, ...m }) => ({ ...m, n: m.n - tr })) : notes, from, len, t.name)[0], track: id, style };
+  if (part !== 'melody') notes = apart(notes, p, from, len, part); const tr = index(q).tracks.get(id).tr || 0; const [laid, loop] = lay(q, id, waiting ? notes.map(({ x, ...m }) => ({ ...m, n: m.n - tr })) : notes, from, len, t.name);
+  // chords that the page wrote may come home at the end of a song (arrange/build.js), those of the person may not
+  return { project: part === 'melody' ? laid : { ...laid, patterns: laid.patterns.map(k => k.id === loop ? signed(k, 'studio') : k) }, track: id, style };
 }
 export function openings(p, tuneId, s) {
   const u = isCompound(p) ? 1 / 3 : 0.5, l = sounding(p, tuneId, s.t, s.t + s.len).filter(m => m.t >= s.t - EPS); return l.map((m, i) => { const from = Math.ceil((m.t - s.t + Math.min(m.m.l, 1)) / u - 0.01) * u, to = Math.min((l[i + 1]?.t ?? s.t + s.len) - s.t, s.len); return { from, to, room: Math.floor((to - from) / u + 0.01), u }; }).filter(o => o.room >= 2);

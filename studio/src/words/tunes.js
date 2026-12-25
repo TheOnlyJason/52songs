@@ -48,6 +48,17 @@ export function melodyFor(p, syl, { from, len, lo, hi, prev, home, spots = [], m
   if (falls) for (let j = word + 1; j < n; j++) { const s = slots[j], ch = chord(into + s.t), rub = x => clash(s.t, s.t + s.l).some(h => [1, 11, 13].includes(Math.abs(h.n - x))); ns[j] = [0, -1, -2, -3, -4, -5].map(d => ns[j - 1] + d).filter(x => x >= lo && key.pcs.has(pc(x))).map(x => ({ x, c: (rub(x) ? 4 : 0) + (ch && !ch.pcs.has(pc(x)) ? s.l * 60 / p.bpm > 0.4 ? 1.5 : 0.6 : 0) + (x === ns[j - 1] ? 0.5 : (ns[j - 1] - x) * 0.15) })).sort((a, b) => a.c - b.c)[0]?.x ?? ns[j]; }
   return slots.map((s, j) => ({ t: R(from + s.t), l: s.l, n: ns[j] }));
 }
+/** the same line where the band goes another way: its rhythm and shape stay, its notes follow the chords and it ends at home. notes: [{t, l, n}] in beats of the song, syl as `spoken` gives them */
+export function homeward(p, notes, syl, { prev, home, lo, hi }) {
+  const key = parseKey(p.key), a = Math.floor(notes[0].t / p.bar + EPS) * p.bar, end = notes.at(-1).t + notes.at(-1).l, chord = chordsFor(p, a, Math.ceil(end / p.bar - EPS) * p.bar), strong = heavies(syl).at(-1), word = strong !== undefined && syl.length - strong < 4 ? strong : syl.length - 1;
+  const others = p.tracks.filter(t => t.kind === 'notes' && !t.mute && t.id !== home).flatMap(t => sounding(p, t.id, Math.max(a - p.bar, 0), end).map(h => ({ a: h.t - a, z: h.t - a + Math.min(h.m.l, h.c.t + h.c.len - h.t), n: h.n }))), c = { key, bar: p.bar, phase: 0, compound: isCompound(p), kind: 'melody', notes: [], track: { role: 'lead' } }, row = notes.slice(0, word + 1).map((m, j) => ({ t: m.t - a, l: m.l, v: 1, want: m.n, same: j < word, end: j === word }));
+  const ns = pitches(c, row, t => chord(t), (x, y) => others.filter(o => o.a < y - 0.12 && o.z > x + 0.12), { from: prev, lo, hi, pull: 0.45, home: [key.tonic], leap: 1.5 }); return notes.map((m, j) => ({ ...m, n: ns[Math.min(j, word)] }));
+}
+/** Over the chord on which a song comes to rest a held second or fourth sounds unfinished, even where nothing rubs: such notes go to the nearest one of the chord. notes as in `homeward` */
+export function rested(p, notes, hi) {
+  const { tonic, pcs } = parseKey(p.key), minor = pcs.has(mod(tonic + 3, 12)) && !pcs.has(mod(tonic + 4, 12)), own = new Set([0, minor ? 3 : 4, 7, ...(minor ? [10] : [])].map(d => mod(tonic + d, 12))), from = Math.floor(notes[0].t / p.bar + EPS) * p.bar, chord = chordsFor(p, from, Math.ceil((notes.at(-1).t + notes.at(-1).l) / p.bar - EPS) * p.bar);
+  return notes.map((m, j) => { if (m.l * 60 / p.bpm < 0.4 || own.has(pc(m.n)) || chord(m.t - from)?.root !== tonic) return m; const near = [notes[j - 1], notes[j + 1]].filter(Boolean), n = [1, -1, 2, -2].map(d => m.n + d).filter(x => x <= hi && own.has(pc(x))).sort((a, b) => near.reduce((s, o) => s + Math.abs(o.n - a) - Math.abs(o.n - b), 0))[0]; return n === undefined ? m : { ...m, n }; });
+}
 
 /** three tunes for a line of words: {from, track, versions: [{title, note, project}]}, or null when there is no room. line: one that is there gets another tune in the same bars; otherwise the first free bars of the section are used */
 export function tunesFor(p, text, { track, section, line = null }) {
