@@ -4,6 +4,7 @@ import { el } from '../record/dom.js';
 import { gridBeats } from '../theory.js';
 import * as P from '../tune/plan.js';
 import { IDS, along, beside, bareOf, beforehand, echoTime, ends, front, hooks, placed, press, put, second, voices } from './made.js';
+import { gathered } from './one.js';
 import { bring } from '../arrive.js';
 
 const WANT = 4, LATE = [0.019, 0.027], PARTS = { tune: 'In tune', time: 'In time', clean: 'Quiet between the words', front: 'Loud and close', double: 'Doubled in the hook', high: 'Harmonies in the last hook', echo: 'Echo behind the lines' };
@@ -41,7 +42,7 @@ export class Made {
     }
     this.pressed = pressed; if (!did.lead) { app.say('No sung notes were found here. This works with a voice that sings.', null, 7000); return null; } if (!rest) return { project: q };
     const shared = new Set(others.map(v => v.track)), same = [...new Set(all.map(v => v.track))].filter(id => shared.has(id) && !M.index(p).tracks.get(id).strip?.comp);
-    for (const id of new Set(all.map(v => v.track))) if (!shared.has(id) || same.includes(id)) q = placed(front(q, id, pressed.get(id)), id); else q = placed(q, id); q = beforehand(await this.level(q, all, H, step, shared), bare);
+    for (const id of new Set(all.map(v => v.track))) if (!shared.has(id) || same.includes(id)) q = placed(front(q, id, pressed.get(id)), id); else q = placed(q, id); q = gathered(beforehand(await this.level(q, all, H, step, shared), bare), [...new Set(all.map(v => v.track))]);
     const about = [told === did.lead ? 'in tune, as you chose' : told ? 'in tune where you chose it, else as you sang it' : 'pitch and time as you sang them', 'quiet between the words', 'loud and close', did.take || did.made ? `doubled in the hook${did.take ? ' from your other takes' : ''}` : '', did.high ? 'harmonies in the last hook' : '', did.echo ? `an echo behind ${did.echo} ${did.echo === 1 ? 'line' : 'lines'}` : ''].filter(Boolean); return { project: q, about: `${about.join(', ')}.${others.length ? ` Your other recordings keep their notes${same.length ? '; those on the same row get the same tone' : ''}.` : ''}`.replace(/^./, m => m.toUpperCase()), did };
   }
   /** in front of the band by the same distance wherever it was sung: each row by its first hook, the other parts by their own level, within reason. What sings along goes with its part */
@@ -60,9 +61,9 @@ export class Made {
   }
 
   /** a switch changes the song that is shown, so in a change that is still open Before stays Before */
-  get state() { const p = this.app.project, x = p && M.index(p), v = p && this.chosen(p, this.app.state.clip); if (!v?.length || !Object.values(IDS).some(id => x.tracks.has(id)) && !v[0].of?.clean) return null; const t = x.tracks.get(v[0].track), on = (...ids) => { const l = ids.map(i => x.tracks.get(i)).filter(Boolean); return l.length ? l.some(k => !k.mute) : null; }; return { tune: v[0].of?.x !== undefined, time: Boolean(v[0].of?.notes.some(n => n[4] !== null && n[4] !== undefined)), clean: Boolean(v[0].of?.clean), front: Boolean(t.strip?.comp), double: on(IDS.left, IDS.right), high: on(IDS.high, IDS.low), echo: on(IDS.echo) }; }
+  get state() { const p = this.app.project, x = p && M.index(p), v = p && this.chosen(p, this.app.state.clip); if (!v?.length || !Object.values(IDS).some(id => x.tracks.has(id)) && !v[0].of?.clean) return null; const t = x.tracks.get(v[0].track), on = (...ids) => { const l = ids.map(i => x.tracks.get(i)).filter(Boolean); return l.length ? l.some(k => !k.mute && (x.lanes.get(k.id) || []).some(c => !c.mute)) : null; }; return { tune: v[0].of?.x !== undefined, time: Boolean(v[0].of?.notes.some(n => n[4] !== null && n[4] !== undefined)), clean: Boolean(v[0].of?.clean), front: Boolean(t.strip?.comp), double: on(IDS.left, IDS.right), high: on(IDS.high, IDS.low), echo: on(IDS.echo) }; }
   async turn(part) {
-    const { app } = this, now = this.state; if (!now || this.busy || app.readOnly) return; const to = !now[part], name = `${PARTS[part].toLowerCase()} ${to ? 'on' : 'off'}`, mute = ids => app.edit(name, p => ({ ...p, tracks: p.tracks.map(t => ids.includes(t.id) ? { ...t, mute: !to } : t) }));
+    const { app } = this, now = this.state; if (!now || this.busy || app.readOnly) return; const to = !now[part], name = `${PARTS[part].toLowerCase()} ${to ? 'on' : 'off'}`, mute = ids => app.edit(name, p => { const { lanes } = M.index(p); return M.setClips({ ...p, tracks: p.tracks.map(t => ids.includes(t.id) && t.mute ? { ...t, mute: false } : t) }, ids.flatMap(i => lanes.get(i) || []).map(c => c.id), ({ mute: _, ...c }) => to ? c : { ...c, mute: true }); });   // on the blocks: Mute of the row is for the voice as a whole, and would switch them on again
     if (part === 'double') return mute([IDS.left, IDS.right]); if (part === 'high') return mute([IDS.high, IDS.low]); if (part === 'echo') return mute([IDS.echo]); const lead = this.chosen(app.project, app.state.clip)[0].track;
     if (part === 'front') return app.edit(name, p => { if (to) return front(p, lead, this.pressed?.get(lead)); const { strip, send, ...t } = M.index(p).tracks.get(lead), old = this.was?.id === lead ? this.was : {}; return { ...p, tracks: p.tracks.map(k => k.id === lead ? { ...t, ...(old.strip ? { strip: old.strip } : {}), ...(old.send ? { send: old.send } : {}) } : k) }; });
     const p = app.project, all = this.chosen(p, app.state.clip), w = { up: all[0].of?.up || 0, pcs: app.key.pcs, also: q => q }; this.tell('Singing it anew', 0); try { const r = await this.make(p, all, { clean: now.clean, [part]: to }, w, false); if (r && app.project === p) app.edit(name, () => r.project); } finally { this.busy = null; app.say(to ? `${PARTS[part]}` : `${PARTS[part]}: off`, null, 1600); this.voice.tell(); }

@@ -5,8 +5,10 @@ import { VOICE, wetness } from '../mixer/places.js';
 import * as M from '../model.js';
 import { stepInKey } from '../theory.js';
 import * as P from '../tune/plan.js';
+import { IDS } from './one.js';
 
-export const IDS = { left: 'voice-left', right: 'voice-right', high: 'voice-high', low: 'voice-low', echo: 'voice-echo' }, OURS = new Set(Object.values(IDS));
+export { IDS };
+const OURS = new Set(Object.values(IDS));
 const mod = n => ((n % 12) + 12) % 12, r4 = x => Math.round(x * 1e4) / 1e4, dice = seed => { let a = seed * 48271 % 2147483647 || 1; return () => { a = a * 16807 % 2147483647; return a / 2147483647 * 2 - 1; }; };
 
 export function hooks(p) { const l = p.sections.filter(s => s.hook), F = l.length ? null : facts(p).sections; return (l.length ? l.map(s => [s.t, s.t + s.len]) : F.filter(s => s.kind === 'chorus' || s.kind === 'hook').map(s => [s.from, s.to])).sort((a, b) => a[0] - b[0]); }
