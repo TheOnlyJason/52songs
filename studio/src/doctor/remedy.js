@@ -8,7 +8,7 @@ import { kin, names } from './kin.js';
 import { inZone, measure } from './measure.js';
 
 export function called(p, list) {
-  const names = [...new Set(list.map(s => plainly(s.name)))], bars = list.map(s => `${(s.bars ?? s)[0]}-${(s.bars ?? s)[1]}`).join(', '); let clear = false; try { const got = names.some(n => /[,()&+]|\band\b/.test(n)) ? [] : places(p, names.join(', ')); clear = got.length === list.length && list.every(s => got.some(g => g.name === s.name && Math.abs(g.from - p.sections[s.i].t) < 1e-3)); } catch { /* a section name that reads as something else */ } return clear ? { bars: names.join(', '), said: names.join(', ') } : { bars, said: `bars ${bars.replaceAll('-', '–')}` };
+  const titles = [...new Set(list.map(s => plainly(s.name)))], bars = list.map(s => `${(s.bars ?? s)[0]}-${(s.bars ?? s)[1]}`).join(', '); let clear = false; try { const got = titles.some(n => /[,()&+]|\band\b/.test(n)) ? [] : places(p, titles.join(', ')); clear = got.length === list.length && list.every(s => got.some(g => g.name === s.name && Math.abs(g.from - p.sections[s.i].t) < 1e-3)); } catch { /* a section name that reads as something else */ } return clear ? { bars: titles.join(', '), said: titles.join(', ') } : { bars, said: `bars ${bars.replaceAll('-', '–')}` };
 }
 const db = f => 20 * Math.log10(f), TOP = 1.6, half = x => Math.round(x * 2) / 2;
 const kit = p => {
