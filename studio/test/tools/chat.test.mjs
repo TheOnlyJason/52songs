@@ -128,7 +128,7 @@ test('what the critics of real answers missed: repeats, gaps, stumbles, what els
 });
 
 test('a drum row without a sound of its own is refused, not played by its neighbour', async () => {
-  const { build } = await import('../../src/rack/styles.js'), F = await import('../../src/arrange/forms.js'), B = await import('../../src/arrange/build.js'), loop = M.prepare(build({ style: 'trap', week: 'oabcdef12' })), song = JSON.parse(JSON.stringify(B.build(loop, F.plan(loop, { take: [0, loop.length] })))), t = song.tracks.find(t => t.name === 'Transitions');
+  const { build } = await import('../../src/rack/styles.js'), F = await import('../../src/arrange/forms.js'), B = await import('../../src/arrange/build.js'), loop = M.prepare(build({ style: 'trap', week: 'oabcdef12' })), pl = F.plan(loop, { take: [0, loop.length] }), song = JSON.parse(JSON.stringify(B.build(loop, { ...pl, sections: pl.sections.map((s, i) => i === 1 ? { ...s, end: ['swell'], fall: true } : i === 2 ? { ...s, crash: true } : s) }))), t = song.tracks.find(t => t.name === 'Transitions');
   assert.equal(t.voices.at(-1).row, t.rows.indexOf('Riser')); const mute = t.voices.length - 1; t.voices.pop(); for (const p of song.patterns) if (p.track === t.id) p.notes = p.notes.filter(n => (n.x || 0) !== mute);
   const r = apply(M.prepare(song), [{ op: 'write', track: 'Transitions', notes: '27: Riser at 1' }]); assert.equal(r.done.length, 0); assert.match(r.failed[0].why, /Riser in Transitions has no sound yet\. There are Reverse cymbal, Crash, Falling noise/);
 });

@@ -28,10 +28,13 @@ Songs saved before the desk (`src/mixer/places.js`, `src/rack/desk.js`) sound as
 
 One press for somebody who does not mix: `app.doctor.mix()`. It resolves to the one sentence about what one hears now (for Claude, too), or to why nothing happened.
 
-1. `check()` on the song without an earlier finish; what the person has turned by hand (`byHand`, `against`) is left alone.
-2. `mend()`: all fixes, heard again. If they get in each other's way, the first half of them, then the first one, then none.
-3. `finish()` on what came of it.
+1. The hook goes round from the first moment, and `check()` listens to the song without an earlier finish. What the person has turned by hand or wished from Claude (`byHand`, `against`) is left alone, for instruments and for whole sections.
+2. After some 10 s the steps for the instruments are known; the player gets them at once (`heard`), the song does not. Stop brings the player back (`caught`).
+3. `mend()`: all steps, heard again. The finish is worked out beside it. If they get in each other's way: half of them, then the first one, then none, and the finish anew.
 
+- **Whoever listens is never moved**: the hook goes round only when nothing else plays. When it is ready while something else plays, or somebody records or sings, it waits (`waits`): the song stays as it is until the music stops or "Hear it" is pressed. That it might be a film of oneself, taken with a phone, the page cannot know.
+- `stretches()` takes the hook and the verse that the person has sung, if there is one, and not the loudest.
+- A tune in a dense band may be given room up to four times. Where levels and tone cannot do more, the sentence says so and the panel offers another sound for it.
 - A change made while it works stays: the steps are done once more on the song as it is now, and the mix goes along (`carried`).
 - It is a take like every other: Before, After, Undo; both play equally loud (`final.level`).
 - **The sentence**: at most two things and the loudness, no number; what was hardly there (`WORTH`) is not called a rescue; what is still wrong comes along ("Only ..."); nothing done to the person's voice goes unsaid. The list, the numbers and equal loudness stand under "What I did", the single tools under "One thing at a time".
@@ -48,6 +51,8 @@ One button for the whole mix, through `project.mix` only: tone (`strip`), width 
 3. The result is rendered again and measured. The plan was right within 0.3 dB in both songs and all 15 starter beats. What is over the peak or over a guide's loudness is taken off the push and the ceiling of the limiter alike.
 
 **The balance afterwards** (`design` in `finish.js`): the limiter presses the beats of the bass and leaves the middle, so a quiet song with a strong bass comes out with another balance than it went in. So the balance is measured behind the limiter; where it is off, the tone is worked out again with what the limiter did counted in, or left out, and the best is taken; what is still worse than before gets less loud. `enough()`: a range that holds enough of the energy already is never lifted, however far below the average of all records it is. Measured in 16 mixes, good and bad ones, among them a project out of FL Studio: all end nearer to the average than they were.
+
+**How hard it presses** (`AIM`): not only the average over the song (`squeeze`), but also the average in the hook (`hook`) and how often more than 10 dB go at once (`deep`). With the average alone the recorded snares of folk, lo-fi and boom bap lost up to 15 dB in up to 4 % of the hook.
 
 **The limiter's word** (`PRESSED` in `src/mixer/effects.js`): the Mixer judges by the average, the check by the same limit for a mix without a limiter of its own.
 
