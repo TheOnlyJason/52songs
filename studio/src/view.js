@@ -145,7 +145,7 @@ export class View {
     const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => this.local({ clientX: (t[0].clientX + t[1].clientX) / 2, clientY: (t[0].clientY + t[1].clientY) / 2 });
     el.addEventListener('touchstart', e => {
       if (e.touches.length === 2) { e.preventDefault(); clearTimeout(long); down = null; this.stop(); const m = mid(e.touches); this.pinch = { d: dist(e.touches), zx: this.zx, beat: m.beat, y: m.y, top: this.scroll.scrollTop }; }
-      else if (e.touches.length === 1) { const p = { ...this.local(e.touches[0]), touch: true }; const h = this.at(p); if (h?.layer ? h.layer.press : this.grabs(h, p)) e.preventDefault(); }
+      else if (e.touches.length === 1) { const p = { ...this.local(e.touches[0]), touch: true }; const h = this.at(p); if (h?.layer ? h.layer.press && h.layer.grabs?.(h, p) !== false : this.grabs(h, p)) e.preventDefault(); }
     }, { passive: false });
     el.addEventListener('touchmove', e => { if (this.pinch && e.touches.length === 2) { e.preventDefault(); const q = this.pinch, m = mid(e.touches); this.zoom(q.zx * dist(e.touches) / q.d, m.x, q.beat); this.scroll.scrollTop = q.top + q.y - m.y; } else if (down?.lifted) e.preventDefault(); }, { passive: false });
     for (const k of ['touchend', 'touchcancel']) el.addEventListener(k, e => { if (e.touches.length < 2) this.pinch = null; });

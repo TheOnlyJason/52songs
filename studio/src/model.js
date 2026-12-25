@@ -2,6 +2,7 @@
 // Projects are never changed in place; unchanged parts are shared between versions, so undo is cheap and `===` finds changes.
 import { fitted, following, minded } from './loop/follow.js';
 import { linesIn, linesOut, linesOver } from './mixer/lines.js';
+import { upright } from './mixer/upright.js';
 import { tied } from './mixer/groups.js';
 import { isPitched, runOf } from './compile.js';
 import * as B from './bend.js';
@@ -18,7 +19,7 @@ const without = (o, ...keys) => { const c = { ...o }; for (const k of keys) dele
 const tidy = c => without(c, ...['tr', 'off', 'mute', 'g', 'w', 'cut', 'fa', 'fz', 'fi', 'fo'].filter(k => !c[k] && !(k === 'g' && c.g === 0)));
 
 /** every note and section gets a number `i` that stays with it through edits (selection, change list) */
-export const prepare = p => ({ ...p, sections: p.sections.some(s => s.i !== undefined) ? p.sections : p.sections.map((s, i) => ({ ...s, i })), patterns: p.patterns.map(q => q.notes.every(n => n.i !== undefined) ? q : { ...q, notes: q.notes.map((n, i) => ({ ...n, i })) }) });
+export const prepare = p => upright({ ...p, sections: p.sections.some(s => s.i !== undefined) ? p.sections : p.sections.map((s, i) => ({ ...s, i })), patterns: p.patterns.map(q => q.notes.every(n => n.i !== undefined) ? q : { ...q, notes: q.notes.map((n, i) => ({ ...n, i })) }) });
 
 const seen = new WeakMap();
 /** lookups for one version of a project: {pats, tracks, clips: by id, uses: pattern id -> its clips, lanes: track id -> its clips} */

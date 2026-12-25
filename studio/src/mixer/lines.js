@@ -27,6 +27,8 @@ export function setLine(p, id, l, kind = 'vol') {
   const mix = put(p.mix || {}, line, kind), { mix: was, ...rest } = p; return Object.keys(mix).length ? { ...p, mix } : rest;
 }
 export const ramp = (l, a, b, x, y) => trim([...(l.length ? [...l.filter(q => q[0] < a - EPS), [a, lineAt(l, a, -1)]] : a > EPS ? [[a, 1]] : []), [a, x], [b, y], ...(l.length ? [[b, lineAt(l, b)], ...l.filter(q => q[0] > b + EPS)] : [[b, 1]])]);
+/** the whole curve of a knob up or down by as much */
+export const shifted = (l, by) => l.map(([b, v]) => [b, M4(Math.min(Math.max(v + by, 0), 1))]);
 const heard = v => v < 0.01 ? 1 : v, before = (l, a) => l.length ? [...l.filter(q => q[0] < a - EPS), [a, lineAt(l, a, -1)]] : a > EPS ? [[a, 1]] : [];
 export function lineOut(l, a, b) { const rest = l.filter(q => q[0] >= b - EPS), up = rest.findIndex((q, i) => q[1] < EPS && rest[i + 1]?.[1] > EPS); return trim([...before(l, a), [a, heard(lineAt(l, a, -1))], [b, 0], ...(up < 0 ? [] : rest.slice(up))]); }
 export const lineIn = (l, a, b) => trim([...before(l, a), [a, 0], [b, heard(lineAt(l, b))], ...l.filter(q => q[0] > b + EPS)]);
@@ -62,15 +64,15 @@ const THERE = /^(fx\d+|own|room)\./, ways = o => [...Object.keys(o?.lines || {})
 export function bentIn(p) { const out = new Set(channels(p).filter(id => ways(channelOf(p, id)).some(k => !THERE.test(k)))); if (p.clips.some(c => c.fi || c.fo)) for (const [id, cs] of clipsOf(p)) if (cs.some(c => c.fi || c.fo)) out.add(id); return out; }
 export const goes = (p, id, key) => { const o = channelOf(p, id); return Boolean(o?.lines?.[key]?.length || o?.moves?.[key]); };
 export function pathOf(p, id, key, hits = () => []) {
-  const o = channelOf(p, id); if (!knobOf(o, key)) return null; const l = lineOf(p, id, key), m = o.moves?.[key], rest = l.length ? null : placeOf(o, key), go = m && movement(m, m.of && hits(m), 60 / p.bpm); return { moves: Boolean(go), l, at: (b, side = 1) => Math.min(Math.max((rest ?? lineAt(l, b, side)) + (go ? go(b) : 0), 0), 1) };
+  const o = channelOf(p, id); if (!knobOf(o, key)) return null; const l = lineOf(p, id, key), m = o.moves?.[key], rest = l.length ? null : placeOf(o, key), go = m && movement(m, m.of && hits(m), 60 / p.bpm); return { moves: Boolean(go), l, down: knobOf(o, key).n.down, at: (b, side = 1) => Math.min(Math.max((rest ?? lineAt(l, b, side)) + (go ? go(b) : 0), 0), 1) };
 }
 const bend = l => l.length ? { at: (b, side = 1) => lineAt(l, b, side) - 1, marks: [...new Set(l.map(q => q[0]))] } : null;
-const M5 = x => Math.round(x * 1e5) / 1e5, known = new WeakMap();
+const M5 = x => Math.round(x * 1e5) / 1e5, known = new WeakMap(), fine = (w, b) => w.down ? M5(1 - M5(1 - w.at(b))) : M5(w.at(b));
 /** What a knob is told over the whole song: as often as its place has changed by a quarter of a per cent, at most every 10 ms. The synths smooth the way between, and coarser steps would be heard. Kept, because every edit asks for it again */
 function told(p, id, kind, w, hits, over) {
   const o = channelOf(p, id), m = o.moves?.[kind], by = m || w.l, end = Math.max(p.length, ...p.clips.map(c => c.t + c.len)) + p.bar, sig = JSON.stringify([id, kind, p.bpm, end, w.l.length ? 0 : w.at(0), placeOf(o, kind), m?.of ? hits(m) : 0, over]), had = known.get(by); if (had?.sig === sig && had.line === o.lines?.[kind]) return had.out;
   const out = [], track = `${id}|${kind}`, FINE = 0.01 * p.bpm / 60; let was = null; const stretches = w.moves ? [[0, end]] : w.l.slice(0, -1).map(([a, x], i) => [a, Math.min(w.l[i + 1][0], end), x !== w.l[i + 1][1]]).filter(([a, b, goes]) => goes && b >= a);
-  for (const [a, b] of stretches) for (let t = a; t < b + FINE; t += FINE) { const last = t >= b, at = last ? b : t, v = M5(w.at(at)); if (was === null || Math.abs(v - was) >= 0.0025 || (last && v !== was)) { out.push({ t: at, track, v, d: 0 }); was = v; } }
+  for (const [a, b] of stretches) for (let t = a; t < b + FINE; t += FINE) { const last = t >= b, at = last ? b : t, v = fine(w, at), to = w.down ? M5(1 - v) : v; if (was === null || Math.abs(to - was) >= 0.0025 || (last && to !== was)) { out.push({ t: at, track, v, d: 0 }); was = to; } }
   known.set(by, { sig, line: o.lines?.[kind], out }); return out;
 }
 /** The shared room hears an instrument before its group. So its share follows the volume curve of the group, else a group that has faded out would go on in the room */
@@ -91,7 +93,7 @@ export function bends(p, from, to, hits) {
   const inBand = new Map(p.tracks.filter(t => t.send > 0 && t.group && lineOf(p, t.group).length).map(t => [t.id, 'send']));
   for (const id of channels(p)) for (const kind of new Set([...ways(channelOf(p, id)), inBand.get(id)].filter(k => k && !KINDS.includes(k)))) {
     const [w, over] = kind === 'send' && id !== MIX ? shareOf(p, channelOf(p, id), hits) : [pathOf(p, id, kind, hits)]; if (!w) continue; const l = told(p, id, kind, w, hits, over); let i = 0, j = l.length; while (i < j) { const k = (i + j) >> 1; if (l[k].t <= from) i = k + 1; else j = k; }
-    out.push({ t: from - 0.012 / spb, track: `${id}|${kind}`, v: M5(w.at(from)), d: 0, first: true }); for (; i < l.length && l[i].t <= to; i++) out.push(l[i]);
+    out.push({ t: from - 0.012 / spb, track: `${id}|${kind}`, v: fine(w, from), d: 0, first: true }); for (; i < l.length && l[i].t <= to; i++) out.push(l[i]);
   } return out.sort((a, b) => a.t - b.t);
 }
 export const seen = (o, places) => { let q = o; if (places) for (const [key, x] of places) q = turned(q, key, x); return q; };

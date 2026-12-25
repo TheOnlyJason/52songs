@@ -7,6 +7,7 @@ import { Tone } from './tone.js';
 import { Work } from './work.js';
 import { ROOM, roomed } from '../session.js';
 import { Moving } from './moving.js';
+import { keyOf } from './knobs.js';
 import { finished } from '../doctor/mark.js';
 import { colours, listed, several } from './several.js';
 import { groupOf, groupsOf, joinGroup, makeGroup, membersOf } from './groups.js';
@@ -57,7 +58,7 @@ export class Mixer extends Board {
   size() { const w = this.host.clientWidth, h = this.host.clientHeight; this.host.classList.toggle('narrow', w < 640); this.host.classList.toggle('flat', h < 270); this.host.classList.toggle('short', w >= 640 && h < 330); this.paint(true); this.tone.size(); this.work.size(); this.paintDetail(); }
   edit(label, fn, merge) {
     const { app } = this; if (app.readOnly) { if (!(Date.now() - this.told < 3000)) { this.told = Date.now(); app.edit(); } return this.draw(); }   // the original: say it once while someone pulls, and put the controls back
-    app.edit(label, fn, merge ? { merge: `mixer ${merge}` } : undefined);
+    const { id } = this; app.edit(label, p => this.moving.along(fn(p), p, id), merge ? { merge: `mixer ${merge}` } : undefined);
   }
   name(id) { return id === MIX ? 'Whole mix' : (this.app.index.tracks.get(id) || groupOf(this.p, id))?.name ?? ''; }
   lot(id) { return id !== MIX && !this.app.index.tracks.has(id); }
@@ -134,7 +135,8 @@ export class Mixer extends Board {
     for (const id of this.strips.keys()) { const l = this.levels.get(id) || this.levels.set(id, { l: FLOOR, r: FLOOR, hold: FLOOR, at: 0, top: 0 }).get(id), m = loud?.get(id) || (this.lot(id) && together(membersOf(this.p, id).map(t => loud?.get(t.id)), now)), fresh = m && now - m.t < 160, g = id === MIX ? 1 / hearing : whole;
       for (const k of ['l', 'r']) l[k] = Math.max(fresh ? dbOf(m[k] * g) : FLOOR, l[k] - FALL * dt, FLOOR); const top = Math.max(l.l, l.r); if (top >= l.hold || now - l.at > 1500) { l.hold = top; l.at = now; } if (fresh && pl.playing && now > (this.settled || 0)) l.top = Math.max(l.top, m.l * g, m.r * g); if (l.hold > FLOOR) alive = true; }
     { const m = loud?.get(MIX), own = pl.limit && now - pl.limit.t < 160 ? pl.limit.by : 0; this.takes = pl.playing ? Math.max(m && now - m.t < 160 ? dbOf(Math.max(m.l, m.r) / hearing) : 0, 0) + own : 0; if (now > (this.settled || 0)) { this.taken = Math.max(this.taken || 0, this.takes); if (pl.playing && m && now - m.t < 160) { this.less.over += this.takes - own; this.less.own += own && (pl.limit.usual ?? own); this.less.n++; } } }   // what was changed just now still sounds as before for a moment
-    this.paint(); this.paintDetail(dt); this.moving.show(); if (!(now - this.said < 150)) { this.said = now; this.tell(); } if (alive) requestAnimationFrame(x => this.frame(x)); else this.going = false;
+    this.paint(); this.paintDetail(dt); this.moving.show(); if (this.held === null && !(now - this.said < 150)) { this.said = now; this.tell(); }   // a longer line would push the knob away from under the finger
+    if (alive) requestAnimationFrame(x => this.frame(x)); else this.going = false;
   }
   paint(sized) {
     const dpr = Math.min(devicePixelRatio || 1, 2); for (const [id, s] of this.strips) {
@@ -156,7 +158,7 @@ export class Mixer extends Board {
   turn(tab) { if (this.tab !== tab) this.body.scrollTop = 0; this.tab = tab; this.detailed(); this.tone.size(); this.work.size(); this.paintDetail(); }
   detailed() {
     const mix = this.id === MIX; if ((mix || this.lot(this.id)) && this.tab === 'duck') this.tab = 'fx'; const lot = this.chosen().length > 1; if (lot) this.tab = 'fx'; this.title.textContent = lot ? `${this.many.size} channels` : this.name(this.id); for (const b of this.tabs) { const id = b.dataset.v; b.hidden = lot ? id !== 'fx' : (mix || this.lot(this.id)) && id === 'duck'; b.setAttribute('aria-selected', String(id === this.tab)); b.tabIndex = id === this.tab ? 0 : -1; b.classList.toggle('used', this.used(id)); this.pages[id].hidden = id !== this.tab; }
-    if (this.tab === 'fx') this.effects(); else if (this.tab === 'tone') this.tone.draw(); else this.work.draw(this.tab);
+    if (this.tab === 'fx') this.effects(); else if (this.tab === 'tone') this.tone.draw(); else this.work.draw(this.tab); this.moving.show();
   }
   used(tab) { const c = F.channelOf(this.p, this.id), s = c.strip || {}; if (!c) return false; return tab === 'fx' ? slots(c).some(u => !u.off) || Boolean(c.send) : tab === 'tone' ? ['hp', 'lp', 'low', 'a', 'b', 'high'].some(k => s[k]) : tab === 'comp' ? Boolean(s.comp || s.drive) : Boolean(c.duck); }
   paintDetail(dt = 0) { if (this.tab === 'tone') this.tone.paint(dt); else if (this.tab !== 'fx') this.work.paint(dt); }
@@ -208,7 +210,7 @@ export class Mixer extends Board {
     const e = F.effectOf(u), i = u.i, id = this.id, box = el('div', 'slot'), head = el('div', 'sh'), led = el('button', 'led'), name = el('button', 'fn', e?.name || u.fx.replace(/_/g, ' ')), more = el('button', 'ic'), knobs = e ? (this.open === i ? e.knobs : e.knobs.slice(0, 1)) : [], word = e?.name.toLowerCase() || 'effect'; led.append(el('i')); more.innerHTML = icon('more'); more.setAttribute('aria-label', `${name.textContent}: more`); name.dataset.f = `n${i}`; box.dataset.key = `${id}/${i}`; led.dataset.f = `l${i}`; more.dataset.f = `m${i}`; name.setAttribute('aria-expanded', String(this.open === i)); if (e) name.title = e.about;
     name.onclick = () => { this.open = this.open === i ? null : i; this.effects(); }; led.onclick = () => { const on = Boolean(F.slotsOf(this.p, id).find(k => k.i === i)?.off); this.edit(`${word} ${on ? 'on' : 'off'}`, p => F.switchEffect(p, id, i, on)); };
     more.onclick = ev => { const l = F.slotsOf(this.p, id), at = l.findIndex(k => k.i === i); under(more, [{ label: 'Earlier in the chain', off: at < 1, run: () => this.edit(`move ${word}`, p => F.moveEffect(p, id, i, -1)) }, { label: 'Later in the chain', off: at >= l.length - 1, run: () => this.edit(`move ${word}`, p => F.moveEffect(p, id, i, 1)) }, { label: 'Usual settings', off: !e, run: () => this.edit(`usual ${word}`, p => F.setEffect(p, id, i, e.a)) }, '-', { label: 'Remove', run: () => this.edit(`remove ${word}`, p => F.removeEffect(p, id, i)) }], !ev.detail); };
-    head.append(led, name, more); box.append(head); const rows = knobs.map(n => { const put = v => this.edit(word, p => F.setEffect(p, id, i, { [n.k]: v }), `fx ${id} ${i} ${n.k}`), r = n.beats || n.choices ? chooser(n.name, () => F.steps(n, this.p), put) : this.moving.add(slider(n.name, x => put(F.valueAt(n, x)), { usual: () => put(e.a[n.k]), type: t => { const v = F.typed(n, t); if (v !== null) put(v); } }), () => `fx${i}.${n.k}`); box.append(r); return [n, r]; });
+    head.append(led, name, more); box.append(head); const rows = knobs.map(n => { const put = v => this.edit(word, p => F.setEffect(p, id, i, { [n.k]: v }), `fx ${id} ${i} ${n.k}`), r = n.beats || n.choices ? chooser(n.name, () => F.steps(n, this.p), put) : this.moving.add(slider(n.name, x => put(F.valueAt(n, x)), { usual: () => put(e.a[n.k]), type: t => { const v = F.typed(n, t); if (v !== null) put(v); } }), () => `fx${i}.${keyOf(n)}`); box.append(r); return [n, r]; });
     return { el: box, show: now => { box.classList.toggle('off', Boolean(now.off)); led.setAttribute('aria-pressed', String(!now.off)); led.setAttribute('aria-label', `${name.textContent} on`); for (const [n, r] of rows) { const v = now.a[n.k] ?? e.a[n.k]; r.show(n.beats || n.choices ? v : F.share(n, v), F.reading(n, v, this.p)); } } };
   }
 }
