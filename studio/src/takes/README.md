@@ -106,7 +106,7 @@ Behind every proposed change the page listens (`ear.js`, `src/audition`). Whoeve
 
 - The change plays at once, as the tool made it.
 - By itself the page puts right only small things in the instruments the change has touched, and only as long as nobody has pressed anything (Before, After, an idea, Compare, a switch) and at most 6 s after the change. `take.ears[k] = {steps, done, why, off, offer}`; each has a switch under "What changed", they are no step for Undo, and `clean(t, k)` is the version with those that are on.
-- Everything else is one question in the bar, with "Hear both", "Yes" and "Not now". Undo right after Yes takes back only that, a second Undo the change. `ear.offer` lives only as long as its change is open; Keep, Undo and an edit take it away, and after "Not now" it does not come back.
+- Everything else is one question in the line below the song (`speaks.js`, `app.partner`), with "Hear both", "Yes" and "Not now". Undo right after Yes takes back only that, a second Undo the change. `ear.offer` lives only as long as its change is open; Keep, Undo and an edit take it away, and after "Not now" it does not come back.
 - After that nothing moves without a press.
 - When it is too late for the small things, they are the question instead (`late`), and the other one is left out.
 - `ear.report(take)` tells Claude what was put right, what was only asked, and what the person did with both. A second lock (`modest`) drops every step on an instrument the change has not touched, over 3 dB, or on room and tone, whatever the ear hands over.
@@ -131,3 +131,15 @@ A note about a song names its take by number (`known()`), never the take itself:
 `gathered(before, after)` (`together.js`) tells the parts as somebody would: what three or more instruments do alike in the same place is one line `{id, text, of: [parts]}`, with its parts folded under it. `takes.told()` gives the lines, `takes.pieces()` the single parts; `piece(id)` takes the id of either.
 
 "Then and now" in the list plays the whole song as it was after a change and today's song in turn, at the place where they differ most or where the song plays, both equally loud (`louderBy`). "Go back to then" makes that song a change like any other (`tool: 'then'`): what has come since stands under "What changed", and each of it can stay. Only changes from tools are in the list, not the person's own edits between them.
+
+## A change plays by itself
+
+Whoever says yes to everything has never heard the difference. So the page can play a change that can be heard (`itself.js`): two bars before, two bars after, at the place of the change, every idea in turn when there are several, and then it is quiet, for deciding. It asks once, in the line below the song, at the first change ("Shall every change play by itself, before and after?"); passed over three times is a no. Two readers who did not know what was hoped for both wanted it that way: a first sound nobody has asked for is a fright at night, and a song that runs on makes one hunt for the stop button. Both also found "Keep it" clearer than "Go on with this", which in a music program sounds like playing.
+
+Not when something plays already, while somebody types, records, sings or reads a window, for words only, for what is taken back from the list, or for what somebody has just done by ear. Space ends it, and the message then offers "Switch that off"; Keep and Undo also end the sound, because the page began it. The menu has the same switch.
+
+While the ideas play, the green button means the one that is heard. A small repair of the ear that arrives while Before still sounds takes its place in After (`compare.keeps`); once After was heard (`take.listened`), it is only asked about.
+
+`src/heard.js`: which bars of a song were ever played, and one question before its first MP3 or clip, "Hear it once from the beginning?", once for each song and never again after a no for two of them. `await app.heardOnce()`: true, go on with the file.
+
+In the tests both are off (`test/page.cjs`) unless a page is opened with `plays: true` or `fresh: true`.

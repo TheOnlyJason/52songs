@@ -23,7 +23,7 @@ export class App {
     };
     this.model.on(change => {
       if (change.kind === 'load') { this.player.load(this.model.project); this.state = { ...this.state, side: 'mine', sel: new Set(), clip: null, pattern: null, notes: new Set(), loop: null, looping: false, mode: 'song', draw: false, many: false }; }
-      else { if (this.state.side === 'mine') this.player.update(this.model.project); else this.set({ side: 'mine' }); if (change.prev && change.prev.sections !== this.model.project.sections) this.rearranged(change.prev, this.model.project); }
+      else { if (this.state.side === 'mine') { if (!this.takes?.compare.keeps()) this.player.update(this.model.project); } else this.set({ side: 'mine' }); if (change.prev && change.prev.sections !== this.model.project.sections) this.rearranged(change.prev, this.model.project); }
       this.tidy(); this.tell(new Set(change.kind === 'load' ? ['project', ...Object.keys(this.state)] : ['project', 'sel', 'clip', 'pattern', 'notes', 'mode']));
     });
   }
