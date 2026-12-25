@@ -1,4 +1,5 @@
 // Puts the page together: header, playback bar, the two panels with their tools, keys, files, saving.
+import { Covers } from './covers.js';
 import { large } from './large.js';
 import { line } from './line.js';
 import { sized } from './sized.js';
@@ -63,7 +64,8 @@ async function earlier() {
     b.onclick = () => { let q; try { q = checked(JSON.parse(v.project)); } catch { return say('This version could not be read'); } d.close(); if (S().side === 'original') app.set({ side: 'mine' }); store.shelve(); if (app.edit('earlier version', () => prepare(q), { whole: true })) say(`This is the version of ${day(v.at)}`, { label: 'Undo', now: true, run: () => app.undo() }); }; return li;
   }));
 }
-app.menus = { songs: () => songs.length ? [...mine.menu(), ...songs.map(s => ({ label: `Week ${+s.week}: ${s.title}`, hint: `${s.bpm} BPM`, on: s.week === S().week, run: () => s.week !== S().week && open(s.week) }))] : [] };
+app.covers = new Covers(app); app.menus = { songs: () => songs.length ? [...mine.menu(), ...songs.map(s => ({ pic: app.covers.small(s), label: `Week ${+s.week}: ${s.title}`, hint: `${s.bpm} BPM`, on: s.week === S().week, run: () => s.week !== S().week && open(s.week) }))] : [] };
+app.tools.then(() => { app.covers.follow($('#pick .cover')); return bring('title.js', { quiet: true }); }).then(m => m.titles(app)).catch(e => console.warn(e));
 on('#pick', 'click', e => !songs.length ? app.retry?.() : (mine.look(), under(e.currentTarget, app.menus.songs())));
 addEventListener('hashchange', () => { const w = wanted(), key = keyIn(location.hash); if (key ? key !== store.link : w && w !== S().week && store.guest) return location.reload(); if (w && w !== S().week && (isOwn(w) || songs.some(s => s.week === w))) open(w); });
 const wanted = () => /^#(?:week-(\d+)|song-(o[a-z0-9]{6,12}))$/.exec(location.hash)?.slice(1).find(Boolean), mine = app.songs = new Songs(app, { open, fall: () => open(songs[0].week), finished: () => songs }); addEventListener('focus', () => mine.look()); on('#new-song', 'click', () => songs.length && mine.begin());

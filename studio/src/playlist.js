@@ -1,3 +1,5 @@
+import { blockText } from './shown.js';
+import { colorOf } from './clip/colors.js';
 import { CARRIED, carried, carries } from './sounds/hand.js';
 import { FONT, View, box, coarse, low, mix, short, tag } from './view.js';
 import * as M from './model.js';
@@ -7,7 +9,7 @@ import { STEPS, onWave, waveOf } from './record/waves.js';
 import { answer } from './tune/plan.js';
 import { face, leadOf, rowsOf } from './sing/one.js';
 
-const INK = '#161d22', PANEL = '#38444c', GO = '#f59d4c', HOOK = '#f0bf55';
+const INK = '#161d22', PANEL = '#38444c', GO = '#f59d4c';
 const ranges = new WeakMap(), signed = v => `${v > 0 ? '+' : '−'}${Math.abs(v)}`;
 
 export class Playlist extends View {
@@ -98,7 +100,7 @@ export class Playlist extends View {
       const loud = Math.round((c.g ?? 1) * 100);
       const sung = t.kind === 'audio' && t.role === 'vocal' ? answer(this.app.project.samples[t.voices[q.notes[0]?.x || 0]?.layers[0].y.slice(1)]) : '';
       for (const s of [sung, c.tk?.at.length > 1 ? `Take ${c.tk.k + 1}/${c.tk.at.length}` : '', c.tr ? signed(c.tr) : '', sel && loud !== 100 ? `${loud} %` : '']) if (s) { const tw = g.measureText(s).width + 8; if (right - l > tw + 4) { right -= tw + 2; box(g, right + 2, Y + 1.5, tw, strip - 3, 3); g.fillStyle = '#141b20'; g.fill(); g.fillStyle = '#fff'; g.fillText(s, right + 6, Y + strip / 2 + 0.5); } }
-      g.fillStyle = off && !sel ? '#dfe7eb' : INK; g.fillText(this.clipText(g, q.name || '', right - l - 6), l + 5, Y + strip / 2 + 0.5);
+      g.fillStyle = off && !sel ? '#dfe7eb' : INK; const mid = c.t + c.len / 2, s = this.app.project.sections.find(s => mid >= s.t && mid < s.t + s.len); g.fillText(this.clipText(g, blockText(q.name || '', t.name, s?.name), right - l - 6), l + 5, Y + strip / 2 + 0.5);
     }
     if (sel) { box(g, X + 0.75, Y + 0.75, w - 1.5, h - 1.5, 3.5); g.strokeStyle = open ? '#ffffff' : '#ffffffaa'; g.lineWidth = 1.5; g.stroke(); }
   }
@@ -119,10 +121,11 @@ export class Playlist extends View {
   }
   strips(g, X, len) {
     const { app, W, H, gutter: G, top: T, zx } = this, p = app.project, S = app.state, x = app.index, full = W - G, mx = b => G + b / this.beats * full, a = this.from, b = this.to;
-    g.fillStyle = '#20282e'; g.fillRect(G, 0, W - G, this.mini); const mh = (this.mini - 5) / this.tracks.length; this.tracks.forEach((t, r) => { g.fillStyle = t.color; g.globalAlpha = t.mute ? 0.25 : 0.85; for (const c of x.lanes.get(t.id)) g.fillRect(mx(c.t), 2 + r * mh, Math.max(c.len / this.beats * full - 0.6, 0.8), Math.max(mh - 0.5, 1)); }); g.globalAlpha = 1;
+    const own = colorOf(p.key, p.bpm).map(Math.round), hook = `rgb(${own})`, lit = `rgb(${own.map(v => Math.round(v + (255 - v) * 0.35))})`;   // that of its cover: with one yellow for all, ten songs were one picture
+    g.fillStyle = '#20282e'; g.fillRect(G, 0, W - G, this.mini); const mh = (this.mini - 8) / this.tracks.length; this.tracks.forEach((t, r) => { g.fillStyle = t.color; g.globalAlpha = t.mute ? 0.25 : 0.85; for (const c of x.lanes.get(t.id)) g.fillRect(mx(c.t), 2 + r * mh, Math.max(c.len / this.beats * full - 0.6, 0.8), Math.max(mh - 0.5, 1)); }); g.globalAlpha = 1; g.fillStyle = hook; for (const s of p.sections) if (s.hook) g.fillRect(mx(s.t) + 0.5, this.mini - 4, Math.max(s.len / this.beats * full - 1, 1), 3);
     if (this.zx > this.minZoom() * 1.02) { const l = mx(a), r = mx(Math.min(b, this.beats)); g.fillStyle = '#12181cb0'; g.fillRect(G, 0, l - G, this.mini); g.fillRect(r, 0, W - r, this.mini); g.strokeStyle = '#e8eef1'; g.lineWidth = 1; g.strokeRect(l + 0.5, 0.5, Math.max(r - l - 1, 6), this.mini - 2); }
     const y1 = this.mini, y2 = this.mini + this.parts; g.fillStyle = '#2b353c'; g.fillRect(G, y1, W - G, this.parts + this.bars); g.font = `600 13px ${FONT}`; g.textAlign = 'left';
-    p.sections.forEach((s, i) => { const l = X(s.t), r = X(s.t + s.len); if (r < G || l > W) return; const on = this.hover?.kind === 'section' && this.hover.i === i, L = Math.max(l, G); box(g, l + 1, y1 + 2, r - l - 2, this.parts - 4, 3); g.fillStyle = s.hook ? on ? '#ffd377' : HOOK : on ? '#7d909c' : i % 2 ? '#54646e' : '#5f707b'; g.fill(); g.fillStyle = s.hook ? '#231a06' : '#ffffff'; g.fillText(this.clipText(g, s.name, Math.min(r, W) - L - 10), L + 6, y1 + this.parts / 2 + 0.5); });
+    p.sections.forEach((s, i) => { const l = X(s.t), r = X(s.t + s.len); if (r < G || l > W) return; const on = this.hover?.kind === 'section' && this.hover.i === i, L = Math.max(l, G); box(g, l + 1, y1 + 2, r - l - 2, this.parts - 4, 3); g.fillStyle = s.hook ? on ? lit : hook : on ? '#7d909c' : i % 2 ? '#54646e' : '#5f707b'; g.fill(); g.fillStyle = s.hook ? INK : '#ffffff'; g.fillText(this.clipText(g, s.name, Math.min(r, W) - L - 10), L + 6, y1 + this.parts / 2 + 0.5); });
     if (S.loop) { const l = X(S.loop[0]), r = X(S.loop[1]); g.fillStyle = S.looping ? '#f59d4c' : '#7a8a94'; g.globalAlpha = S.looping ? 0.42 : 0.3; g.fillRect(l, y2, r - l, this.bars); g.globalAlpha = 1; for (const e of [l, r]) g.fillRect(e - 1.5, y2, 3, this.bars); }
     const pace = [1, 2, 4, 8, 16, 32].find(k => k * p.bar * zx > 34) || 64; g.fillStyle = '#c4d0d7'; g.font = `500 13px ${FONT}`; for (let n = Math.max(Math.floor(a / p.bar / pace) * pace, 0); n * p.bar < Math.min(b, len); n += pace) { const l = X(n * p.bar); g.fillStyle = '#5d6e79'; g.fillRect(l, y2 + 3, 1, this.bars - 3); g.fillStyle = '#c4d0d7'; g.fillText(String(n + 1), l + 4, y2 + this.bars / 2 + 1.5); }
     g.fillStyle = '#1b2126'; g.fillRect(G, T - 1, W - G, 1); g.fillStyle = PANEL; g.fillRect(0, 0, G, H); g.fillStyle = '#1b2126'; g.fillRect(G - 1, 0, 1, H); g.fillStyle = '#c4d0d7'; g.textAlign = 'right'; ['Whole song', 'Sections', 'Bars'].forEach((s, i) => g.fillText(this.clipText(g, s, G - 14), G - 8, [this.mini / 2, y1 + this.parts / 2, y2 + this.bars / 2][i] + 1)); g.textAlign = 'left';
