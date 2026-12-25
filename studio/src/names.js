@@ -6,7 +6,7 @@ const SAID = {
   mastering: 'doctor', master: 'doctor mixer', mix: 'doctor mixer', check: 'doctor', muddy: 'doctor', clash: 'doctor', structure: 'arranger', sections: 'arranger', outro: 'arranger outro', intro: 'arranger intro', chords: 'brain', habits: 'brain', facts: 'brain', ab: 'original takes', compare: 'original takes', diff: 'takes', backup: 'versions', revert: 'original undo', back: 'undo', save: 'export', export: 'mp3 wav files', history: 'versions takes', bounce: 'mp3', render: 'mp3', download: 'mp3 export', wav: 'mp3 export', share: 'mp3 export', new: 'new', open: 'open song', shortcuts: 'help', keys: 'help', keyboard: 'help', manual: 'help', tutorial: 'help', hook: 'chorus hook', drop: 'chorus hook', start: 'start play', rewind: 'start', 'playhead': 'playhead', metronome: 'recording',
 };
 export const plain = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9#+-]+/g, ' ').trim();
-const near = (a, b) => {   // one letter wrong, missing, too many, or two swapped
+const near = (a, b) => {
   if (Math.abs(a.length - b.length) > 1 || a[0] !== b[0]) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; if (i === a.length && i === b.length) return true;
   const x = a.slice(i), y = b.slice(i); return x.slice(1) === y.slice(1) || x === y.slice(1) || x.slice(1) === y || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
 };
@@ -24,12 +24,10 @@ export function rank(entries, typed, used = {}, now = Date.now()) {
   }
   return list.sort((a, b) => b.score - a.score || a.i - b.i);
 }
-/** numbers that mean something by themselves: "bar 35", "35", "140 bpm", "tempo 92" */
 export function numbers(typed) {
   const q = plain(typed), n = /(\d+(?:[.,]\d+)?)/.exec(String(typed)), v = n && parseFloat(n[1].replace(',', '.')); if (!n) return {}; const rest = q.replace(/\d+( \d+)?/, '').trim(), says = l => l.some(w => rest && w.startsWith(rest));
   return { bar: (!rest || says(['bar', 'go to bar', 'to bar'])) && Number.isInteger(v) && v > 0 ? v : null, tempo: (!rest || says(['bpm', 'tempo', 'speed'])) && v >= 40 && v <= 260 ? v : null };
 }
-/** what was chosen for what was typed */
 export function learnt(used, id, typed, now = Date.now()) {
   const q = plain(typed), ids = { ...used.ids, [id]: { n: Math.min((used.ids?.[id]?.n || 0) + 1, 50), at: now } }, said = q ? { ...used.said, [q]: id } : { ...used.said }, cut = (o, n, at) => Object.fromEntries(Object.entries(o).sort(at).slice(0, n)); return { ids: cut(ids, 150, (a, b) => b[1].at - a[1].at), said: Object.fromEntries(Object.entries(said).slice(-150)) };
 }

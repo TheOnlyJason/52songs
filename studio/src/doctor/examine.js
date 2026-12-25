@@ -1,5 +1,6 @@
 // The limits lie between the two finished songs, which must stay silent, and the faults of test/doctor-faults.cjs. Run the trials after touching one.
 import { facts } from '../brain/facts.js';
+import { PRESSED } from '../mixer/effects.js';
 import { MIDDLES } from './ear.js';
 import { inZone, measure, quantile } from './measure.js';
 
@@ -7,7 +8,7 @@ export const nice = hz => { const u = hz < 100 ? 1 : hz < 1000 ? 10 : 100; retur
 export const many = name => /[^s'’]s$/i.test(name.trim());
 const and = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`, one = x => String(Math.round(x * 10) / 10);
 export const hardest = notes => (notes || []).some(n => /hook|chorus|drop|refrain/i.test(n.text) && /hard|loud|big|lift|punch|power|hit|stronger|huge/i.test(n.text) && !/\b(not|less|never|softer|quieter|n't)\b/i.test(n.text));
-export const LIMIT = { clash: 13.9, spoilt: 8, margin: -3, clear: 5.8, lift: 1.7, wished: 2.6, lost: 1.3, under: -27, press: 0.15, hard: 0.01, mud: 0.3, mudBody: 3.5, bite: 0.085, air: 0.06, bright: 0.02, rumble: 0.011, lean: 2, wide: 2, boomy: 0.86 };
+export const LIMIT = { clash: 13.9, spoilt: 8, margin: -3, clear: 5.8, lift: 1.7, wished: 2.6, lost: 1.3, under: -27, press: PRESSED.over, hard: 0.01, mud: 0.3, mudBody: 3.5, bite: 0.085, air: 0.06, bright: 0.02, rumble: 0.011, lean: 2, wide: 2, boomy: 0.86 };
 const SPARE = { lost: 0.5, masked: 0.3 };
 const WEIGHT = { limiter: 1, masked: 1, boomy: 0.9, clash: 0.95, lift: 0.9, lopsided: 0.75, hollow: 0.75, mud: 0.7, harsh: 0.7, dull: 0.7, rumble: 0.55, lost: 0.5 };
 
@@ -66,7 +67,7 @@ export function vitals(p, heards, high = -Infinity) {
   if (verse && named()) out.push({ id: 'lift', name: 'Hook above the verse', value: f1(hook.loud - verse.loud), usual: '2 to 6 dB', ok: hook.loud - verse.loud >= LIMIT.lift });
   if (hook.lead) out.push({ id: 'lead', name: `${f.tracks.find(t => t.id === hook.lead.track).name} against the rest`, value: f1(hook.lead.margin), usual: '0 to 8 dB', ok: hook.lead.margin >= LIMIT.margin });
   if (hook.clash) out.push({ id: 'kick', name: 'Kick heard through the bass', value: hook.clash.left >= LIMIT.clash ? 'clear' : 'covered', usual: 'clear', ok: hook.clash.left >= LIMIT.clash });
-  out.push({ id: 'low', name: 'Low end, below 250 Hz', value: `${Math.round((hook.out.rumble + hook.out.low) * 100)} %`, usual: '45 to 65 %', ok: hook.tone.rumble + hook.tone.low < 0.75 }, { id: 'top', name: 'Top, above 2.5 kHz', value: `${one(hook.out.top * 100)} %`, usual: '3 to 8 %', ok: hook.tone.bright >= LIMIT.bright && hook.tone.top < 0.14 }, { id: 'room', name: 'Safety limiter at the very end', value: `${Math.round(hook.squeeze.hot * 100)} % of the time`, usual: 'hardly ever', ok: hook.squeeze.mean <= LIMIT.press }); // making an MP3 raises peaks by up to about 1 dB
+  out.push({ id: 'low', name: 'Low end, below 250 Hz', value: `${Math.round((hook.out.rumble + hook.out.low) * 100)} %`, usual: '45 to 65 %', ok: hook.tone.rumble + hook.tone.low < 0.75 }, { id: 'top', name: 'Top, above 2.5 kHz', value: `${one(hook.out.top * 100)} %`, usual: '3 to 8 %', ok: hook.tone.bright >= LIMIT.bright && hook.tone.top < 0.14 }, { id: 'room', name: 'Safety limiter at the very end', value: `${Math.round(hook.squeeze.hot * 100)} % of the time`, usual: 'hardly ever', ok: hook.squeeze.mean <= LIMIT.press }); // the peak below: making an MP3 raises it by up to about 1 dB
   if (high > -60) out.push({ id: 'peak', name: 'Highest peak, between the samples', value: f1(high), usual: 'below −1 dB', ok: high <= -0.95 }); return out;
 }
 export { quantile };

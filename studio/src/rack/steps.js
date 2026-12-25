@@ -87,7 +87,6 @@ export function loopLength(p, id, len) {
   const out = M.setPattern(M.setNotes(p, id, notes), id, { len: l }); return { ...out, clips: out.clips.map(c => { if (c.p !== id || !c.off) return c; const { off: was, ...rest } = c, off = mod(was, l); return off ? { ...rest, off } : rest; }) };
 }
 
-/** a drum as its sound is, with nothing set in the rack */
 export const BARE = { vol: 1, pan: 0, mute: false, up: 0, long: 0 };
 const higher = (la, up) => la.y[0] === '*' && !isSampler(la) ? { ...la, a: { ...la.a, rate: (la.a.rate ?? 1) * 2 ** (up / 12) } } : { ...la, dn: round((la.dn || 0) + up) };
 const NEUTRAL = v => (v.vol ?? 1) === 1 && !v.pan && !v.mute && !v.up && !v.long, clamp = (x, a, b) => Math.min(Math.max(x, a), b);

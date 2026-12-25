@@ -7,7 +7,7 @@ import { waysOf } from './moves.js';
 
 const CONTRAST = { pop: ['club', 'ballad'], hiphop: ['festival', 'loop'], club: ['pop', 'ballad'], festival: ['hiphop', 'ballad'], ballad: ['pop', 'club'], loop: ['pop', 'festival'], clip: ['festival', 'hiphop'], guide: ['pop', 'club'] };
 
-/** [{title, note, plan, project}]; each version keeps the plan it was built from, so that the panel can go on from the one that is heard */
+/** each version keeps the plan it was built from, so that the panel can go on from the one that is heard */
 // nobody has said whether it is the verse or the hook that was sung: one of the three takes it the other way, to be heard
 export function threeShapes(p, { take, form, extras, guide, voice }) {
   const first = form || suits(p, read(p, take)), id = first.id || first, short = id === 'clip', forms = [first, ...CONTRAST[id]], shapes = guide && id !== 'guide' ? [first, guide, forms[1]] : forms;

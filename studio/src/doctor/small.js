@@ -9,7 +9,7 @@ const mono = ([l, r]) => Float32Array.from(l, (v, i) => (v + r[i]) / 2), loud = 
 export const small = (sound, place) => { const x = place.side ? sound[0] : mono(sound); return filtersOf(place).reduce(filtered, x); };
 const plus = (a, b, g) => a.map((v, i) => v + b[i] * g), energy = x => { let s = 0; for (const v of x) s += v * v; return s; };
 const deep = x => { const y = [pass(120, 1 / 0.5412, false), pass(120, 1 / 1.3066, false)].reduce(filtered, x); return 10 * Math.log10(Math.max(energy(y), 1e-12)); };
-/** the instruments added up as they leave their channels: what the whole mix does to all of them alike cancels out in a comparison */
+/** what the whole mix does to all instruments alike cancels out in a comparison, so it is left out */
 const whole = tracks => { const all = Object.values(tracks), n = all[0][0].length, out = [new Float32Array(n), new Float32Array(n)]; for (const t of all) for (const c of [0, 1]) for (let i = 0; i < n; i++) out[c][i] += t[c][i]; return out; };
 
 let before = null;

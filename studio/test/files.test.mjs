@@ -49,7 +49,6 @@ const named = (p, name) => written(p).tracks.find(x => x.text[3] === name);
 
 const same = (a, b) => Buffer.from(a).equals(b);
 
-/** The file holds the notes that sound in the song, track by track, and nothing else. */
 function sameNotes(p, midi = midiFile(freeze(p))) {
   const file = read(midi), tick = beats => Math.round(beats * (isCompound(p) ? 1.5 : 1) * 480), solo = p.tracks.some(t => t.solo), all = Map.groupBy(compile(p).notes, n => n.track);
   const sounding = p.tracks.filter(t => !t.mute && (!solo || t.solo) && all.has(t.id)); assert.deepEqual(file.tracks.map(x => x.text[3]), sounding.map(t => t.name));

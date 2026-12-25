@@ -1,0 +1,76 @@
+[
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Drums played more like a real drummer",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "1,3,5,7,13,15,21,23,25,27,31,33,35,46,48,50,52: Kick at 1X 2.79 3.5 / Snare ---- x--- ---- x--- / Ghost snare at 3.29 4.79 / Hat x-o- x-o- x-o- x-o-\n2,6,14,22,26,32,34,47,51: Kick at 1X 1.5 2.79 3.5 / Snare ---- x--- ---- x--- / Ghost snare at 2.79 4.79 / Hat x-o- x-o- x-o- x-o- / Open hat ---- ---- ---- --X-\n4,24,49: Kick at 1X 1.5 2.79 3.5 / Snare ---- x--- ---- x--- / Ghost snare at 2.79 3.29o 4.79 / Hat x-o- x-o- x-o- x-o- / Open hat ---- ---- ---- --X-\n8,53: Kick at 1X 2.79 / Snare at 2 4 4.5o 4.79 / Ghost snare at 3.29 4.79 / Hat x-o- x-o- x-o- x-o-\n16: Kick at 1X 1.5 2.79 3.5 / Snare at 2 4 4.5o 4.79 / Ghost snare at 2.79 3.29 / Hat x-o- x-o- x-o- ---- / Open hat ---- ---- ---- --X-\n36: Kick at 1X 1.5 2.79 3.5 / Snare at 2 4 4.29o 4.5 4.79X / Ghost snare at 2.79 3.29 / Hat x-o- x-o- x-o- ----\n17-19: Kick X--- ---- ---- ---- / Ghost snare ---- x--- ---- x--- / Hat x-o- x-o- x-o- x-o-\n20: Kick X--- ---- ---- ---- / Ghost snare ---- ---- x-x- ---- / Hat x-o- x-o- ---- ----\n28: Kick at 1X 2.79 / Snare ---- x--- --o- ooxX / Hat x-o- x-o- ---- ----\n54,56,58,60: Kick at 1X 2.79 3.5 4 4.5 / Snare ---- x--- ---- x--- / Ghost snare at 3.29 4.79 / Hat x-o- x-o- x-o- x-o- / Open hat --x- --x- --x- --x-\n55,57,59: Kick at 1X 1.5 2.79 3.5 4 4.5 / Snare ---- x--- ---- x--- / Ghost snare at 2.79 4.79 / Hat x-o- x-o- x-o- x-o- / Open hat --x- --x- --x- --X-\n61: Kick at 1X 2.79 4 4.5 / Snare ---- x--- --o- ooxX / Hat x-o- x-o- ---- ---- / Open hat --x- --x- ---- ----"
+      },
+      {
+       "op": "feel",
+       "to": "live",
+       "exact": [
+        "Upright bass",
+        "Melody",
+        "Piano chops",
+        "Jazz guitar",
+        "Strings",
+        "Second tune",
+        "Harp",
+        "Transitions"
+       ]
+      }
+     ],
+     "answer": "The drums now play more loosely, with no two hits quite the same, and the hat leans on the beat and goes lighter in between. I also added small snare fills at the end of bar 16 and bar 36, let the fills in bars 8, 28, 53 and 61 rise and fall more, and gave bars 4, 24 and 49 an extra quiet snare tap. The other instruments stay on the line.\nNext: Even looser | More fills | Let the whole band play like that"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Cleaner drums in Verse 1 and Verse 2",
+     "ops": [
+      {
+       "op": "write",
+       "track": "Drums",
+       "notes": "13,15,31,33,35: Kick at 1X 2.79 3.5 / Snare ---- x--- ---- x--- / Hat X-x- X-x- X-x- X-x-\n14,32,34: Kick at 1X 1.5 2.79 3.5 / Snare ---- x--- ---- x--- / Hat X-x- X-x- X-x- X-x-\n16: Kick at 1X 1.5 2.79 3.5 / Snare at 2 4 4.5o / Hat X-x- X-x- X-x- X-x-\n36: Kick at 1X 1.5 2.79 3.5 / Snare at 2 4 4.5o 4.79 / Hat X-x- X-x- X-x- X-x-"
+      }
+     ],
+     "answer": "I cleared out the drums in both verses: in bars 13 to 16 and 31 to 36 the quiet extra snare taps and the open hat are gone, and the fills at the end of bar 16 and bar 36 are shorter. The kick, the main snare and the leaning hat stay, so it should still feel played, and the hooks are as they were. The loose timing is set for the whole song, so I left it; say if the drums should sit tighter everywhere.\nNext: Tighter drums everywhere | Still busy in the verses, thin out the other instruments | Bring back a few snare taps"
+    }
+   }
+  ]
+ },
+ {
+  "text": "",
+  "calls": [
+   {
+    "name": "change",
+    "input": {
+     "title": "Hook drum hits back as they were",
+     "ops": [
+      {
+       "op": "take_over",
+       "version": 2,
+       "tracks": [
+        "Drums"
+       ],
+       "bars": "1-8,21-28,46-61"
+      }
+     ],
+     "answer": "In the hooks I had only touched the drums: the hat leaned on the beat, bars 4, 24 and 49 got an extra quiet snare tap, and the snare fills in bars 8, 28, 53 and 61 rose and fell more. I have put the drum notes in all three hooks back to how they were before, and the verses keep their tidied drums. One thing still differs there: the drums are also timed and struck more loosely, because that setting covers the whole song and cannot be switched for the hooks alone.\nNext: Make the drums exact again everywhere | Keep it like this | A little tighter drums"
+    }
+   }
+  ]
+ }
+]

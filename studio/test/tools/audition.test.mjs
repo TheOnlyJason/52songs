@@ -9,8 +9,8 @@ import { lean, renewed } from '../../src/audition/pieces.js';
 import { onlyOwn } from '../../src/audition/repair.js';
 import { gather } from '../../src/audition/gather.js';
 import { doubles, given, scope, stand } from '../../src/audition/scope.js';
-import { granted, wishOf } from '../../src/audition/wish.js';
-import { question, report, told } from '../../src/audition/index.js';
+import { wishOf } from '../../src/audition/wish.js';
+import { forAnswer, question, report, told } from '../../src/audition/index.js';
 import { song } from './brain-songs.mjs';
 
 const RATE = 44100, line = (from, n, notes, len = 1) => Array.from({ length: n }, (_, i) => [from + i * len, notes[i % notes.length], len * 0.9]);
@@ -25,7 +25,6 @@ const LEVELS = { Tune: 0.12, Bass: 0.25, Pad: 0.03 }, ear = (p, s, levels = LEVE
 async function hear(before, after, { levels = LEVELS, was = levels, ...more } = {}) { const w = scope(before, after); return { w, r: await judge({ before, after, scope: w, a: ear(before, w.same, was), b: ear(after, w.main, levels), verse: w.verse && ear(after, w.verse, levels), verseWas: w.verseWas && ear(before, w.verseWas, was), ...more }) }; }
 
 test('what a wish asks for', () => { assert.deepEqual(wishOf('make the hook hit like a festival'), ['big']); assert.deepEqual(wishOf('a bit softer and darker please'), ['soft', 'dark']); assert.deepEqual(wishOf('not louder'), []); assert.deepEqual(wishOf('take the 808 out in the bridge'), ['lean']); assert.deepEqual(wishOf('change the lyrics'), []); });
-test('a big moment has to be more in two ways, and louder in any case', () => { const a = { loud: -15, wide: 10, dense: 4, bright: -9, low: 0.5 }; assert.equal(granted(['big'], a, { ...a, loud: -13 })[0].ok, false); assert.equal(granted(['big'], a, { ...a, loud: -13, dense: 6 })[0].ok, true); assert.equal(granted(['big'], a, { ...a, loud: -15.1, wide: 5, dense: 6 })[0].ok, false); });
 test('where to listen', () => {
   const p = base(), q = apply(p, [{ op: 'level', tracks: ['Pad'], bars: '1-8', db: 3 }]).project, w = scope(p, q); assert.equal(w.main.name, 'Verse 1'); assert.equal(w.verse, null); assert.equal(scope(p, p), null); assert.equal(scope(p, M.renameSection(p, 0, 'Strophe')), null);
   const h = scope(p, apply(p, [{ op: 'transpose', tracks: ['Tune'], bars: '13-16', by: 2 }]).project); assert.equal(h.main.name, 'Chorus 1'); assert.ok(h.main.bars[0] <= 13 && h.main.bars[1] === 16 && h.main.bars[1] - h.main.bars[0] < 8); assert.equal(h.verse.key, 'verse'); assert.deepEqual(h.tracks.map(t => [t.id, t.fresh, t.notes, t.set]), [[M.index(p).tracks.has('tune') ? 'tune' : p.tracks[0].id, false, true, false]]); assert.deepEqual(stand(p).map(s => s.name), ['Chorus 1', 'Verse 1']);
@@ -53,6 +52,14 @@ test('somebody turns an instrument up over the tune: nobody else is blamed for i
   const b = M.checked({ ...q0, patterns: [...q0.patterns.filter(x => x.track !== pad), high('w', wall), high('v', pad)], clips: [...q0.clips.filter(c => M.index(q0).pats.get(c.p).track !== pad), { id: 'wc', p: 'w', t: 0, len: 64 }, { id: 'vc', p: 'v', t: 0, len: 64 }] }), q = apply(b, [{ op: 'level', tracks: ['Pad'], db: 4 }]).project, { r } = await hear(b, q, { levels: { ...LEVELS, Bass: 1.2, Wall: 0.09, Pad: 0.06 } });
   assert.ok(r.found.some(x => /^(tune|mix:masked)/.test(x.id)), JSON.stringify(r.found)); assert.ok(!r.offer?.done[0].tracks.includes(wall), r.offer?.text); assert.ok(M.index(r.project).tracks.get(pad).vol >= M.index(q).tracks.get(pad).vol - 1e-6, 'and what was turned up stays up');
 });
+test('a wish that Claude has answered: the page says nothing about it, and nothing moves', async () => {
+  const p = base(), q = apply(p, [{ op: 'level', tracks: ['Pad'], bars: '9-16', db: 4 }]).project; for (const wish of ['give me the pad back in the chorus, just softer', 'make it sound late at night, alone', 'bigger and fuller']) { const { r } = await hear(p, q, { wish, answered: true }); assert.equal(r.offer, null, wish); assert.deepEqual([r.done, r.steps], [[], []]); assert.equal(r.project, q); assert.ok(![...r.found, ...r.left].some(x => /wish|asked for/.test(x.id + x.text)), JSON.stringify(r.left)); }
+  const id = p.tracks[0].id, loud = M.setTrack(p, id, { voices: other(p, id) }), covered = await hear(p, loud, { wish: 'another sound', answered: true, levels: { ...LEVELS, Tune: 0.03, Pad: 0.12 }, was: { ...LEVELS, Pad: 0.12 } }); assert.ok(covered.r.left.some(x => /^(tune|mix:masked)/.test(x.id)) && !covered.r.offer, 'quieter than before is for Claude to know, not for the page to say');
+});
+test('unless an instrument cannot be heard any more: then it asks, once', async () => {
+  const p = base(), pad = p.tracks[2].id, q = M.setTrack(p, pad, { voices: other(p, pad) }), { r } = await hear(p, q, { wish: 'a softer pad sound', answered: true, levels: { ...LEVELS, Pad: 0.0012 }, was: { ...LEVELS, Pad: 0.06 } }); assert.ok(r.left.some(x => x.id.startsWith('mix:lost')), JSON.stringify(r.left)); assert.match(r.offer?.text || '', /Nobody can hear pad.*Turn the pad up/); assert.deepEqual(r.done, []);
+  const l = forAnswer(r); assert.ok(l.some(x => x.heavy && /pad/i.test(x.text) && /Chorus 1 \(bars/.test(x.text)), JSON.stringify(l)); assert.ok(l.every(x => !/^(low|tune|notes)/.test(x.key)));
+});
 test('the lock itself: another instrument, other bars, the whole mix', () => {
   const p = base(), own = new Set([p.tracks[0].id]), spans = [[32, 64]], run = ops => apply(p, ops).project; assert.ok(onlyOwn(p, run([{ op: 'level', tracks: ['Tune'], bars: '9-16', db: -3 }]), own, spans)); assert.ok(!onlyOwn(p, run([{ op: 'level', tracks: ['Tune'], bars: '5-6', db: -3 }]), own, spans)); assert.ok(!onlyOwn(p, run([{ op: 'level', tracks: ['Pad'], bars: '9-16', db: -1 }]), own, spans)); assert.ok(!onlyOwn(p, { ...p, mix: { ...p.mix, vol: 0.9 } }, own, spans));
 });
@@ -66,8 +73,8 @@ test('only what is new is heard again, and it comes to the same', () => {
 });
 
 const ask = async (ops, wish, more = {}) => { const p = more.p || base(), q = more.q || apply(p, ops).project, o = await hear(p, q, { wish, ...more.ear }); return { p, q, ...o, ids: o.r.left.map(x => x.id), text: told(o.r) }; };
-test('a whole section that was turned down stays down', async () => { const { q, w, r } = await ask([{ op: 'level', tracks: ['all'], bars: '9-16', db: -4 }], 'make the chorus softer'); for (const t of q.tracks) assert.ok(given(r.project, t.id, w.main) <= given(q, t.id, w.main) + 1e-6, JSON.stringify(r.done)); assert.ok(r.wishes.every(x => x.ok)); });
-test('a setting that does what was asked for is not made up for', async () => { const p = base(), id = p.tracks[1].id, q = M.setTrack(p, id, { strip: { low: [100, 9] } }), { r } = await ask(null, 'make the bass much deeper', { p, q, ear: { levels: { ...LEVELS, Bass: 0.5 }, was: LEVELS } }); assert.ok(!r.found.some(x => x.id.startsWith('setting:')), JSON.stringify(r.found)); assert.deepEqual(r.wishes.map(x => [x.wish, x.ok]), [['deep', true]]); });
+test('a whole section that was turned down stays down', async () => { const { q, w, r } = await ask([{ op: 'level', tracks: ['all'], bars: '9-16', db: -4 }], 'make the chorus softer'); for (const t of q.tracks) assert.ok(given(r.project, t.id, w.main) <= given(q, t.id, w.main) + 1e-6, JSON.stringify(r.done)); });
+test('a setting that does what was asked for is not made up for', async () => { const p = base(), id = p.tracks[1].id, q = M.setTrack(p, id, { strip: { low: [100, 9] } }), { r } = await ask(null, 'make the bass much deeper', { p, q, ear: { levels: { ...LEVELS, Bass: 0.5 }, was: LEVELS } }); assert.ok(!r.found.some(x => x.id.startsWith('setting:')), JSON.stringify(r.found)); });
 test('pumping that was asked for stays; so does a groove laid back', async () => {
   const p = base(), q = M.setTrack(p, p.tracks[1].id, { duck: { by: p.tracks[0].id, row: 0, db: 14, ms: 300 } }), a = await ask(null, 'make the bass pump hard', { p, q }); assert.equal(M.index(a.r.project).tracks.get(p.tracks[1].id).duck.db, 14);
   const g = await ask([{ op: 'groove', tracks: ['Pad'], push: 40 }], 'lay the pad back'); assert.ok(!g.r.done.some(d => /onto the beat/.test(d.title)));

@@ -8,6 +8,10 @@ import { STYLES } from '../rack/styles.js';
 
 const QUIETER = [[0.5, 0.8], [0, 0.92]], r2 = x => Math.round(x * 100) / 100;
 const styleOf = p => STYLES.find(s => s.genre && s.genre.toLowerCase() === (p.genre || '').toLowerCase())?.id;
+// new songs have it since then; the address of a song of one's own begins with the time it was made (newId in rack/songs.js)
+const SINCE = Date.UTC(2026, 11, 24, 19, 55), born = week => /^o[a-z0-9]{9,}$/.test(week) ? parseInt(week.slice(1, 9), 36) : NaN;
+/** made here, in one of the styles, before new songs got the new sound: what was brought in from elsewhere never had an old one */
+export const dated = p => !renewed(p) && p.tracks.length > 0 && (/^\d\d$/.test(p.week || '') || Boolean(styleOf(p)) && born(p.week || '') < SINCE);
 /** every song that begins with the desk has the shared room of its style */
 export const renewed = p => Boolean(p.mix?.room);
 /**

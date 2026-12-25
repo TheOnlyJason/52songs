@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const at = new URL('../../src/', import.meta.url), files = readdirSync(at, { recursive: true }).filter(f => f.endsWith('.js')), CODE = /\) \{|=> |; \w+\(|await \w|\.then\(|\}\)|;\s*$/;
-/** the comment at the end of a line, if it reads like code */
 export const swallowed = line => { const m = /\s\/\/ (.*)$/.exec(line); return m && CODE.test(m[1]) && !/'[^']*\/\/|"[^"]*\/\//.test(line.slice(0, m.index + 3)) ? m[1] : null; };
 // The lines here are long: a comment put into the middle of one takes everything behind it along, and nothing else tells
 test('no comment swallows the rest of its line', () => {

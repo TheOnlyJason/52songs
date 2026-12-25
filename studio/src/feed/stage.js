@@ -16,7 +16,7 @@ export class Feed {
     const row = el('div', 'feed-row'), b = (cls, text, fn) => { const x = el('button', cls, text); press(x, fn, () => { if (!this.over) this.box.focus({ preventScroll: true }); }); row.append(x); return x; }; b('feed-back', 'Style before', () => this.go(-1)); const other = b('feed-chords', 'Other chords', () => this.chords(1)); other.hidden = Boolean(s); this.keepIt = b('main feed-keep', 'Keep this one', () => this.keep()); this.hold = b('feed-hold', 'Pause', () => this.pause()); b('feed-next', 'Next style', () => this.go(1));
     root.append(top, this.box, this.live, row); host.append(root); this.listen(); this.off = app.on(what => { if (what.has('project') && !this.over && !this.taken) this.renewed(); }); this.card = this.draw(); this.box.append(this.card); this.begin();
   }
-  /** the song changed while the styles were open: by Claude, by another device, by a sound that got ready. The cards go on, made from the song as it is now */
+  /** the song can change while the styles are open: by Claude, by another device, by a sound that got ready */
   renewed() {
     const { app } = this, p = app.project, v = app.player; if (p.week !== this.from.week) return this.shut(); if (this.part !== null) { const s = this.from.sections[this.part], at = p.sections.findIndex(k => k.name === s.name); if (at < 0) { app.say(`${s.name} is not in the song any more`); return this.shut(); } this.part = at; this.start = p.sections[at].t; }
     const tune = this.part === null ? tuneOf(p, this.sung) : melodyIn(p, this.part), was = this.tune.len; if (tune) { this.tune = tune; this.from = p; this.base = this.part === null ? bare(p, tune) : p; this.made.clear(); const card = this.draw(); this.card.replaceWith(card); this.card = card; }
@@ -30,7 +30,6 @@ export class Feed {
   }
   tell(text) { this.live.textContent = text; }
   now() { const way = this.ways.get(this.look.id) || 0; this.where.textContent = `${this.at + 1} of ${this.looks.length}`; this.tell(this.part === null ? `${this.look.name}. ${WAYS[way]}` : `${this.look.name}. Melody and chords stay as they are`); }
-  /** two cards ahead are there before they are asked for */
   async ahead() { const turn = ++this.turn, { engine } = this.app.player; for (const d of [1, 2, -1]) { const at = this.at + d; if (at < 0 || at >= this.looks.length) continue; try { await engine?.prepare(this.version(at)); } catch (e) { console.warn('a style could not be fetched ahead', e); } if (this.over || turn !== this.turn) return; } this.settled = this.at; }
   async show(way) {
     const v = this.app.player, next = this.version(), at = this.at, old = this.card; this.card = this.draw(); this.box.append(this.card); this.slide(old, this.card, way); v.update(next); this.where.textContent = `${at + 1} of ${this.looks.length}`;

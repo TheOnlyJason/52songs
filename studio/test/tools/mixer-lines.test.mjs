@@ -10,7 +10,6 @@ import { fade } from '../../src/mixer/op.js';
 
 const load = w => M.prepare(JSON.parse(fs.readFileSync(new URL(`../../songs/w${w}.json`, import.meta.url)))), one = load('01'), twelve = load('12'); ops.register('fade', fade, '');
 const near = (a, b, d = 1e-3) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
-/** the level a channel really gets at beat b, from the glides that compile() asks for */
 const level = (c, track, b) => { let v = 1, from = 1, at = -1, d = 0; for (const l of c.lines.filter(x => x.track === track)) { if (l.t > b) break; const now = d ? from + (v - from) * Math.min((l.t - at) * c.spb / d, 1) : v; from = now; v = l.v; at = l.t; d = l.d; } return d ? from + (v - from) * Math.min((b - at) * c.spb / d, 1) : v; };
 
 test('a song without curves is asked for nothing', () => { for (const p of [one, twelve]) { assert.equal(compile(p).lines, undefined); assert.ok(!acts(compile(p)).some(a => a.line)); } });

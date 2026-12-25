@@ -26,7 +26,6 @@ export function onlyOwn(after, q, own, spans) {
   return heard(q, after).spans.every(([a, z]) => spans.some(([b, y]) => a >= b - 1e-3 && z <= y + 1e-3));
 }
 
-/** Hits that miss the grid that everybody else keeps, told for instruments whose notes are new. */
 function late(p, id) {
   const x = index(p), secs = 60 / p.bpm, at = (x.lanes.get(id) || []).flatMap(c => x.pats.get(c.p).notes.map(m => m.t)); if (at.length < 6) return 0;
   const by = beat => { const off = at.map(t => (t / beat - Math.round(t / beat)) * beat * secs * 1000).sort((a, b) => a - b), mid = off[off.length >> 1]; return off.filter(v => Math.abs(v - mid) < 12).length > off.length * 0.6 ? mid : 0; }, straight = by(0.25), swung = by(1 / 6); return Math.abs(straight) < Math.abs(swung) ? straight : swung;
@@ -57,7 +56,6 @@ export class Hand {
   name(id) { return index(this.after).tracks.get(id)?.name ?? id; }
   tried(q, size = 1) { const nh = foretell(this.h, this.p, q), nv = this.v && foretell(this.v, this.p, q), now = this.faults(q, nh, nv); return { p: q, h: nh, v: nv, now, worth: cost(this.now.list) - cost(now.list) - 0.04 * size }; }
   settle(t, d) { Object.assign(this, { p: t.p, h: t.h, v: t.v, now: t.now }); this.done.push({ ...d, project: t.p }); }
-  /** how far an instrument is from where the change put it, by whatever means */
   moved(q, id) { return dB(this.after, q, id, this.scope.main) + made(q, id) - made(this.after, id); }
 
   notes() {
@@ -83,7 +81,7 @@ export class Hand {
   }
 
   /** The one thing worth asking about. It is not done: README.md has the shape. */
-  offer({ tune, bass, against: covers = [], section }) {
+  offer({ tune, bass, against: covers = [], section, only }) {
     const { p } = this, whole = section.bars, level = (id, d) => {
       // what the change has put everywhere is turned everywhere, or one chorus would sound unlike the others
       const t = this.scope.tracks.find(t => t.id === id), all = t && (t.fresh || t.sound || t.set), sofar = this.moved(p, id), place = all ? '' : ` in ${section.title}`; return { ops: [{ op: 'level', tracks: [id], ...(all ? {} : { bars: whole }), db: half(d) }], label: `${louder(this.name(id), half(d))}${place}`, ask: `${turn(the(this.name(id)), d)}${sofar * d > 0.1 ? ' more' : ''}${place}`, size: Math.abs(d) };
@@ -91,15 +89,15 @@ export class Hand {
     const ways = x => {
       const kind = x.trouble ? x.trouble.kind : x.id.split(':')[0]; if (kind === 'setting') return Math.abs(x.by) <= MADE_UP ? [{ project: makeup(p, x.tracks[0], x.by), h: [x.tracks[0], x.by], ops: [], label: `${louder(this.name(x.tracks[0]), half(x.by))}, as before`, ask: `Make ${the(this.name(x.tracks[0]))} as loud as before`, size: 1 }] : [];
       // a fader ends at 4 dB; beyond that the level comes from the instrument's own strip
-      if (kind === 'along') { const [id] = x.tracks, d = half(Math.max(-MADE_UP, Math.min(MADE_UP, x.by))), l = level(id, d); return [l, { ...l, project: makeup(p, id, d), h: [id, d], ops: [] }]; } if (kind === 'lift' || x.wish === 'big' || x.wish === 'loud') return [1, 1.5, 2, 3].map(d => ({ ops: [{ op: 'level', tracks: ['all'], bars: whole, db: d }], label: louder(section.title, d), ask: `Make ${section.title} a little louder as a whole`, size: d }));
-      if (kind === 'lost' && this.own.has(x.tracks[0])) { const [id] = x.tracks; return [2, 3, OFFERED, 6, 9, MADE_UP].map(d => { const l = level(id, d); return d <= OFFERED ? l : { ...l, project: makeup(p, id, d), h: [id, d], ops: [] }; }); }
+      if (kind === 'along') { const [id] = x.tracks, d = half(Math.max(-MADE_UP, Math.min(MADE_UP, x.by))), l = level(id, d); return [l, { ...l, project: makeup(p, id, d), h: [id, d], ops: [] }]; } if (kind === 'lift') return [1, 1.5, 2, 3].map(d => ({ ops: [{ op: 'level', tracks: ['all'], bars: whole, db: d }], label: louder(section.title, d), ask: `Make ${section.title} a little louder as a whole`, size: d }));
+      if (kind === 'lost' && (only || this.own.has(x.tracks[0]))) { const [id] = x.tracks; return [2, 3, OFFERED, 6, 9, MADE_UP].map(d => { const l = level(id, d); return d <= OFFERED ? l : { ...l, project: makeup(p, id, d), h: [id, d], ops: [] }; }); }
       // others are only in the way of a tune that has itself become weaker: where something else was made louder, they have nothing to do with it
       const l = []; if (kind === 'tune' || kind === 'masked') { for (const id of here([...(this.own.has(tune) ? covers : []), ...this.own]).filter(id => id !== tune)) for (const d of [-1.5, -2, -3, -OFFERED]) l.push(level(id, d)); if (tune) for (const d of [1.5, 2, 3]) l.push(level(tune, d)); }
       if (kind === 'low') { for (const id of here(bass)) for (const d of [1.5, 2, 3]) l.push(level(id, d)); for (const id of this.own) if (!bass.includes(id)) for (const d of [-2, -3, -OFFERED]) l.push(level(id, d)); }
       if (x.trouble) for (const long of tries(p, [this.h, ...(this.v ? [this.v] : [])], x.trouble)) { const ops = plain(long); if (ops.length === 1 && ops[0].op !== 'level' && !(ops[0].op === 'duck' && ops[0].db > DEEPEST) && !(ops[0].op === 'eq' && ops[0].db > 0)) { const asks = ops.map(o => spoken(o, id => this.name(id))); if (!asks.includes(null)) l.push({ ops, label: words(p, long), ask: asks.map((t, i) => i ? low(t) : t).join(' and '), size: price(long) * 5 + 1 }); } } return l;
     };
     for (const x of this.now.list) {
-      if (x.cannot || x.score < 0.35) continue; let best = null; for (const w of ways(x)) { const q = w.project || run(p, w.ops); if (!q || this.against(q)) continue; let t = this.tried(q, w.size); if (w.h) { const h = turned(this.h, ...w.h), v = this.v && turned(this.v, ...w.h), now = this.faults(q, h, v); t = { p: q, now, worth: cost(this.now.list) - cost(now.list) }; } const left = t.now.list.find(k => k.id === x.id)?.score || 0; if (left < x.score * 0.75 && t.worth > 0.1 && (!best || t.worth > best.t.worth)) best = { w, t }; }
+      if (x.cannot || x.score < 0.35 || only && !only(x)) continue; let best = null; for (const w of ways(x)) { const q = w.project || run(p, w.ops); if (!q || this.against(q)) continue; let t = this.tried(q, w.size); if (w.h) { const h = turned(this.h, ...w.h), v = this.v && turned(this.v, ...w.h), now = this.faults(q, h, v); t = { p: q, now, worth: cost(this.now.list) - cost(now.list) }; } const left = t.now.list.find(k => k.id === x.id)?.score || 0; if (left < x.score * 0.75 && t.worth > 0.1 && (!best || t.worth > best.t.worth)) best = { w, t }; }
       if (best) { const { w, t } = best, tracks = [...new Set(w.ops.flatMap(o => o.tracks || []).concat(w.h ? [w.h[0]] : []))]; return { id: x.id, text: `${stop(x.say || x.text)}. ${w.ask}?`, label: w.label, project: t.p, from: p, done: [{ title: w.label, for: x.text, tracks }], bars: this.scope.main.bars }; }
     }
     return null;

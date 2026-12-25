@@ -1,21 +1,23 @@
+import { called, likings, mendedSongs, mergedSongs } from './songs.js';
+
 const EACH = 160, ALL = 700, plain = o => o !== null && typeof o === 'object' && !Array.isArray(o), num = x => typeof x === 'number' && Number.isFinite(x);
-export const empty = () => ({ v: 1, log: [], off: {}, own: [] });
+export const empty = () => ({ v: 1, log: [], off: {}, own: [], songs: {} });
 let serial = 0;
 /** only short words, numbers and yes or no are kept: nothing the person wrote ends up here */
 function small(data) { const out = {}; for (const [k, v] of Object.entries(plain(data) ? data : {}).slice(0, 14)) if (/^[a-z]\w{0,20}$/i.test(k) && !['e', 'at', 'id', 'title', 'text'].includes(k) && (num(v) || typeof v === 'boolean' || (typeof v === 'string' && v.length <= 40))) out[k] = num(v) ? Math.round(v * 1000) / 1000 : v; return out; }
 export function mended(d) {
   if (!plain(d)) return empty(); const log = (Array.isArray(d.log) ? d.log : []).filter(x => plain(x) && typeof x.e === 'string' && num(x.at) && typeof x.id === 'string'), off = Object.fromEntries(Object.entries(plain(d.off) ? d.off : {}).filter(([, t]) => num(t))), own = (Array.isArray(d.own) ? d.own : []).filter(n => plain(n) && typeof n.text === 'string' && typeof n.i === 'string').map(n => ({ i: n.i, text: n.text.slice(0, 200), at: num(n.at) ? n.at : 0, ...(n.gone ? { gone: 1 } : {}) }));
-  return { v: 1, log: trim(log), off, own, ...(plain(d.cut) ? { cut: Object.fromEntries(Object.entries(d.cut).filter(([, t]) => num(t))) } : {}) };
+  return { v: 1, log: trim(log), off, own, songs: mendedSongs(d.songs), ...(plain(d.cut) ? { cut: Object.fromEntries(Object.entries(d.cut).filter(([, t]) => num(t))) } : {}) };
 }
 const trim = log => { const n = new Map(), out = []; for (let i = log.length - 1; i >= 0 && out.length < ALL; i--) { const k = (n.get(log[i].e) || 0) + 1; n.set(log[i].e, k); if (k <= EACH) out.push(log[i]); } return out.reverse(); };
-/** `only`: an event with the same value of this field takes the place of the one before: a song counts once, however often it is opened */
+/** `only`: a song counts once, however often it is opened */
 /** later than everything that is there, also when the clock of another device is ahead */
-const after = (d, at) => Math.max(at, (d.log.at(-1)?.at || 0) + 1, ...Object.values(d.cut || {}).map(t => t + 1));
+const after = (d, at) => Math.max(at, (d.log.at(-1)?.at || 0) + 1, ...Object.values(d.songs || {}).map(r => r.at + 1), ...Object.values(d.cut || {}).map(t => t + 1));
 export function noted(d, event, data, { at = Date.now(), only } = {}) { at = after(d, at); const x = { ...small(data), e: String(event).slice(0, 24), at, id: `${at.toString(36)}${(serial++).toString(36)}${Math.random().toString(36).slice(2, 6)}` }; return { ...d, log: trim([...d.log.filter(o => !(only && o.e === x.e && o[only] === x[only])), x]) }; }
 export function merged(a, b) {
   const off = { ...a.off }, cut = { ...a.cut }; for (const [k, t] of Object.entries(b.off)) off[k] = Math.max(off[k] || 0, t); for (const [k, t] of Object.entries(b.cut || {})) cut[k] = Math.max(cut[k] || 0, t); const log = new Map([...a.log, ...b.log].map(x => [x.id, x])), own = new Map(); for (const n of [...a.own, ...b.own]) if (!own.has(n.i) || n.gone) own.set(n.i, n);
   const songs = new Map(); for (const x of [...log.values()].sort((x, y) => x.at - y.at)) if (x.e === 'song') { if (songs.has(x.week)) log.delete(songs.get(x.week)); songs.set(x.week, x.id); }
-  return { v: 1, log: trim(rests([...log.values()], cut).sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1))), off, own: [...own.values()].sort((x, y) => x.at - y.at), ...(Object.keys(cut).length ? { cut } : {}) };
+  return { v: 1, log: trim(rests([...log.values()], cut).sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1))), off, own: [...own.values()].sort((x, y) => x.at - y.at), songs: Object.fromEntries(Object.entries(mergedSongs(a.songs, b.songs)).filter(([, r]) => r.at > (cut['*'] || 0))), ...(Object.keys(cut).length ? { cut } : {}) };
 }
 const left = (x, cut) => { for (const [k, t] of Object.entries(cut || {})) if (x.at <= t && fits(x, k)) { const f = k.split('#')[1]; if (!f) return null; if (f.split(',').some(n => n in x)) { x = { ...x }; for (const n of f.split(',')) delete x[n]; } } return x; }, rests = (log, cut) => log.map(x => left(x, cut)).filter(Boolean);
 /** a topic, 'level:part=bass' (these events) or 'ghost#density,than' (these facts of them): what a habit rests on */
@@ -24,7 +26,7 @@ export function forgotten(d, id, { never = false, at = Date.now() } = {}) {
   if (d.own.some(n => n.i === id)) return { ...d, own: d.own.map(n => n.i === id ? { i: n.i, text: '', at: n.at, gone: 1 } : n) }; const h = found(d).find(x => x.id === id); if (!h) return d; at = after(d, at); const cut = { ...d.cut, [h.from]: at };
   return { ...d, log: rests(d.log, { [h.from]: at }), cut, off: never ? { ...d.off, [id]: at } : d.off };
 }
-export function cleared(d, at = Date.now()) { at = after(d, at); return { v: 1, log: [], off: {}, own: d.own.map(n => ({ i: n.i, text: '', at: n.at, gone: 1 })), cut: { ...d.cut, '*': at } }; }
+export function cleared(d, at = Date.now()) { at = after(d, at); return { v: 1, log: [], off: {}, songs: {}, own: d.own.map(n => ({ i: n.i, text: '', at: n.at, gone: 1 })), cut: { ...d.cut, '*': at } }; }
 export const stated = (d, text, at = Date.now()) => { text = String(text).trim().slice(0, 200); return text ? { ...d, own: [...d.own, { i: `own${at.toString(36)}${(serial++).toString(36)}`, text, at }] } : d; };
 
 const sum = l => l.reduce((a, x) => a + x, 0), mid = l => { const s = [...l].sort((a, b) => a - b), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; }, at = (l, q) => { const s = [...l].sort((a, b) => a - b); return s[Math.round((s.length - 1) * q)]; };
@@ -50,6 +52,7 @@ export function found(d) {
   const songs = by('song'), tempo = songs.map(x => x.bpm).filter(num), minor = songs.filter(x => typeof x.key === 'string'), low = { k: minor.filter(x => /minor|dorian|phrygian/.test(x.key)).length, n: minor.length };
   if (tempo.length >= 4) { const a = at(tempo, 0.15), z = at(tempo, 0.85); if (z / a < 1.35) say('tempo', 'song#bpm', a === z ? `Works at ${a} BPM` : `Works between ${a} and ${z} BPM`, `${tempo.filter(x => x >= a && x <= z).length} of ${tempo.length} own songs`, 0.8 + Math.min(tempo.length, 10) * 0.018, tempo.length); }
   if (low.n >= 5) { const a = often(low), b = 1 - a; say(a > b ? 'key.minor' : 'key.major', 'song#key', a > b ? 'Writes in minor keys' : 'Writes in major keys', `${a > b ? low.k : low.n - low.k} of ${low.n} own songs`, Math.max(a, b), low.n); }
+  for (const [f, l] of Object.entries(likings(d))) { const no = Math.round(l.no), yes = Math.round(l.yes); if (l.like <= -0.35 && l.no >= 2) say(`songs.not.${f}`, `songs:${f}`, `Takes ${called(f)} out`, `${no} times, left in ${l.kept}`, often({ k: no, n: no + l.kept }, 0.35), no + l.kept); else if (l.like >= 0.35 && yes >= 3) say(`songs.like.${f}`, `songs:${f}`, `Likes to add ${called(f)}`, `in ${yes} songs`, often({ k: yes, n: yes + no }, 0.35), yes); }
   const swing = by('swing').filter(x => num(x.amount)); if (swing.length >= 5) { const m = Math.round(mid(swing.map(x => x.amount))), r = { k: swing.filter(x => Math.abs(x.amount - m) <= 4).length, n: swing.length }; say('swing', 'swing', m <= 52 ? 'Keeps the beat straight' : `Swings at about ${m} %`, `${of(r)} times`, often(r), r.n); }
   for (const [k, l] of group(by('sound'), 'kind')) { const [name, n] = top(l.map(x => x.name || x.sound).filter(Boolean))[0] || [], r = { k: n || 0, n: l.length }; if (r.k >= 4) say(`sound.${k}`, `sound:kind=${k}#sound,name`, `Goes back to "${name}" for ${k === '808' ? 'an 808' : `the ${k}`}`, `${of(r)} times`, often(r, 0.35), r.n); const warm = l.filter(x => x.wish === 'darker').length, sharp = l.filter(x => x.wish === 'brighter').length, w = { k: Math.max(warm, sharp), n: l.length }; if (w.k >= 4) say(`sound.tone.${k}`, `sound:kind=${k}#wish`, `Looks for a ${warm > sharp ? 'darker' : 'brighter'} ${k}`, `${of(w)} times`, often(w, 0.35), w.n); }
   const grids = by('grid').map(x => String(x.grid)), [g, n] = top(grids)[0] || []; if (grids.length >= 6 && Object.hasOwn(GRID, g) && g !== '16') say('grid', 'grid', `Usually works on a grid of ${GRID[g]}`, `${n} of ${grids.length} times`, often({ k: n, n: grids.length }), grids.length);

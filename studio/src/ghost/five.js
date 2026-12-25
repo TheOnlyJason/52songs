@@ -22,7 +22,7 @@ class Five {
     // Space and Enter belong to the music, not to the button that was clicked last
     root.addEventListener('click', e => { if (e.detail) this.list.focus({ preventScroll: true }); }); this.off = app.model.on(c => this.renewed(c)); this.old = this.own(); this.like.disabled = this.keepIt.disabled = true; this.write({}, 'Writing five tunes', () => this.begin()).then(n => { if (n === 0 && !this.over) { shut(); app.say('No tune was found that fits these chords'); } });
   }
-  // the first tunes play while the others are still being written; first: what to do when they are there. How many there were in the end, null when something else came between
+  // the first tunes play while the others are still being written
   async write(how, text, first) {
     const job = this.job = {}, work = writeFive(this.from, this.H, how); let shown = false, slice = performance.now(); this.tell(text); const show = l => { if (shown) this.grow(l); else { shown = true; this.fill(l); first(); } };
     for (;;) { const r = work.next(); if (r.done) { if (r.value.length) show(r.value); this.job = null; if (r.value.length) this.now(); return r.value.length; } if (r.value) show(r.value); if (r.value || performance.now() - slice > (shown ? 24 : 90)) { await breath(); slice = performance.now(); if (this.over || this.taken || this.job !== job) return null; } }

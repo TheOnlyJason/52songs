@@ -11,7 +11,7 @@ function turned(n, pcs, before) {
   const cost = l => { const s = [...l].sort((a, b) => a - b); return far(s) + s.slice(1).reduce((c, x, i) => c + (x - s[i] < 2 ? 1.2 : 0) + (s[i] < LOWEST ? 2 : 0), 0) + Math.max(s.at(-1) - s[0] - 14, 0); };
   return all.map(l => [cost(l), l]).reduce((a, b) => b[0] < a[0] ? b : a)[1].sort((a, b) => a - b);
 }
-/** a dozen chords with note `i` of loop `id` in them that go with the harmony at `beat` of the song, best first: [{name, notes}], pitches as they are heard (`shift` above those in the loop) */
+/** pitches are as they are heard: `shift` above those in the loop */
 export function shapes(p, id, i, key, shift, beat) {
   const q = M.index(p).pats.get(id), note = q.notes.find(m => m.i === i), n = Math.round(note.n + shift), here = chordAt(p, beat), H = here?.root === null || !here ? null : here.pcs, earlier = q.notes.filter(m => m.t < note.t - 0.02), last = Math.max(...earlier.map(m => m.t)), before = earlier.filter(m => last - m.t < 0.02).map(m => Math.round(m.n + shift)), out = [];
   for (let root = 0; root < 12; root++) for (const [kind, steps] of Object.entries(KINDS)) {
@@ -20,7 +20,6 @@ export function shapes(p, id, i, key, shift, beat) {
   }
   return out.sort((a, b) => b.fit - a.fit).slice(0, MANY).map(c => ({ name: chordName({ root: c.root, kind: c.kind, bass: c.root, pcs: new Set(c.pcs) }, key), notes: turned(n, c.pcs, before) }));
 }
-/** note `i` becomes this chord; -> [notes of the loop, numbers of the chord] */
 export function chordOn(notes, i, chord, shift) {
   const at = notes.find(m => m.i === i), { s: _, w: __, ...like } = at; let next = notes.reduce((m, n) => Math.max(m, n.i), -1); const made = chord.filter(x => x !== Math.round(at.n + shift) && !notes.some(m => Math.abs(m.t - at.t) < 0.02 && Math.round(m.n + shift) === x)).map(x => ({ ...like, i: ++next, n: M.round(x - shift) })); return [[...notes, ...made], [i, ...made.map(m => m.i)]];
 }

@@ -9,8 +9,8 @@ import * as S from '../../src/sounds/index.js';
 import { voiceAt, roleOf, played } from '../../src/sounds/library.js';
 import { read, seat } from '../../src/sounds/find.js';
 import { kindAt } from '../../src/sounds/now.js';
-import { levelFor, phrase, placed, stretch, trial } from '../../src/sounds/try.js';
-import { setRow } from '../../src/rack/steps.js';
+import { firstSound, levelFor, phrase, placed, stretch, trial } from '../../src/sounds/try.js';
+import { renameTrack, setRow } from '../../src/rack/steps.js';
 import { STYLES, build } from '../../src/rack/styles.js';
 import { wearKit } from '../../src/sounds/bag.js';
 import { plain, strange } from '../../src/sounds/plain.js';
@@ -69,6 +69,14 @@ test('an instrument named after "for" gets the sound; one the sound cannot stand
 test('long wishes in a person\'s words', () => {
   const l = JSON.parse(fs.readFileSync(new URL('./sounds-wishes.json', import.meta.url))), names = new Set([...S.kits(), ...S.library()].map(s => s.name)); for (const k of ['tuned', 'held']) { const list = l[k]; let first = 0, three = 0; for (const [say, best, good] of list) { for (const n of [...best, ...good]) assert.ok(names.has(n), n); const r = S.find(say, { project: one, limit: 5 }).map(x => x.sound.name); assert.ok(r.length >= 3, say); if (best.includes(r[0])) first++; three += r.slice(0, 3).filter(n => good.includes(n)).length; } assert.ok(first >= 18, `${k}: ${first} of ${list.length} first`); assert.ok(three >= 46, `${k}: ${three} among the first three`); }
   assert.match(S.find('big wide supersaw festival lead', { project: one })[0].sound.name, /Super lead/); assert.equal(S.find('zzyzx qwert', { project: one }).length, 0); assert.ok(!S.find('a pad without tape', { project: one, limit: 99 }).some(x => x.sound.tags.includes('tape')));
+});
+test('an instrument with another sound is not called after the old one; what the person named keeps its name', () => {
+  const p = M.prepare(build({ style: 'rnb', week: 'oname0001' })), id = p.tracks.find(t => t.name === 'Soft voices').id, names = q => q.patterns.filter(k => k.track === id).map(k => k.name), called = q => track(q, id).name, was = names(p); assert.ok(was.includes('Soft voices') && was.some(n => /^Soft voices, /.test(n)));
+  const [q] = S.put(p, id, 'real-strings-slow'); assert.equal(called(q), 'Slow string orchestra'); assert.deepEqual(names(q), was.map(n => n.replace('Soft voices', 'Slow string orchestra'))); M.checked(q); const [r] = S.put(q, id, 'real-choir'); assert.equal(called(r), 'Choir'); assert.deepEqual(names(r), was.map(n => n.replace('Soft voices', 'Choir')));
+  const mine = { ...renameTrack(p, id, 'Aunt Mary'), patterns: p.patterns.map(k => k.track === id && k.name === 'Soft voices' ? { ...k, name: 'The sad bit' } : k) }, [u] = S.put(mine, id, 'real-strings-slow'); assert.equal(called(u), 'Aunt Mary'); assert.ok(names(u).includes('The sad bit') && !names(u).some(n => /Soft voices/.test(n)), names(u).join());
+  const back = firstSound(q, p, id); assert.equal(called(back), 'Soft voices'); assert.deepEqual(names(back), was); for (const n of ['Melody', 'Bass']) { const t = p.tracks.find(t => t.name === n); if (t) assert.equal(track(S.put(p, t.id, 'real-choir')[0], t.id).name, n); }
+  const o = apply(p, [{ op: 'sound', track: 'Soft voices', sound: 'real-strings-slow' }, { op: 'level', tracks: 'Soft voices', db: -2 }, { op: 'level', tracks: 'Slow string orchestra', db: -1 }]); assert.deepEqual(o.failed, []); assert.ok(track(o.project, id).vol < (track(p, id).vol ?? 1));
+  const kit = p.tracks.find(t => t.kind === 'drums').id, rows = track(p, kit).rows, [k1] = S.put(p, kit, 'cowbell-808', { row: 'new' }), [k2] = S.put(k1, kit, 'snare-tight', { row: rows.length }), [k3] = S.put(p, kit, 'kick-909', { row: 0 }); assert.equal(track(k2, kit).rows.at(-1), S.get('snare-tight').name); assert.deepEqual(track(k3, kit).rows, rows);
 });
 test('whole kits: found by what a person says, made only when heard, each fits under any beat', () => {
   const first = w => S.find(w, { project: one, limit: 1 })[0]?.sound.name; for (const [w, re] of [['real drums', /, live$/], ['a drummer in a room', /, live$/], ['live rock drums', /^Rock kit/], ['lofi drums', /^(Dusty|Tape) kit/], ['808 kit', /^808 kit/], ['techno drums', /^909 kit/], ['drum and bass drums', /^Drum and bass kit/], ['disco drum kit', /^Disco kit/], ['a kick for this kit', /[Kk]ick/], ['string section', /orchestra/], ['kick', /[Kk]ick/]]) assert.match(first(w), re, w);

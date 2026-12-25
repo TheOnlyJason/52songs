@@ -24,7 +24,6 @@ function tuneIn(p, list) {
   const parts = new Map(facts(p).tracks.map(t => [t.id, t.part])), named = ['vocal', 'lead'].map(k => list.find(t => parts.get(t.id) === k)).find(Boolean); if (named) return named;
   const single = l => { const at = new Map(); for (const h of l) { const k = Math.round(h.t * 24); at.set(k, (at.get(k) || 0) + 1); } return [...at.values()].filter(v => v === 1).length / at.size; }, mid = l => l.map(h => h.n).sort((a, b) => a - b)[l.length >> 1]; return list.filter(t => t.role !== 'bass' && single(t.list) > 0.7 && mid(t.list) >= 48).sort((a, b) => mid(b.list) - mid(a.list))[0];
 }
-/** who sings here: the instrument with the most words, else the voice, else the tune */
 export function voiceOf(p, from, to) {
   const l = p.tracks.filter(t => t.kind === 'notes' && !t.mute).map(t => { const list = sounding(p, t.id, from, to); return { id: t.id, role: t.role, n: list.length, w: list.filter(k => k.m.w).length, list }; }).filter(t => t.n); return (l.filter(t => t.w).sort((a, b) => b.w - a.w)[0] || l.find(t => t.role === 'vocal') || l.find(t => t.role === 'lead') || (l.length ? tuneIn(p, l) : null))?.id ?? null;
 }
@@ -49,9 +48,8 @@ export function partOf(p, i) {
   const from = p.sections.filter(k => k !== s && kind(k) === kind(s)).map(k => [k, look(k)]).filter(([, t]) => t.notes.length).sort((a, b) => b[1].notes.length - a[1].notes.length)[0]; if (!from) return own; const [k, t] = from, d = s.t - k.t, end = s.t + s.len, at = o => ({ ...o, t: o.t + d, end: Math.min(o.end + d, end) }), here = l => l.filter(o => o.t + d < end - 1e-3).map(at);
   return { track: null, of: k.name, notes: here(t.notes), lines: here(t.lines).map(l => ({ ...l, words: here(l.words) })) };
 }
-/** which line stands there at this beat: the one that has begun, before the first the first */
 export const lineAt = (lines, beat) => Math.max(lines.findLastIndex(l => l.t <= beat + 1e-3), 0);
-/** rows of a recording that lie on this voice: its bars are silent while the person's own voice sings them */
+/** a row with a voice here comes first: its bars are silent while the person's own voice sings them */
 export const rowFor = (p, from, to) => { const x = index(p), rows = p.tracks.filter(t => t.kind === 'audio' && t.role === 'vocal'); return rows.find(t => (x.lanes.get(t.id) || []).some(c => c.t < to && c.t + c.len > from))?.id ?? rows.find(t => !(x.lanes.get(t.id) || []).length)?.id ?? rows[0]?.id; };
 
 /**
@@ -66,5 +64,4 @@ export function joined(a, b, gap, room) {
   const long = Math.max(zero + y.length, at + n), ch = Array.from({ length: Math.max(a.ch.length, b.ch.length) }, (_, c) => { const p = a.ch[c] || a.ch[0], q = b.ch[c] || b.ch[0], out = new Float32Array(long); out.set(p.subarray(0, at)); for (let i = at; i < long; i++) { const f = Math.min((i - at) / n, 1), w = i < p.length && f < 1 ? p[i] * (1 - f) : 0, z = i - zero; out[i] = w + (z >= 0 && z < q.length ? q[z] * k * f : 0); } return out; });
   let top = 0; for (const c of ch) for (const s of c) top = Math.max(top, Math.abs(s)); if (top > 0.95) for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= 0.9 / top; return { ...a, ch, secs: gap + b.secs, over: a.over || b.over };
 }
-/** seconds after the first beat at which the first sound of the voice begins */
 export function firstSound({ ch: [x], rate, pre }) { const n = Math.round(rate / 50); let top = 0; for (const v of x) top = Math.max(top, Math.abs(v)); for (let i = 0; i + n < x.length; i += n) { let e = 0; for (let k = i; k < i + n; k++) e += x[k] * x[k]; if (Math.sqrt(e / n) > top * 0.08) return Math.max(i / rate - pre, 0); } return 0; }

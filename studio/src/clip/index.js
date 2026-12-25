@@ -1,6 +1,6 @@
 import { bring, sorry } from '../arrive.js';
 
-const SAY = 'The hook as a vertical video to post: the words in time with the voice, a picture made of the song. The white bracket on the timeline shows the stretch; drag it or its ends.';
+const SAY = 'The hook as a vertical video to post: the words in time with the voice, a picture made of the song. The white bracket on the timeline shows the stretch: drag it or its ends, or press the name of another section.';
 export function install(app) {
   let clip = null, coming = null, wanted = null; const ready = host => coming ||= bring('clip/panel.js').then(m => { clip = app.clip.panel = new m.Clip(app, host); if (wanted) clip.take(wanted); wanted = null; return clip; }), show = section => { if (section !== undefined) { if (clip) clip.take(section); else wanted = section; } app.shell.show('clip'); };
   app.clip = { show, panel: null };

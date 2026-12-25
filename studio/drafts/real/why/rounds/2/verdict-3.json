@@ -1,0 +1,491 @@
+{
+ "tunes": {
+  "1": {
+   "hum": 7,
+   "weak": "The climb crests on Ab5 in bar 5 and then bar 7 turns into a run G-F-Eb-D with a stray jump back to G5, so the last line wanders home instead of crowning the sequence.",
+   "bars": [
+    {
+     "bar": 7,
+     "what": "Loses the rising figure; late G5 feels tacked on"
+    }
+   ],
+   "strong": "Rise-and-sigh phrase, stepped down, then lifted: sings itself"
+  },
+  "2": {
+   "hum": 4,
+   "weak": "For five bars it paces around G#4 and A4, and bars 1, 3 and 5 differ only by swapped B and A, so I remember a mood and not a line.",
+   "bars": [
+    {
+     "bar": 3,
+     "what": "Almost bar 1, but blunter: A, G#, G#"
+    },
+    {
+     "bar": 4,
+     "what": "D#-F#-D# mumbles low, answers nothing"
+    },
+    {
+     "bar": 8,
+     "what": "Falls back to G#-F#-G#, climax evaporates"
+    }
+   ],
+   "strong": "Dark semitone rub and the late climb to E5"
+  },
+  "3": {
+   "hum": 5,
+   "weak": "The A4-E5 siren in bar 1 grabs the ear, but bars 3 and 4 follow it with an unrelated mutter of G, Bb and A that I cannot recall afterwards.",
+   "bars": [
+    {
+     "bar": 3,
+     "what": "G-Bb-A-Bb fidgets, siren forgotten"
+    },
+    {
+     "bar": 4,
+     "what": "D5-Bb4 just drops off, no answer"
+    }
+   ],
+   "strong": "The bare fifth seesaw and long E5; Db5 ending bites"
+  },
+  "4": {
+   "hum": 7,
+   "weak": "Bar 4 slides down D-C-Bb with little character after the fine reach to F5, and the final E5-C5 stops rather than lands.",
+   "bars": [
+    {
+     "bar": 4,
+     "what": "Generic slide down after the best rise"
+    },
+    {
+     "bar": 8,
+     "what": "E-C leaves the line unfinished"
+    }
+   ],
+   "strong": "Climbing arpeggio with long held answer; G5 in bar 6"
+  },
+  "5": {
+   "hum": 7,
+   "weak": "The G-Eb-G-C-Bb cell is good but its replies in bars 2, 4 and 6 are short low stubs around F4 and G4, and bar 8 ends on another such stub.",
+   "bars": [
+    {
+     "bar": 4,
+     "what": "Ab-G-Bb is a filler reply"
+    },
+    {
+     "bar": 8,
+     "what": "Ab-F-G shrinks after the Eb5 lift"
+    }
+   ],
+   "strong": "One stubborn dance cell; the top note grows to Eb5"
+  },
+  "6": {
+   "hum": 4,
+   "weak": "The tune keeps leaning on Bb4 and A4: bar 1 circles them, bar 2 sighs on them and bar 4 is just A4, so nothing blooms until bar 7.",
+   "bars": [
+    {
+     "bar": 2,
+     "what": "Bb-A sags without saying anything"
+    },
+    {
+     "bar": 3,
+     "what": "Aimless walk F-Bb-C-A-G"
+    },
+    {
+     "bar": 4,
+     "what": "One flat A4, momentum gone"
+    }
+   ],
+   "strong": "The late climb C-E-F in bar 7"
+  },
+  "7": {
+   "hum": 8,
+   "weak": "Bar 7 drops the dotted dip-and-return figure for plain quarter notes E-G-B-A, so the peak is higher but less recognisable, and B5 is a strain to sing.",
+   "bars": [
+    {
+     "bar": 7,
+     "what": "Even quarters replace the hook rhythm"
+    }
+   ],
+   "strong": "Dip and return on E5, repeated higher on G5"
+  },
+  "8": {
+   "hum": 8,
+   "weak": "It is close to a nursery song: E-E-D-C and C-C-D-E are the first things anyone would try, and only the A5 in bar 7 surprises.",
+   "bars": [
+    {
+     "bar": 4,
+     "what": "Plain long D5, the expected half close"
+    }
+   ],
+   "strong": "Clear question and answer, A5 peak, satisfying walk home"
+  },
+  "9": {
+   "hum": 6,
+   "weak": "F#-F#-D#-B is sung three times without a change, and the replies in bars 2 and 6 are the same two notes, so by bar 5 the ear is waiting too long.",
+   "bars": [
+    {
+     "bar": 5,
+     "what": "Third identical statement, no new reason"
+    },
+    {
+     "bar": 8,
+     "what": "C#-E-C# closes vaguely after G#5"
+    }
+   ],
+   "strong": "Lazy falling call, off the beat, easy to keep"
+  },
+  "10": {
+   "hum": 8,
+   "weak": "Bar 8 throws the B5 climb onto a single bare E5, so the biggest run of the tune has no last word.",
+   "bars": [
+    {
+     "bar": 8,
+     "what": "One E5, a shrug after the climb"
+    }
+   ],
+   "strong": "Long F#5 tumbling to A4, then the G5 leap"
+  },
+  "11": {
+   "hum": 7,
+   "weak": "Bars 3 and 4 only lower the opening sigh a step, and the final C5 is a parked note where the F5 in bar 7 deserved a resolution.",
+   "bars": [
+    {
+     "bar": 4,
+     "what": "Bb-G sinks, energy dips"
+    },
+    {
+     "bar": 8,
+     "what": "Parked C5 instead of a landing"
+    }
+   ],
+   "strong": "Long note, small leap, sigh; F5 pays it off"
+  },
+  "12": {
+   "hum": 7,
+   "weak": "Bars 1 and 3 wobble between neighbours, Bb-C-Bb and A-C-A, so the first half is only a rhythm until F5 finally gives the line a direction.",
+   "bars": [
+    {
+     "bar": 1,
+     "what": "Bb-C-Bb twitch spoils the fall"
+    },
+    {
+     "bar": 3,
+     "what": "Same twitch lower: A-C-A"
+    }
+   ],
+   "strong": "Long-note shout rhythm and the jump C-F-A"
+  },
+  "13": {
+   "hum": 4,
+   "weak": "Bars 1, 3 and 5 are the same D-F#-E over barely moving harmony, and each time the line slumps back to D5, so six bars pass in one place.",
+   "bars": [
+    {
+     "bar": 2,
+     "what": "Back to D5, then down: deflates"
+    },
+    {
+     "bar": 5,
+     "what": "Same opening again, still no growth"
+    },
+    {
+     "bar": 8,
+     "what": "C#5 held, just an open door"
+    }
+   ],
+   "strong": "The syncopated push to G5 in bar 7"
+  },
+  "14": {
+   "hum": 4,
+   "weak": "The bright jump C-C-F is betrayed by its answers: Bb4 droops in bar 2, E5 is hammered sourly against Bb in bar 4, and bar 8 gives only C-C.",
+   "bars": [
+    {
+     "bar": 2,
+     "what": "C-Bb droops, kills the shout"
+    },
+    {
+     "bar": 4,
+     "what": "Repeated E5 grates on the Bb chord"
+    },
+    {
+     "bar": 8,
+     "what": "C-C: no ending, just a stop"
+    }
+   ],
+   "strong": "The pick-up jump C-C-F is a real shout"
+  },
+  "15": {
+   "hum": 6,
+   "weak": "Bars 3 and 4 crawl through G, Ab, F and E in the bottom of the voice, and the hook built in bar 1 loses its curve there.",
+   "bars": [
+    {
+     "bar": 3,
+     "what": "Low G-G-Ab-G-F is mumbling"
+    },
+    {
+     "bar": 4,
+     "what": "G-E-G marks the chord, nothing more"
+    }
+   ],
+   "strong": "Delayed entry, curling fall, and Eb5 in bar 6"
+  },
+  "16": {
+   "hum": 5,
+   "weak": "Every bar tries another jump, B-A-B-A up to E5, then D-B-D-B, then down from D to A, and no single one is kept long enough to own the tune.",
+   "bars": [
+    {
+     "bar": 1,
+     "what": "B-A-B-A trill has no face"
+    },
+    {
+     "bar": 3,
+     "what": "D-B-D-B repeats the seesaw, not a melody"
+    },
+    {
+     "bar": 5,
+     "what": "New descent, the opening is dropped"
+    }
+   ],
+   "strong": "Wide G5 lift settling on a long F#5"
+  },
+  "17": {
+   "hum": 3,
+   "weak": "Bar 3 pushes D5 down to Ab4, an awkward tritone to sing, and bar 4 repeats Ab4 and sinks to G, so the line collapses right after its opening.",
+   "bars": [
+    {
+     "bar": 2,
+     "what": "Lone Bb4, no answer to bar 1"
+    },
+    {
+     "bar": 3,
+     "what": "D-D-Ab: ugly drop, rhythm changes too"
+    },
+    {
+     "bar": 4,
+     "what": "Ab-Ab-G drags along the floor"
+    },
+    {
+     "bar": 8,
+     "what": "Short D5, simply breaks off"
+    }
+   ],
+   "strong": "D-Eb-Eb-Bb opening has some tenderness"
+  },
+  "18": {
+   "hum": 8,
+   "weak": "Bar 3 climbs G-B-D-E from a late start as if from another tune, and bar 6 repeats the plain D-B answer when the G5 before it asked for more.",
+   "bars": [
+    {
+     "bar": 3,
+     "what": "Arpeggio climb interrupts the hook"
+    },
+    {
+     "bar": 6,
+     "what": "Same D-B after a bigger question"
+    }
+   ],
+   "strong": "A-A-E leap, then the same leap to A5, home"
+  },
+  "19": {
+   "hum": 5,
+   "weak": "After six bars of the same polite sigh from Ab4, the turn in bar 7 goes down through Bb to F4 and ends on G4, so the chorus sinks where it should open.",
+   "bars": [
+    {
+     "bar": 7,
+     "what": "Falls to F4 at the climax"
+    },
+    {
+     "bar": 8,
+     "what": "Low G4 held: energy gone"
+    }
+   ],
+   "strong": "Swaying long note and the Eb5 reach in bar 3"
+  },
+  "20": {
+   "hum": 7,
+   "weak": "The last two bars leave the groove for even dotted steps, C-D-F-D and E-C-C, and the repeated C5 at the end is the dullest note of the hook.",
+   "bars": [
+    {
+     "bar": 8,
+     "what": "E-C-C lands flat-footed"
+    }
+   ],
+   "strong": "Snappy E-D-E dropping to A, with rising replies"
+  },
+  "21": {
+   "hum": 7,
+   "weak": "The replies change shape every time, a low G#-A-F# and then a climb F#-G#-B-E, so the first bar sticks while the middle blurs.",
+   "bars": [
+    {
+     "bar": 2,
+     "what": "Sinks back to F#4 too soon"
+    },
+    {
+     "bar": 4,
+     "what": "D-C#-B trails away unresolved"
+    }
+   ],
+   "strong": "F#-F#-C# leap with rolling fall; F#5 late"
+  },
+  "22": {
+   "hum": 5,
+   "weak": "The same F#-F#-B-A comes four times and always tumbles to a low, heavy pair such as F#-E, which makes it a chant with no lift until D#5.",
+   "bars": [
+    {
+     "bar": 2,
+     "what": "F#-E thuds low"
+    },
+    {
+     "bar": 6,
+     "what": "Identical thud again"
+    },
+    {
+     "bar": 8,
+     "what": "G#-G#: the lift goes nowhere"
+    }
+   ],
+   "strong": "Blunt chant rhythm, remembered at once"
+  },
+  "23": {
+   "hum": 4,
+   "weak": "It ambles between Eb4 and Bb4 with small turns that never become a figure, and its one leap, F to C5 in bar 3, is dropped at once.",
+   "bars": [
+    {
+     "bar": 1,
+     "what": "Ab-Bb-Ab-F strolls without a point"
+    },
+    {
+     "bar": 6,
+     "what": "Long F4, the floor falls away"
+    },
+    {
+     "bar": 7,
+     "what": "Db5 touched briefly, then sinks to G4"
+    }
+   ],
+   "strong": "Gentle sway; the C5 leap in bar 3"
+  },
+  "24": {
+   "hum": 6,
+   "weak": "Bars 1 and 2 hover on D#5 with little ornaments around it, pretty but static, and bar 8 ends on a loose D#-E-B that sounds improvised.",
+   "bars": [
+    {
+     "bar": 2,
+     "what": "D#5 again, the line has not moved"
+    },
+    {
+     "bar": 8,
+     "what": "D#-E-B wanders off, no close"
+    }
+   ],
+   "strong": "Silky turn to A#-B; G#5 fall in bar 7"
+  },
+  "25": {
+   "hum": 5,
+   "weak": "Bar 3 bounces C-E-C-E like an exercise, and bar 7 strolls D-F-G-F in quarters, so the funk of the genre never reaches the voice.",
+   "bars": [
+    {
+     "bar": 2,
+     "what": "C-G drop sounds stiff"
+    },
+    {
+     "bar": 3,
+     "what": "C-E-C-E is an arpeggio drill"
+    },
+    {
+     "bar": 7,
+     "what": "Square quarters, no groove"
+    }
+   ],
+   "strong": "Tidy phrase lengths and a warm landing on D5"
+  },
+  "26": {
+   "hum": 6,
+   "weak": "G-G-E-E does all the work four times over, while bar 4 merely hits E5 twice more, so the hook is catchy for four bars and stubborn for eight.",
+   "bars": [
+    {
+     "bar": 4,
+     "what": "E-E again, no answer given"
+    },
+    {
+     "bar": 7,
+     "what": "Fourth time, only the last note new"
+    }
+   ],
+   "strong": "The sixth G to E: instant, everyone can sing it"
+  },
+  "27": {
+   "hum": 4,
+   "weak": "The first bar jitters A-C#-B-A-B-A without a goal note, and bar 7 zigzags E-C#-B-G#-E, so there is much motion and no line.",
+   "bars": [
+    {
+     "bar": 1,
+     "what": "Six notes circling, none matters"
+    },
+    {
+     "bar": 4,
+     "what": "F5 lurches out of the pattern"
+    },
+    {
+     "bar": 7,
+     "what": "Zigzag down and jump back, unsingable"
+    },
+    {
+     "bar": 8,
+     "what": "C#-G# drops away tired"
+    }
+   ],
+   "strong": "Brisk rhythm and the spice of F5"
+  },
+  "28": {
+   "hum": 5,
+   "weak": "The pattern of two repeated notes and a jump is worn by bar 3, then bars 4, 6 and 8 each bring a different idea, so it is monotone first and scattered afterwards.",
+   "bars": [
+    {
+     "bar": 2,
+     "what": "Bb-G-G-Bb-G noodles on two notes"
+    },
+    {
+     "bar": 4,
+     "what": "Ab-C-Eb: plain chord climbing"
+    },
+    {
+     "bar": 6,
+     "what": "F5 leap comes from nowhere"
+    }
+   ],
+   "strong": "Conversational lilt; G5 crest and soft descent"
+  },
+  "29": {
+   "hum": 7,
+   "weak": "Bar 3 spills F-Ab-F-Db-Ab down a whole octave and blurs the sharp C-C-Ab shout, and bar 8 with E-G-C sounds like a chord spelled out.",
+   "bars": [
+    {
+     "bar": 3,
+     "what": "Chord tumble hides the hook"
+    },
+    {
+     "bar": 8,
+     "what": "E-G-C spells the chord, no tune"
+    }
+   ],
+   "strong": "C-C-Ab leap, answered; then higher to Bb5"
+  },
+  "30": {
+   "hum": 4,
+   "weak": "The replies in bars 2, 4 and 6 are the same little seesaw, G-B-G, D-C-D, B-D-B, which sounds like backing fills and drains each main phrase.",
+   "bars": [
+    {
+     "bar": 2,
+     "what": "G-B-G is a filler riff"
+    },
+    {
+     "bar": 4,
+     "what": "D-C-D says nothing"
+    },
+    {
+     "bar": 8,
+     "what": "Another D-C-D as the ending"
+    }
+   ],
+   "strong": "Easy opening fall from E5 to A4"
+  }
+ },
+ "general": "The best ones (7, 8, 10, 18) have a first bar with a face: one long or leaping note and a clear rhythm that I can sing back after one hearing. Their second bar truly answers the first, and when the idea returns it goes higher, so that the peak in bar 5 or 7 feels earned. They also use the breath: a held note lets the ear repeat the figure to itself. The middle group has a good cell but spends it, either by saying it three or four times unchanged or by giving it stub answers. The weak ones circle two or three neighbouring notes, or spell out the chord, and call that a phrase. Their answers in bars 2 and 4 sink low and take the energy away. Many hooks, good ones included, are poor at the end: bar 8 is one parked note or a repeated pitch, so the climax has no last word."
+}

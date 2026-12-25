@@ -10,7 +10,6 @@ export class Directions {
     m.on(ch => { if (ch.kind === 'load') { const { two, line } = this; this.two = null; if (two && line) { two.lines[two.shown] = line; this.write(two); } this.load(); } this.line = this.two && m.line; }); addEventListener('pagehide', () => { if (this.two) this.write(this.two, true); }); addEventListener('storage', e => { if (this.two && e.newValue && e.key === KEY(this.two.week)) this.elsewhere(e.newValue); }); if (app.project) this.load();
   }
   settle() { const { takes } = this, t = takes.open; if (t) takes.settle(t.shown < 0 ? 'back' : 'kept', { quiet: true }); }
-  /** the song on the screen is direction 1, `project` (or a copy of the song) direction 2 */
   start(project = null) {
     const { app } = this; if (this.two) return false; if (app.readOnly) app.set({ side: 'mine' }); this.settle(); const m = app.model; this.two = { week: app.state.week, at: Date.now(), names: [...NAMES], shown: 0, lines: [m.line, fresh(project || m.project)] }; this.line = m.line;
     this.show(1); app.say(project ? 'Both are kept as directions of their own. You hear direction 2.' : 'This is direction 2, still a copy. Change what you like: direction 1 stays as it was.', null, 6000); return true;
@@ -33,20 +32,17 @@ export class Directions {
     const s = now.sections[j]; return s.t + Math.min(pos - was.sections[i].t, Math.max(s.len - now.bar, 0));
   }
 
-  /** every other version of the song that a section can come from: {key, name, project} */
   get others() {
     const { two, takes, app } = this, t = takes.open, l = []; if (t) for (const k of [-1, ...t.versions.keys()]) if (k !== t.shown) l.push({ key: `t${t.id} ${k}`, name: takes.label(k), project: t.lines[k + 1].project });
     if (two) l.push({ key: 'two', name: two.names[1 - two.shown], project: two.lines[1 - two.shown].project }); return l.filter(o => o.project !== app.model.project && o.project.bar === app.model.project.bar);
   }
   get here() { const { two, takes } = this; return takes.open ? takes.label(takes.open.shown) : two ? two.names[two.shown] : 'This song'; }
-  /** section j of the other one in place of section i here, or as a new one after `after` */
   take(other, i, j, after = -1) {
     const { app } = this, p = app.model.project, s = other.project.sections[j]; if (app.readOnly) app.set({ side: 'mine' }); let r; const at = i === null ? (after < 0 ? 0 : p.sections[after].t + p.sections[after].len) : undefined;
     try { r = adopt(p, i, other.project, j, at); } catch (e) { console.warn(e); app.say('This section does not fit into this song'); return false; }
     const slower = other.project.bpm !== p.bpm ? ` ${other.name} runs at ${other.project.bpm} BPM, this song stays at ${p.bpm}.` : ''; this.takes.compare.stop(); app.edit(`${s.name} from ${other.name.toLowerCase()}`, () => r.project); const { own } = r, key = other.project.key !== p.key ? ` It is in ${other.project.key}, the song in ${p.key}.` : '';
     app.say(`${s.name} is now the one from ${other.name.toLowerCase()}.${own.length ? ` ${own.join(', ')}: the other sound came along as an instrument of its own.` : ''}${key}${slower}`, { label: 'Undo', now: true, run: this.stay(() => app.undo()) }, own.length || key || slower ? 8000 : 5000); return true;
   }
-  /** only the one on the screen goes on; the other one can be brought back from the list of changes */
   end() {
     const { two, app, takes } = this, m = app.model; if (!two) return; this.settle(); const k = two.shown, name = two.names[1 - k], put = takes.shelve(name, m.project, two.lines[1 - k].project), was = m.project; two.lines[k] = m.line; this.two = null; this.drop(two.week); takes.tell();
     app.say(put ? `${name} is put away. It is in the list of changes.` : 'Both were the same. There is one song again.', { label: 'Bring it back', now: true, run: () => { if (this.two || app.state.week !== two.week) return; this.two = two; if (m.project !== was) two.lines[k] = m.line; this.line = m.line; if (put) takes.unlist(put); this.write(two); takes.tell(); } });

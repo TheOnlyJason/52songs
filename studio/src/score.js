@@ -19,7 +19,6 @@ const EPS = 1e-4, NEAR = 0.03;   // beats: two notes this close start together
 /** beats per count */
 export const unit = p => isCompound(p) ? 1 / 3 : 1;
 export const counts = p => Math.round(p.bar / unit(p));
-/** a number as it is written: at most two decimals, no zero in front */
 export const short = x => String(Math.round(x * 100) / 100).replace(/^(-?)0\./, '$1.');
 /** 1.33 was meant as 1 1/3: the simplest fraction within what two decimals can tell */
 export const exact = x => { for (const d of [1, 2, 3, 4, 6, 8, 12, 16, 24, 32]) { const r = Math.round(x * d) / d; if (Math.abs(r - x) < 0.0061) return r; } return x; };
@@ -52,7 +51,6 @@ export function sounding(p, id, from = 0, to = Infinity) {
 
 /** the song that says how loud "usual" is for each version made of it: signs keep their meaning while a change is under way (ops.js, apply) */
 const measures = new WeakMap(); export const likeIn = (p, of) => { const o = measures.get(of) || of; if (o !== p) measures.set(p, o); return p; };
-/** how loud the hits of a drum row usually are */
 export function usual(p, id) {
   const from = measures.get(p), old = from && index(from).tracks.get(id)?.kind === 'drums' ? usual(from, id) : null, own = usually(p, id); return (r, none = 1) => old?.(r, null) ?? own(r, none);
 }
@@ -65,12 +63,11 @@ const sign = (v, normal) => v >= normal * 1.18 ? 'X' : v <= normal * 0.72 ? 'o' 
 export const LOUD = { X: 1.3, x: 1, o: 0.55 };
 
 const WAY = { straight: 0, late: 4, early: -4 }, wayName = c => Object.keys(WAY).find(k => WAY[k] === c) ?? short(c);
-/** the pitch line of a note that sounds at pitch n, as text */
 export function lineText(p, s, n, key = parseKey(p.key)) {
   const u = unit(p), pts = (s.p || []).map(([t, up, c]) => { const x = n + up, r = Math.round(x), d = short(x - r); return `${noteName(r, key)}${d === '0' || d === '-0' ? '' : `${d[0] === '-' ? '' : '+'}${d}`}@${short(t / u)}${c === undefined ? '' : `:${wayName(c)}`}`; }), v = s.v;
   return `[${[...pts, ...(v ? [`~${short(v[1])}@${short(v[0] / u)}x${short(v[2])}${v[3] ? `+${short(v[3] / u)}` : ''}`] : [])].join(' ')}]`;
 }
-/** the other way round; null: none ('[]'); a string: what is wrong with it */
+/** null: no line ('[]'); a string: what is wrong with it */
 export function readLine(p, text, n) {
   const u = unit(p), out = {}; for (const w of text.replace(/^\[|\]$/g, '').split(/[\s,]+/).filter(Boolean)) {
     const v = /^~(\d*\.?\d+)(?:@(\d*\.?\d+))?(?:x(\d*\.?\d+))?(?:\+(\d*\.?\d+))?$/.exec(w); if (v) { out.v = [exact(+(v[2] || 0)) * u, +v[1], +(v[3] || 5.5), exact(+(v[4] || 0)) * u]; continue; }
@@ -89,7 +86,6 @@ function drumBar(p, track, hits, normal, start) {
   }).join(' / ');
 }
 const group = (s, n) => s.match(new RegExp(`.{1,${Math.round(n)}}`, 'g')).join(' ');
-/** a level that is worth telling, or nothing */
 export const level = m => { const v = m.v ?? 1; return Math.abs(v - 1) > 0.15 ? `${Math.round(v * 100)}%` : ''; };
 export function noteBar(p, notes, key, start, over) {
   const u = unit(p), out = []; for (const h of notes) {
@@ -98,10 +94,9 @@ export function noteBar(p, notes, key, start, over) {
   }
   return out.map(e => `${short((e.t - start) / u + 1)} ${e.n.join('+')} ${e.l}${e.v && ` ${e.v}`}${e.s ? ` ${e.s}` : ''}${e.w ? ` (${e.w})` : ''}`).join(', ');
 }
-/** 35, 36, 37, 41 -> '35-37,41' */
 export function barList(l) { const out = []; for (const b of l) { const r = out.at(-1); if (r && r[1] === b - 1) r[1] = b; else out.push([b, b]); } return out.map(([a, b]) => a === b ? `${a}` : `${a}-${b}`).join(','); }
 
-/** the notes of a track in these stretches [[from, to], ...] (beats), as lines; bars in which nothing starts are left out */
+/** spans: [[from, to], ...] in beats. Bars in which nothing starts are left out */
 export function toText(p, id, spans) {
   const track = index(p).tracks.get(id), drums = track.kind === 'drums', key = parseKey(p.key), normal = drums && usual(p, id), over = drums ? 0 : tail(p, id), lines = new Map(), done = new Set();
   for (const [from, to] of spans) {
@@ -111,14 +106,11 @@ export function toText(p, id, spans) {
   return [...lines].map(([s, l]) => `${barList(l.sort((a, b) => a - b))}: ${s}`);
 }
 
-// ---------------------------------------------------------------- reading what Claude wrote
 const PITCH = /^([A-Ga-g])([#♯b♭x]*)(-?\d)$/, PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-/** 'Bb3' -> 58, or null */
 export function pitch(s) { const m = PITCH.exec(s.trim()); if (!m) return null; let n = PC[m[1].toUpperCase()] + 12 * (+m[3] + 1); for (const c of m[2]) n += c === 'x' ? 2 : /[#♯]/.test(c) ? 1 : -1; return n; }
 const plain = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const OTHER = { hh: 'closedhat', hihat: 'closedhat', hat: 'closedhat', ch: 'closedhat', oh: 'openhat', openhihat: 'openhat', closedhihat: 'closedhat', bd: 'kick', bassdrum: 'kick', kickdrum: 'kick', sd: 'snare', snaredrum: 'snare' };
-/** the drum row that is meant: its name, however it is written, or what it is usually called */
-/** a row by its name, another usual name for it, or a whole word of it: "all" is not in "Falling noise". For names that may just as well mean something else */
+/** whole words only: "all" is not in "Falling noise". For names that may just as well mean something else */
 export function rowSaid(track, name) {
   const w = plain(name), all = track.rows.map(plain); if (all.includes(w) || all.includes(OTHER[w])) return rowNamed(track, name); const one = s => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(x => x.replace(/(?<=..)s$/, '')), asked = one(name), l = track.rows.flatMap((r, k) => { const have = one(r); return asked.length && asked.every(x => have.includes(x)) ? [k] : []; }); return l.length === 1 ? l[0] : -1;
 }
@@ -127,7 +119,6 @@ export function rowNamed(track, name) {
   const part = all.flatMap((r, k) => w && (r.includes(w) || (r.length > 2 && w.includes(r))) ? [k] : []); return part.length === 1 ? part[0] : -1;
 }
 const value = s => { const m = /^(\d*\.?\d*)(?:\/(\d+))?$/.exec(s); return m && m[1] !== '' && m[1] !== '.' ? exact(+m[1] / (m[2] ? +m[2] : 1)) : NaN; };
-/** split at separators that do not stand in brackets */
 function pieces(s, sep) { const out = ['']; let deep = 0; for (const c of s) { if (c === '(') deep++; if (c === ')') deep = Math.max(deep - 1, 0); if (!deep && sep.includes(c)) out.push(''); else out[out.length - 1] += c; } return out.map(x => x.trim()).filter(Boolean); }
 
 /**
@@ -175,8 +166,6 @@ export function fromText(p, id, text) {
   }
 }
 
-// ---------------------------------------------------------------- words
-/** the sung words of these notes as people write them: 'It's day one, a-gain!' -> syllables joined, hyphens between the parts of a word gone */
 export function wordsOf(notes) { let out = ''; for (const h of notes) { const w = (h.m || h).w; if (w && w !== '~') out += w.endsWith('-') && w.length > 1 ? w.slice(0, -1) : `${w} `; } return out.trim(); }
 /** 'It's day one, a-gain! lo~ve' -> syllables, one for each note: "It's", 'day', 'one,', 'a-', 'gain!', 'lo', '' (the last goes on singing the one before). Strokes and dashes that stand alone are breaks between lines */
 export function syllables(text) {
@@ -184,7 +173,7 @@ export function syllables(text) {
 }
 
 const sung = m => m.w && m.w !== '~', bare = w => String(w || '').replace(/-+$/, '').trim();
-/** where lines begin in a row of notes [{t, l, w, br, k}] (beats of a loop): where somebody made them begin (br), or else at rests and about every two bars, as people breathe */
+/** where somebody made a line begin (br), or else at rests and about every two bars, as people breathe */
 function starts(p, l, len) {
   const two = p.bar * (p.bar * 60 / p.bpm > 2.6 && l.length * p.bar / len > 5.5 ? 1 : 2), out = [0], given = l.some(e => e.br); if (given) { l.forEach((e, k) => { if (k && e.br) out.push(k); }); return out; } if (len <= two * 1.3 || (len <= two * 2.2 && l.length < 15 && l.some(e => e.w))) return out;
   const gap = k => l[k].t - l[k - 1].t - l[k - 1].l, free = k => !/-$/.test(l[k - 1].w || '') && l[k].w !== '~'; for (let at = two; at < len - 0.5; at += two) {
@@ -193,11 +182,9 @@ function starts(p, l, len) {
   return out;
 }
 const TENS = /^(twen|thir|for|fif|six|seven|eigh|nine)ty$/i, ONES = /^(one|two|three|four|five|six|seven|eight|nine)\b/i;
-/** what is hummed or shouted, no words */
 export const SOUND = /^(m+|h?mm+|oh+|ooh*|a+h+|whoa|la+|na+|da+|doo+|ha+|hey|yeah|uh|brr+)[,.!?]*$/i;
-/** 'fifty' of 'fifty-two' */
 export const isTens = (w, next) => TENS.test(w) && ONES.test(next || '');
-/** the syllables of one word, with the hyphens that people write: a word that is split for singing and a real hyphen look the same in the notes */
+/** a word that is split for singing and a real hyphen look the same in the notes */
 const sounds = parts => parts.every(w => SOUND.test(w) || /^sh(a|oo)\W*$/i.test(w)) && new Set(parts.map(bareSound)).size < parts.length, bareSound = w => w.toLowerCase().replace(/[^a-z]/g, '');   // na-na, oh-la-la; but Dana and nada are words
 export const written = parts => parts.map((w, i) => { const next = parts[i + 1]; return next && (sounds(parts) || isTens(parts.slice(0, i + 1).join(''), next)) ? `${w}-` : w; });
 // where only a piece of a loop plays, its lines are those of the whole loop: judged by itself, its last notes would pass for a line of their own

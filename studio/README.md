@@ -24,6 +24,7 @@ node studio/test/ui.cjs blocks                  # real mouse, keys and touch in 
 node studio/test/others.cjs webkit              # the main things a person does in Safari's engine, and with `firefox` there (tools/setup_browsers.sh first)
 node studio/test/sound.cjs 01 live              # the song in a real browser: live = playback, edits while playing, glitches; file = MP3 export; times = when the hits in a file come, and whether changes within a note arrive
 node studio/test/others-arrive.cjs webkit       # files that were lost once, in the engine that remembers it
+node studio/test/tools/cost.cjs                 # what the sound thread takes of one core: the styles, weeks 1 and 12, 40 instruments, full racks, recording, the Jam (Linux; about five minutes)
 node studio/test/tools/others-memory.cjs webkit # ten stretches of sound computed in one page in Safari's engine: the memory comes back each time (memory.cjs asks Chromium)
 node studio/test/speed.cjs                      # how long until the built page shows, works and sounds, on three simulated lines (see "Speed"); RUNS=1 is quicker, WAIT=8000 presses Play later
 node studio/test/look.cjs out.png 1200 752      # a picture of the page and its errors
@@ -131,6 +132,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `large.js` | on a large window (from about 1680 x 900) the whole page grows with it, up to 1.6 times; a switch under Help and in Find anything (`52songs-studio/small`) |
 | `keys.js`, `letters.js` | the keys of FL Studio for hands that know them (offered once, `52songs-studio/hands`), the list of all keys (`TABLE`); which letters play which note |
 | `whole.js`, `sized.js` | after a great moment (a song begun, kept, built, opened): the song in sight from its start and one sentence, `app.whole({first, quiet})`; "3:08, three choruses" |
+| `partner.js`, `line.js` | the one voice of the page: `app.partner.say({text, buttons, weight, id, until, from, gone})`. The first decides (order, silence, memory; pure, with a clock from outside), the second is the line below the song |
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
 | `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); also with a change of a tool still open. When the song is ahead of its list (closed right after a change, changed on another device), what is between comes back as one step, "last changes" |
 | `store.js` | saving: page database, copy in the browser |
@@ -271,6 +273,14 @@ Loading the engine and the sounds takes one to several seconds. Until then a rec
 - `Player.begin` starts the recording inside the click, `Player.play` finds the bar line. The engine runs by the computer's clock and the recording by the sound card's; `Player.measured` finds out how far they are apart with two signals nobody can hear. Without that the join was up to 20 ms off, and differently on every device. When the device drops a block of sound between that and the bar line, the join is off by this block (23 ms), beside the hole that is there anyway.
 - `player.playing` is about the engine; `player.sounding` is also true for the recording.
 
+How long a first visitor waits for the engine depends on what else is on the line, so the order matters:
+
+- The start page brings the tools that a pressed style shows first (`FIRST` and the Channel Rack), the others after them.
+- A press sets `app.hurry` until the engine plays (8 seconds at most). The engine and the sounds of the pressed song load side by side meanwhile, and all tools but the Channel Rack wait.
+- The files that a written tune needs stand alone instead of in a pack (`tools/studio_used.mjs` tells the build which): one of them used to bring half a megabyte of others along.
+- A recorded instrument counts as ready with the notes the song plays (`needed` in `engine.js`). Its other notes follow while the song sounds already; an edit that needs one of them asks for it at once.
+- A change made in that time cannot be in the recording. One line says that it will be heard in a few seconds. Test: `first-edit`.
+
 ## Sound on a laptop
 
 Outputs come and go, the lid is closed, headphones have microphones. Tried with simulated sound cards (`test/tools/mac.cjs`, `test/desk.cjs`), not on a Mac.
@@ -278,7 +288,7 @@ Outputs come and go, the lid is closed, headphones have microphones. Tried with 
 - **Other sample rates** cost nothing: the page's contexts stay at 44.1 and 48 kHz, Chromium converts. At 44.1, 48, 96 and 192 kHz the two clocks agree within 3 ms, and the delay is the same as with a context at the rate of the card.
 - **The sound stands still** (headphones that connect, sleep): `flow.js` sees the sound clock stay behind the computer's. From 0.35 s on nothing is sent, or all of it would sound at once afterwards. When it runs again the song and the Jam go on where they were heard last. After ten seconds they do not begin by themselves: who opens a laptop in company does not want music. The same when the system suspends the context (`Player.state`). It counts as running again when its own clock has moved for a tenth of a second; how far apart the two clocks are does not tell, for from look to look they part by no more than the timer's 40 ms. What begins again so was not asked for by anybody (`play(from, {again})`): a comparison goes on, Stop leads back to where Play was pressed, and `'gap'` is told before, for who records (`recorder.js`, `hands.js`).
 - **A Mac that slept**: `performance.now()` stands still meanwhile, `Date.now()`, which the engine goes by, does not. `Engine.now()` makes up for it; plan everything by that.
-- **A recording ends** where the sound broke off or went to headphones with another delay (`Recorder.broken`): what is sung from there on would lie beside the beat. What was sung before is kept. A gap from 0.08 s on in the count-in ends it, too: the first beat was planned before it, and the take would come too early by as much. One thing is left: a loudspeaker that stopped for a fifth of a second left the microphone 0.18 s later from then on (PulseAudio), without any clock showing it; the take is off by that and nobody is told.
+- **A recording ends** where the sound broke off or went to headphones with another delay (`Recorder.broken`): what is sung from there on would lie beside the beat. What was sung before is kept. When the whole computer froze, the recording goes on (`src/record/README.md`). A gap from 0.08 s on in the count-in ends it, too: the first beat was planned before it, and the take would come too early by as much. One thing is left: a loudspeaker that stopped for a fifth of a second left the microphone 0.18 s later from then on (PulseAudio), without any clock showing it; the take is off by that and nobody is told.
 - **Wireless headphones with their microphone on** play like a telephone. `record/headset.js` knows them by name, group or rate; Recording and Sing it say so, once per visit and device, and offer the computer's own microphone, the Jam takes it by itself.
 - **A long way to the ear** (over 0.1 s) is said once per visit to somebody who plays keys, pads or the Jam (`far.js`).
 

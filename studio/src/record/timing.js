@@ -30,7 +30,6 @@ export function roundTrip(x, beats, rate, { longest = 0.6 } = {}) {
   const lags = beats.flatMap(b => all.filter(o => o.at >= b && o.at < b + Math.min(longest * rate, gap)).map(o => ({ b, lag: (o.at - b) / rate * 1000, level: o.level }))); let best = { n: 0 };
   for (const { lag } of lags) { const near = lags.filter(l => Math.abs(l.lag - lag) < SAME), n = new Set(near.map(l => l.b)).size; if (n > best.n || (n === best.n && lag < best.lag)) best = { n, lag, near }; }
   if (best.n >= Math.max(5, beats.length * 0.7)) { const ms = median(best.near.map(l => l.lag)); return { kind: 'clicks', ms, spread: Math.max(...best.near.map(l => Math.abs(l.lag - ms))), n: best.n }; }
-  // claps: the loudest sound around each beat, also a little before it
   const claps = beats.map(b => all.filter(o => o.at > b - 0.15 * rate && o.at < b + Math.min(longest * rate, gap - 0.15 * rate)).sort((a, c) => c.level - a.level)[0]).map((o, i) => o && (o.at - beats[i]) / rate * 1000).filter(v => v !== undefined); if (claps.length < Math.max(4, beats.length / 2)) return { kind: 'unclear', n: claps.length };
   const ms = median(claps), spread = median(claps.map(c => Math.abs(c - ms))); return spread < 45 ? { kind: 'claps', ms, spread, n: claps.length } : { kind: 'unclear', ms, spread, n: claps.length };
 }

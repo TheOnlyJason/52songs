@@ -14,7 +14,6 @@ export function named(p) {
   const out = new Map(); for (const t of p.tracks) for (const la of t.voices.flatMap(v => v.layers)) { const name = la.y[0] === '*' ? la.y.slice(1) : '', src = p.samples[name]?.src; if (src?.startsWith('own:')) out.set(src, { name, sung: t.kind === 'audio' || Boolean(out.get(src)?.sung) }); } return out;
 }
 
-/** those sounds as files for a zip; lacks(name) is told what cannot be had */
 export async function carried(p, lacks = () => {}) {
   const out = [], names = new Set(), done = new Set(), add = async (src, folder, title) => { if (done.has(src)) return; done.add(src); const bytes = await blobs.get(src); if (!bytes) return lacks(title); let name = title; for (let i = 2; names.has(folder + name.toLowerCase()); i++) name = `${title} (${i})`; names.add(folder + name.toLowerCase()); out.push({ name: `${folder}/${name}.${look(bytes).kind || 'wav'}`, data: new Uint8Array(bytes) }); };
   const title = n => plain(loopOf(p, n)?.name, 'Recording');

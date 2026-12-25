@@ -88,7 +88,7 @@ function compared(A, B, track, a, b, bar, edges, seams) {
   return { same, parts };
 }
 
-// drums row by row, and what plays on is said, too: "silent" is only what is silent
+// what plays on is said, too: "silent" is only what is silent
 function byRow(track, was, is, still) {
   const rows = new Map(), row = n => track.voices[n.x]?.row ?? n.x, put = (l, k) => { for (const n of l) { const r = row(n), m = rows.get(r) || rows.set(r, { was: 0, is: 0, still: 0 }).get(r); m[k]++; } }; put(was, 'was'); put(is, 'is'); put(still, 'still');
   const l = [...rows].sort((a, b) => a[0] - b[0]).map(([r, m]) => ({ name: track.rows[r] || 'Hit', ...m })), other = l.filter(m => m.was || m.is), asBefore = l.filter(m => !m.was && !m.is).map(m => m.name);
@@ -300,7 +300,7 @@ export function grafted(into, from, ids, { back = false, off } = {}) {
 export const redone = (into, is, like) => carry(into, is, like);
 export const graft = (into, from, hunk, how) => grafted(into, from, [hunk.id], how).project;
 
-/** the differences between two songs with cuts at some beats, and the first song with those that `takes(piece)` picks. null when they cannot be compared bar by bar */
+/** null when the songs cannot be compared bar by bar */
 export function mingled(now, other, takes, edges = []) {
   const { list, build: make_ } = plan(now, other, edges); if (list.some(h => h.kind === 'all')) return null; const off = list.filter(h => !takes(h)); return off.length === list.length ? now : make_(new Set(off.map(h => h.id)));
 }
