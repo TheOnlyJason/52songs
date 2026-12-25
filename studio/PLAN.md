@@ -406,7 +406,17 @@ On the page since 19:55: the new sound (B); a link that gives one song and nothi
 
 On the page since 22:44: everybody's code read by somebody else (nine shares, more than forty faults, each seen going wrong before it was mended); a hummed tune becomes a whole song with one press; the song in sight after Build; words that no tune deletes, "I have words"; a song that breathes; changes called by their idea, one question instead of moves by itself; a section has a length; the first Play without a stumble; an owner is never taken for a guest.
 
-Next: the program on a Mac with "Install" beside Export; My 52 songs that count; own samples on a row; a film with the words off the face; a lyric line that nothing overwrites; the finish that makes nothing worse; a band that waits for a beginner's hands; whole written songs behind the styles; "As I sang it" and "In tune" as equal buttons.
+On the page since 23:31: the program for the Mac, with "Install" beside Export, the keys of a Mac and a first minute with an empty studio; own samples and loops on a row of the rack; a film in the clip with the words off the face; a lyric line that nothing overwrites; old FL Studio projects with their list of effects.
+
+On the page since 00:58, 25 December: eighteen songs written whole behind eleven styles, and several bands for four of them; a wall that is the person's own year, with covers, counted from their first song; a band that waits for hands that hesitate; a finish that makes no mix worse; knobs that take their curve along; "Then and now"; a course that differs from the last twelve songs; a computer that freezes for a moment no longer spoils a take; the sound thread steps back before it crackles; comments that only say why, in all code. Songs saved by the version before open, sound the same and stand in the right week (tried with five).
+
+On the page since 01:44: "Install" stands in a browser, too, and says in three steps how it is done there, with the names of Claude's own help page (the person did not know how to install it: whatever is explained once has to be explained where they stand); a hummed or jammed song stands in its week on the wall.
+
+On the page since 02:06: the first line somebody types for a clip stays when Claude's three arrive.
+
+On the shared branch, for the next one: "Mix it"; "As I sang it" and "In tune" as two equal buttons; two questions about one's own story before Claude writes the words; the person's tune and words are put back when a change of Claude's touches them unasked; last choruses that come home; ideas unlike the last songs; "Sing" beside Play, and one hum into all verses; one row "Your voice" for the recording and what is made from it, with one sentence about what was straightened; a change that plays by itself, before and after, once it is allowed; "Hear it once from the beginning?" before the first file; words about the person that make up no events, and never more than two questions; a clip whose words stay off the face before a wall of any colour, with first line and caption by hand; a loop from the disk that ends with the song.
+
+Next: the line in which everything speaks; a mix that never moves whoever listens; Claude presses everything; a hum that survives a computer that stumbles; songs whose noises, forms and peaks differ (the Critic's 26, studio/drafts/fourth/OWNER.md); one window instead of two before the first file.
 
 
 | being built | session |

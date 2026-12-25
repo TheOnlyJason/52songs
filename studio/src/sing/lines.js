@@ -3,6 +3,8 @@ import { index } from '../model.js';
 import { linesOf as worded, sounding } from '../score.js';
 
 const LONG = 9, WIDE = 46, REST = 1.4;
+/** parts that hardly anybody sings */
+export const EDGE = /^(?:intro|outro|ending|fade)\b/i;
 const words = list => { const out = []; for (const h of list) { const w = h.m.w; if (!w) { if (out.length) out.at(-1).end = Math.max(out.at(-1).end, h.t + h.m.l); continue; } const last = out.at(-1), part = w.endsWith('-') && w.length > 1 ? w.slice(0, -1) : w; if (last?.open) { last.text += part; last.end = h.t + h.m.l; last.open = part !== w; } else out.push({ t: h.t, end: h.t + h.m.l, text: part, open: part !== w }); } return out.map(({ open, ...w }) => w); };
 const said = l => l.map(w => w.text).join(' '), line = l => ({ t: l[0].t, end: Math.max(...l.map(w => w.end)), text: said(l), words: l });
 /** too long to be read at a glance: cut at the longest breath near the middle, a comma counts as one */
@@ -62,6 +64,7 @@ export function joined(a, b, gap, room) {
   const both = [loud(x, lo, hi), loud(y, lo - zero, hi - zero)], all = [loud(x, 0, end), loud(y, 0, y.length)], [u, v] = both[0] > 0.02 && both[1] > 0.02 ? both : all, k = v > 1e-4 ? Math.min(Math.max(u / v, 0.25), 4) : 1;
   let at = Math.max(Math.min(lo, hi - n), 0), least = Infinity; for (let i = lo; i < hi - n; i += step) { const e = power(x, i - step, i + n) + k * k * power(y, i - zero - step, i - zero + n); if (e < least) { least = e; at = i; } }
   const long = Math.max(zero + y.length, at + n), ch = Array.from({ length: Math.max(a.ch.length, b.ch.length) }, (_, c) => { const p = a.ch[c] || a.ch[0], q = b.ch[c] || b.ch[0], out = new Float32Array(long); out.set(p.subarray(0, at)); for (let i = at; i < long; i++) { const f = Math.min((i - at) / n, 1), w = i < p.length && f < 1 ? p[i] * (1 - f) : 0, z = i - zero; out[i] = w + (z >= 0 && z < q.length ? q[z] * k * f : 0); } return out; });
-  let top = 0; for (const c of ch) for (const s of c) top = Math.max(top, Math.abs(s)); if (top > 0.95) for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= 0.9 / top; return { ...a, ch, secs: gap + b.secs, over: a.over || b.over };
+  let top = 0; for (const c of ch) for (const s of c) top = Math.max(top, Math.abs(s)); if (top > 0.95) for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= 0.9 / top; const cut = at / rate - a.pre, marks = k => [...(a[k] || []).filter(t => t < cut), ...(b[k] || []).map(t => t + gap).filter(t => t >= cut)];
+  return { ...a, ch, secs: gap + b.secs, over: a.over || b.over, lost: marks('lost'), still: marks('still') };
 }
 export function firstSound({ ch: [x], rate, pre }) { const n = Math.round(rate / 50); let top = 0; for (const v of x) top = Math.max(top, Math.abs(v)); for (let i = 0; i + n < x.length; i += n) { let e = 0; for (let k = i; k < i + n; k++) e += x[k] * x[k]; if (Math.sqrt(e / n) > top * 0.08) return Math.max(i / rate - pre, 0); } return 0; }

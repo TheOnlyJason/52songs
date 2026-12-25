@@ -1,3 +1,4 @@
+import { placed } from '../ui.js';
 import { hunks } from './pieces.js';
 import { differing, rows } from './sections.js';
 
@@ -22,7 +23,7 @@ export function beside(app, takes, host) {
   const draw = () => {
     clearTimeout(timer); timer = null; if (host.hidden) return; const { two } = ways, l = ways.others, o = other(), p = app.model.project, cmp = takes.compare.on, was = document.activeElement?.closest?.('.takes-rows button'), focus = was && [was.closest('li').dataset.id, was.dataset.do];
     seg.hidden = !two || !takes.open; end.hidden = !two; start.hidden = Boolean(two); both.hidden = Boolean(two) || !takes.open || !o; if (o) both.textContent = `Keep ${ways.here} and ${o.name}`; if (two) choice(seg, two.names, two.shown, k => ways.show(k, { play: true }));
-    words.textContent = two ? 'Two whole versions of this song. Each keeps its own changes and its own Undo. The one you do not see is kept in this browser only.' : 'A second version of the whole song to try things in. This one stays as it is.'; words.hidden = !two && Boolean(o);
+    words.textContent = two ? placed('Two whole versions of this song. Each keeps its own changes and its own Undo. The one you do not see is kept in this browser only.') : 'A second version of the whole song to try things in. This one stays as it is.'; words.hidden = !two && Boolean(o);
     head.hidden = picture.hidden = whole.hidden = list.hidden = !o; from.hidden = l.length < 2; if (!o) return list.replaceChildren(); choice(from, l.map(x => x.name), l.indexOf(o), k => { chosen = ways.others[k]?.key; draw(); });
     const all = rows(p, o.project).map(([i, j]) => ({ i, j, diff: i === null || j === null ? null : differing(p, i, o.project, j) })), same = k => new Set(all.filter(r => r.diff && !r.diff.length).map(r => r[k])); picture.replaceChildren(strip(p, ways.here, same('i')), strip(o.project, o.name, same('j'))); let before = -1;
     const about = hunks(o.project, p).filter(h => STAYS.has(h.kind)).map(h => h.text); whole.hidden = !about.length; whole.textContent = `In the whole song, here against ${o.name.toLowerCase()}: ${about.slice(0, 4).join('; ')}${about.length > 4 ? `; and ${about.length - 4} more` : ''}. This stays as it is when you take a section.`;

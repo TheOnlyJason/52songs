@@ -29,3 +29,5 @@
 .chat .change .lists > p { margin: 6px 0 0; }
 .chat .change summary { cursor: pointer; min-height: 24px; }
 @media (pointer: coarse) { .chat .change summary { min-height: 44px; display: flex; align-items: center; } }
+.chat .rest { margin-top: 2px; } .chat .rest summary { cursor: pointer; color: var(--dim); min-height: 24px; } .chat .rest .text { margin-top: 4px; }
+@media (pointer: coarse) { .chat .rest summary { min-height: 44px; display: flex; align-items: center; } }

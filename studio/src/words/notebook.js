@@ -2,7 +2,9 @@ import { addClip, addPattern, index, prepare, setNotes } from '../model.js';
 import { build as styled, styleOf } from '../rack/styles.js';
 import { plan } from '../arrange/forms.js';
 import { build } from '../arrange/build.js';
-import { melodyFor } from './tunes.js';
+import { homeAt } from '../arrange/home.js';
+import { homeward, melodyFor, rested } from './tunes.js';
+import { chordsFor } from '../ghost/compose.js';
 import { weight } from './fit.js';
 import { linesOf, sounding } from '../score.js';
 import { parseKey } from '../theory.js';
@@ -45,11 +47,11 @@ const RANGE = { verse: [57, 72, 64], other: [57, 72, 65], pre: [60, 74, 66], bri
 /** enough to sing the longest line without haste, and to breathe */
 export function room(p, lines) { const spb = 60 / p.bpm, most = Math.max(...lines.map(l => spoken(l).length)), need = most * 0.27 + 1.05; let bars = p.bar * spb >= 4.6 ? 0.5 : 1; while (bars * p.bar * spb < need) bars *= 2; return bars; }
 /** one try at a tune for the lines of a part, a note for each syllable: the second pair of lines is sung like the first, a line that begins with the same words begins with the same figure, questions stay open and answers come home, and the title has the one highest note */
-function attempt(q, id, part, S, seed, up = 0) {
+function attempt(q, id, part, S, seed, up = 0, roof = 79) {
   const [lo, hi, middle] = RANGE[part.kind], mid = middle + up + [0, 2, -2, 1][(seed >> 1) % 4], leap = [1.5, 2.6, 3.6][Math.floor(seed / 3) % 3], spb = 60 / q.bpm, size = room(q, part.lines) * q.bar, len = R(size - Math.max(0.45 / spb, 0.4)), out = [], made = [], own = part.lines.map(plain), title = part.kind !== 'hook' ? -1 : Math.max(own.findIndex((l, i) => own.indexOf(l) !== i), 0), first = l => l.split(' ')[0]; let prev = null, groove = null;
   part.lines.forEach((text, k) => {
     const syl = spoken(text).filter(s => s.w !== '~'); if (!syl.length) return; const same = made.find(m => m?.text === own[k]), pair = k % 4 === 2 ? made[k - 2] : k % 4 === 3 ? null : k >= 4 ? made[k - 4] : null, begins = made.findLast(m => m && first(m.text) === first(own[k])), twin = same || pair || begins, near = twin && k !== title ? twin.notes : null, from = S.t + k * size, end = k === part.lines.length - 1 || k % 2 === 1;
-    const l = melodyFor(q, syl, { from, len, lo, hi: k === title ? Math.min(hi + 3, 79) : hi - (title >= 0 ? 1 : 0), mid: mid + (part.kind === 'verse' && k >= part.lines.length / 2 ? 1 : 0), prev, home: id, like: near, groove: made[0] && groove, peak: k === title ? 6 : 2.5, sung: true, close: end, leap }, WAY[part.kind] + (k % 2 && !near ? 1 : 0) + seed % 3, seed * 13 + k * 7); prev = l.at(-1).n; made[k] = { text: own[k], syl, notes: l.map((m, j) => ({ ...m, at: m.t - from, heavy: syl[j].heavy })) }; groove ||= made[k].notes.filter(m => m.heavy === 2).map(m => m.at);
+    const l = melodyFor(q, syl, { from, len, lo, hi: k === title ? Math.min(hi + 3, roof) : hi - (title >= 0 ? 1 : 0), mid: mid + (part.kind === 'verse' && k >= part.lines.length / 2 ? 1 : 0), prev, home: id, like: near, groove: made[0] && groove, peak: k === title ? 6 : 2.5, sung: true, close: end, leap }, WAY[part.kind] + (k % 2 && !near ? 1 : 0) + seed % 3, seed * 13 + k * 7); prev = l.at(-1).n; made[k] = { text: own[k], syl, notes: l.map((m, j) => ({ ...m, at: m.t - from, heavy: syl[j].heavy })) }; groove ||= made[k].notes.filter(m => m.heavy === 2).map(m => m.at);
     l.forEach((m, j) => out.push({ t: R(m.t - S.t), l: m.l, n: m.n, v: 1, w: `${syl[j].w}${syl[j].join ? '-' : ''}`, ...(j ? {} : { br: k === title ? 2 : 1 }) }));
   }); return { notes: out, lines: made.filter(Boolean), title: made[title] };
 }
@@ -79,22 +81,34 @@ export function marks(p, lines, hook = false, title = null) {
 function rubs(q, id, notes, S) { let sum = 0; for (const t of q.tracks) if (t.kind === 'notes' && t.id !== id && !t.mute && t.role !== 'fx') for (const h of sounding(q, t.id, S.t, S.t + S.len)) for (const m of notes) { const a = Math.max(h.t - S.t, m.t), z = Math.min(h.t - S.t + h.m.l, m.t + m.l), d = m.n - h.n; if (z - a > 0.2 && (Math.abs(d) === 1 || d === 13 || d === -11)) sum += z - a; } return sum; }
 const apart = (a, b) => a.filter((m, j) => !b[j] || Math.abs(m.t - b[j].t) > 0.02 || m.n !== b[j].n).length / a.length;
 /** of three dozen tries the one with the fewest marks. nth: every search ends at the same best tune, so another tune is the next best that a listener would tell from those before it */
-function tuneOf(q, id, part, S, seed, nth = 0) {
-  if (!nth) { let best = null; for (let k = 0; k < 36; k++) { const a = attempt(q, id, part, S, seed + k), own = marks(q, a.lines, part.kind === 'hook', a.title); if (best && own >= best.bad) continue; const bad = own + rubs(q, id, a.notes, S) * 3; if (!best || bad < best.bad) best = { ...a, bad }; } return best.notes; }
-  const all = Array.from({ length: 48 }, (_, k) => { const a = attempt(q, id, part, S, seed + k, k < 24 ? 0 : k % 2 ? 4 : -3); return { notes: a.notes, bad: marks(q, a.lines, part.kind === 'hook', a.title) + rubs(q, id, a.notes, S) * 3 }; }).sort((a, b) => a.bad - b.bad), had = [tuneOf(q, id, part, S, seed)];
+function tuneOf(q, id, part, S, seed, nth = 0, roof = 79) {
+  if (!nth) { let best = null; for (let k = 0; k < 36; k++) { const a = attempt(q, id, part, S, seed + k, 0, roof), own = marks(q, a.lines, part.kind === 'hook', a.title); if (best && own >= best.bad) continue; const bad = own + rubs(q, id, a.notes, S) * 3; if (!best || bad < best.bad) best = { ...a, bad }; } return best.notes; }
+  const all = Array.from({ length: 48 }, (_, k) => { const a = attempt(q, id, part, S, seed + k, k < 24 ? 0 : k % 2 ? 4 : -3, roof); return { notes: a.notes, bad: marks(q, a.lines, part.kind === 'hook', a.title) + rubs(q, id, a.notes, S) * 3 }; }).sort((a, b) => a.bad - b.bad), had = [tuneOf(q, id, part, S, seed, 0, roof)];
   const far = a => Math.min(...had.map(b => apart(a.notes, b))); while (had.length <= nth) had.push((all.find(a => far(a) >= 0.4) || all.reduce((a, b) => far(b) > far(a) ? b : a)).notes); return had[nth];
 }
 
 const barsOf = (p, part) => Math.max(Math.ceil(part.lines.length * room(p, part.lines) / 4 - 1e-6) * 4, 4), edge = p => p.bar * 60 / p.bpm > 3.2 ? 2 : 4;
 /** in seconds, without building the song */
 export function lasts(parts, style) { const p = styled({ style, title: 'x', week: 'x', ...(styleOf(style).bpm ? { bpm: styleOf(style).bpm } : {}) }); return parts.length ? (parts.reduce((n, x) => n + barsOf(p, x), 0) + 2 * edge(p)) * p.bar * 60 / p.bpm : 0; }
+const TONICS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], higher = (key, d) => d ? key.replace(/^\S+/, TONICS[mod(parseKey(key).tonic + d)]) : key;
 /** parts: as `order` gives them */
 export function songFrom(parts, { style = 'pop', title = 'My song', week, seed = 1, nth = 0, own = null } = {}) {
   const look = styleOf(style), base = prepare(styled({ style, title, week, ...(own ? { own } : {}), ...(look.bpm ? { bpm: look.bpm } : {}) })), form = { id: 'pop', parts: [{ kind: 'intro', name: 'Intro', secs: 7, opt: 0 }, ...parts.map(p => ({ kind: p.kind === 'other' ? 'verse' : p.kind, name: p.name, secs: 20, opt: 0 })), { kind: 'outro', name: 'Outro', secs: 7, opt: 0 }] }, P = plan(base, { form, seconds: Math.max(parts.length * 20 + 14, 30), event: null });
   const names = form.parts.map(p => p.name), sections = names.map(name => P.sections.find(s => s.name === name)).filter(Boolean), lead = base.tracks.find(t => t.role === 'lead') || base.tracks.find(t => t.role === 'vocal'), aside = new Set(base.tracks.filter(t => /^(?:backing|counter)$/.test(t.role)).map(t => t.id)); sections.forEach(s => { const part = parts.find(p => p.name === s.name); s.bars = part ? barsOf(base, part) : edge(base); s.play = s.play.filter(id => id !== lead.id && !aside.has(id)); });
-  let q = build(base, { ...P, sections }); if (!index(q).tracks.has(lead.id)) q = { ...q, tracks: [...q.tracks, lead] }; const loops = new Map(); parts.forEach((part, k) => {
-    const S = q.sections.find(s => s.name === part.name), key = part.kind === 'hook' ? part.lines.map(plain).join('/') : `${k}`; let id = loops.get(key); if (!id) { const notes = tuneOf(q, lead.id, part, S, seed * 31 + k * 101, nth); [q, id] = addPattern(q, lead.id, R(S.len), `${OWN}${part.name}`); q = setNotes(q, id, notes.map((m, i) => ({ ...m, i }))); loops.set(key, id); } [q] = addClip(q, id, S.t);
-  }); return prepare(q);
+  // the plan may close with a "Last line" that nobody has written words for: how the song comes home stands there
+  const final = sections.findLast(s => s.kind === 'hook'), coda = P.sections.findLast(s => s.kind === 'hook' && s.ending); if (final && !final.ending && coda) final.ending = coda.ending;
+  let q = build(base, { ...P, sections }); if (final) q = homeAt(q, q.sections.find(s => s.name === final.name), final.lift || 0); if (!index(q).tracks.has(lead.id)) q = { ...q, tracks: [...q.tracks, lead] }; const loops = new Map(), keyOf = (part, k) => part.kind === 'hook' ? part.lines.map(plain).join('/') : `${k}`, liftOf = part => sections.find(s => s.name === part.name).lift || 0; parts.forEach((part, k) => {
+    // the band plays the last chorus of some styles higher: the tune goes along, and may still reach no higher than G5 there
+    const S = q.sections.find(s => s.name === part.name), key = keyOf(part, k), lift = liftOf(part); let { id, at } = loops.get(key) || {}; if (!id) { const most = Math.max(...parts.filter((o, i) => keyOf(o, i) === key).map(liftOf)), notes = tuneOf({ ...q, key: higher(q.key, lift) }, lead.id, part, S, seed * 31 + k * 101, nth, 79 - Math.max(most - lift, 0)); [q, id] = addPattern(q, lead.id, R(S.len), `${OWN}${part.name}`); q = setNotes(q, id, notes.map((m, i) => ({ ...m, i }))); at = lift; loops.set(key, { id, at }); } [q] = addClip(q, id, S.t, lift - at ? { tr: lift - at } : {});
+  }); return prepare(cameHome(q, lead.id, parts, sections));
+}
+/** The band brings the last chorus home where the ones before stay open. Its tune was written for the first one, so its last line gets an ending of its own there */
+function cameHome(q, id, parts, sections) {
+  const k = parts.findLastIndex(p => p.kind === 'hook'); if (k < 0) return q; const part = parts[k], S = q.sections.find(s => s.name === part.name), lift = sections.find(s => s.name === part.name).lift || 0, p = { ...q, key: higher(q.key, lift) }, { tonic } = parseKey(p.key), end = S.t + S.len, last = chordsFor(q, end - q.bar, end)(q.bar - 0.1); if (last?.root !== tonic) return q;
+  const clip = index(q).lanes.get(id).find(c => Math.abs(c.t - S.t) < 1e-3), tr = clip.tr || 0, { notes } = index(q).pats.get(clip.p), from = notes.findLastIndex(m => m.br), line = notes.slice(from), syl = spoken(part.lines.findLast(l => spoken(l).length)).filter(s => s.w !== '~'); const alone = index(q).uses.get(clip.p).length < 2; if (syl.length !== line.length) return q;
+  const sung = line.map(m => ({ ...m, t: m.t + S.t, n: m.n + tr })), hi = Math.max(...notes.map(m => m.n)) + tr, now = rested(p, mod(sung.at(-1).n) === tonic ? sung : homeward(p, sung, syl, { prev: from ? notes[from - 1].n + tr : null, home: id, lo: RANGE.hook[0], hi }), hi), all = [...notes.slice(0, from), ...line.map((m, j) => ({ ...m, n: now[j].n - tr }))].map((m, i) => ({ ...m, i })); if (alone) return setNotes(q, clip.p, all);
+  // a loop of its own in any case: "Other tunes" finds the loops of another try by their names
+  const [w, own] = addPattern(q, id, R(S.len), `${OWN}${part.name}`); return setNotes({ ...w, clips: w.clips.map(c => c.id === clip.id ? { ...c, p: own } : c) }, own, all);
 }
 /** The words may have been changed since, and the band as well: both stay. make: songFrom for these parts */
 export function retuned(p, parts, make) {

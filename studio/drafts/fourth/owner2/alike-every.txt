@@ -1,0 +1,40 @@
+trap: 142 BPM, D minor, 122 s | Hook 1 8, Verse 1 16, Build 4, Hook 2 8, Verse 2 8, Breakdown 8, Hook 3 16, Outro 4 | begins 808+Drums+Melody+Keys+Dark choir | ends 808+Drums+Melody+Keys+Dark choir | bass hook 0 8 3 10; verse 0 0 5 5
+pop: 118 BPM, C major, 140 s | Intro 4, Verse 1 8, Verse 2 8, Pre-Chorus 4, Chorus 1 16, Bridge 9, Chorus 2 16, Outro 4 | begins Piano+Soft pad | ends Drums+Bass+Melody+Piano+Soft pad | bass hook 2 4 5 4; verse 2 2 9 9
+lofi: 78 BPM, Db major, 175 s | Intro 4, Hook 1 8, Verse 1 8, Build 4, Hook 2 8, Verse 2 8, Breakdown 9, Hook 3 8 | begins Melody+Electric piano | ends Melody+Electric piano | bass hook 0 4 9 5; verse 9 9 2 2
+house: 124 BPM, E minor, 128 s | Intro 4, Verse 1 8, Pre-Chorus 1 4, Chorus 1 8, Verse 2 8, Pre-Chorus 2 4, Chorus 2 8, Bridge 8, Chorus 3 8, False ending 2, Once more 4 | begins Drums+Pad | ends Drums+Bass+Melody+Piano+Pad+Second tune | bass hook - - - -; verse 0 0 5 5
+rnb: 70 BPM, E major, 209 s | Intro 4, Verse 1 8, Verse 2 8, Pre-Chorus 4, Chorus 1 8, Bridge 9, Chorus 2 16, Outro 4 | begins Electric piano+Soft voices | ends Sub bass+Melody+Electric piano+Soft voices | bass hook 4 5 4 9; verse 5 4 2 7
+boombap: 90 BPM, A minor, 181 s | Intro 4, Hook 1 8, Verse 1 8, Build 4, Hook 2 8, Verse 2 8, Breakdown 8, Hook 3 16, Outro 4 | begins Piano chops+Strings | ends Drums+Upright bass+Melody+Piano chops+Jazz guitar+Strings+Second tune | bass hook 8 7 0 10; verse 0 0 3 3
+drill: 141 BPM, Bb minor, 123 s | Hook 1 8, Verse 1 16, Build 4, Hook 2 16, Verse 2 8, Breakdown 8, Hook 3 8, Outro 4 | begins 808+Drums+Melody+Short strings+Bells+Choir | ends Melody+Short strings+Choir | bass hook 0 0 8 7; verse - - - -
+afro: 104 BPM, E minor, 148 s | Chorus 1 8, Verse 1 8, Pre-Chorus 4, Chorus 2 8, Verse 2 8, Bridge 8, Chorus 3 16, Last line 4 | begins Drums+Bass+Melody+Soft keys+Nylon guitar+Strings | ends Drums+Bass+Melody+Soft keys+Nylon guitar+Strings+Second tune | bass hook 0 8 3 10; verse 5 5 0 0
+reggaeton: 94 BPM, E minor, 153 s | Intro 4, Verse 1 8, Build 4, Hook 1 8, Verse 2 8, Breakdown 8, Hook 2 16, Outro 4 | begins Melody+Nylon guitar+Strings | ends Drums+Bass+Melody+Nylon guitar+Strings | bass hook 0 10 8 7; verse 8 8 3 3
+poppunk: 172 BPM, A major, 124 s | Intro 8, Verse 1 16, Pre-Chorus 1 4, Chorus 1 16, Verse 2 8, Pre-Chorus 2 4, Chorus 2 8, Bridge 9, Chorus 3 16 | begins Lead guitar+Organ | ends Drums+Bass+Lead guitar+Loud guitars+Clean guitar+Organ+Second tune+Glockenspiel | bass hook 5 5 7 7; verse - - - -
+ballad: 72 BPM, D major, 217 s | Verse 1 8, Chorus 1 8, Verse 2 8, Pre-Chorus 4, Chorus 2 8, Bridge 9, Chorus 3 16, Outro 4 | begins Bass+Melody+Piano | ends Bass+Melody+Piano | bass hook 5 7 4 9; verse 0 0 9 9
+synthwave: 102 BPM, B minor, 151 s | Chorus 1 8, Verse 1 8, Pre-Chorus 4, Chorus 2 8, Verse 2 8, Bridge 8, Chorus 3 16, Outro 4 | begins Drums+Bass+Lead+Wide chords+Arpeggio+Choir | ends Drums+Bass+Lead+Wide chords+Arpeggio+Choir | bass hook 5 7 8 0; verse 0 0 8 8
+dnb: 174 BPM, Eb minor, 156 s | Intro 8, Verse 1 16, Verse 2 8, Pre-Chorus 4, Chorus 1 24, Bridge 9, Chorus 2 32, Outro 12 | begins Electric piano+Pad | ends Growl bass+Melody+Electric piano+Pad | bass hook - - 7 7; verse 8 8 7 7
+disco: 116 BPM, Bb minor, 126 s | Intro 4, Verse 1 8, Pre-Chorus 1 4, Chorus 1 8, Verse 2 8, Pre-Chorus 2 4, Chorus 2 8, Bridge 9, Chorus 3 8 | begins Drums+Organ | ends Melody+Choppy guitar+Electric piano+Organ+Glockenspiel | bass hook 5 7 8 7; verse 0 0 5 5
+amapiano: 112 BPM, F# minor, 156 s | Intro 4, Verse 1 8, Pre-Chorus 1 4, Chorus 1 8, Verse 2 8, Pre-Chorus 2 4, Chorus 2 8, Bridge 9, Chorus 3 16, Outro 4 | begins Drums+Piano+Marimba+Strings | ends Drums+Log drum+Melody+Piano+Marimba+Strings+Second tune | bass hook - - - 10; verse 8 8 3 3
+folk: 96 BPM, A major, 143 s | Chorus 1 8, Verse 1 8, Pre-Chorus 4, Chorus 2 8, Verse 2 8, Bridge 9, Chorus 3 8, Outro 4 | begins Drums+Bass+Melody+Guitar+Banjo+Accordion | ends Bass+Melody+Guitar+Banjo+Accordion+Second tune | bass hook 5 0 7 9; verse 0 0 9 9
+
+of 16 songs
+mode: 10x minor, 6x major
+instruments by name: 16x Drums, 16x Second tune, 16x Transitions, 14x Melody, 10x Bass, 6x Glockenspiel, 5x Strings, 4x Piano, 4x Electric piano, 3x Nylon guitar, 3x Kalimba, 3x Organ, 3x Harp, 3x Marimba, 2x 808, 2x Guitar
+sounds: 16x fx: Transitions, 6x keys: real-celesta, 5x chords: real-grand, 5x pad: real-strings-slow, 5x backing: real-oohs, 5x keys: real-glockenspiel, 4x backing: real-clarinet, 4x bass: real-upright, 4x chords: real-tine, 3x lead: Melody, 3x bass: real-finger-bass, 3x keys: real-nylon, 3x keys: real-kalimba, 3x keys: real-harp, 3x keys: real-marimba, 2x bass: 808, 2x drums: live-pop-kick+live-pop-snare+live-hand-claps, 2x keys: real-clean-guitar, 2x bass: Bass, 2x pad: Pad, 2x lead: real-vibraphone, 1x drums: kick-trap+clap-808+hat-trap, 1x keys: real-grand-dark, 1x pad: Dark choir, 1x lead: real-alto-sax, 1x pad: Soft pad
+forms: 3x Intro, Verse, Verse, Pre-Chorus, Chorus, Bridge, Chorus, Outro || 2x Hook, Verse, Build, Hook, Verse, Breakdown, Hook, Outro || 2x Intro, Verse, Pre-Chorus, Chorus, Verse, Pre-Chorus, Chorus, Bridge, Chorus || 2x Chorus, Verse, Pre-Chorus, Chorus, Verse, Bridge, Chorus, Outro || 1x Intro, Hook, Verse, Build, Hook, Verse, Breakdown, Hook || 1x Intro, Verse, Pre-Chorus, Chorus, Verse, Pre-Chorus, Chorus, Bridge, Chorus, False ending, Once more || 1x Intro, Hook, Verse, Build, Hook, Verse, Breakdown, Hook, Outro || 1x Chorus, Verse, Pre-Chorus, Chorus, Verse, Bridge, Chorus, Last line || 1x Intro, Verse, Build, Hook, Verse, Breakdown, Hook, Outro || 1x Verse, Chorus, Verse, Pre-Chorus, Chorus, Bridge, Chorus, Outro || 1x Intro, Verse, Pre-Chorus, Chorus, Verse, Pre-Chorus, Chorus, Bridge, Chorus, Outro
+hook over the bass (steps of twelve from the key): 2x 0 8 3 10 | 1x 2 4 5 4 | 1x 0 4 9 5 | 1x - - - - | 1x 4 5 4 9 | 1x 8 7 0 10 | 1x 0 0 8 7 | 1x 0 10 8 7 | 1x 5 5 7 7 | 1x 5 7 4 9 | 1x 5 7 8 0 | 1x - - 7 7 | 1x 5 7 8 7 | 1x - - - 10 | 1x 5 0 7 9
+last section: 10x Outro 4, 1x Hook 3 8, 1x Once more 4, 1x Last line 4, 1x Chorus 3 16, 1x Outro 12, 1x Chorus 3 8 | bridge or break: 8x Bridge 9, 4x Breakdown 8, 3x Bridge 8, 1x Breakdown 9
+tune of the hook, notes in a bar: 3x 3.5, 2x 3.8, 2x 3.9, 2x 3.1, 1x 3, 1x 2.8, 1x 3.3, 1x 3.4, 1x 4.6, 1x 2.5, 1x 2.9
+tune of the hook, range in semitones: 8x 12, 3x 10, 2x 13, 2x 14, 1x 15
+tune of the hook, highest note in bar: 11x 7, 3x 5, 2x 6
+tune of the hook, begins on beat (0 = the one): 15x 0, 1x 0.5
+tune of the hook, ends on (0 = home): 4x 2, 3x 0, 3x 7, 2x 11, 1x 1, 1x 3, 1x 5, 1x 10
+tune of the hook, rhythm bar by bar, same letter = same rhythm: 2x ABABABGH, 1x ABADADGB, 1x ABCBEFGH, 1x ABADADGH, 1x AACDAAGH, 1x ABABEBAB, 1x ABABABAH, 1x ABCDABGH, 1x ABCBABGH, 1x ABCDAFFB, 1x ABADABGB, 1x ABCDABCD, 1x ABCDABAH, 1x ABADABGH, 1x ABCBABAB
+tune of the hook, longest rest in beats: 9x 1.5, 4x 1.0, 2x 2.0, 1x 4.0
+noises at the seams, in how many songs: 13x Falling noise at the start of Verse, 11x Riser before the end of Bridge, 11x Reverse cymbal before the end of Bridge, 10x Crash at the start of Chorus, 8x Falling noise at the start of Bridge, 5x Crash at the start of Hook, 5x Reverse cymbal before the end of Breakdown, 3x Reverse cymbal before the end of Intro, 1x Riser before the end of Breakdown, 1x Crash at the start of Last line
+drums: same bars, counted from the key: middle 0 %, most 7 % (120 pairs)
+bass: same bars, counted from the key: middle 13 %, most 42 % (120 pairs)
+lead: same bars, counted from the key: middle 4 %, most 18 % (120 pairs)
+keys: same bars, counted from the key: middle 0 %, most 13 % (120 pairs)
+pad: same bars, counted from the key: middle 11 %, most 98 % (105 pairs)
+backing: same bars, counted from the key: middle 5 %, most 50 % (120 pairs)
+fx: same bars, counted from the key: middle 80 %, most 100 % (120 pairs)
+chords: same bars, counted from the key: middle 0 %, most 47 % (105 pairs)
