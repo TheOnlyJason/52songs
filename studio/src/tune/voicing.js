@@ -81,12 +81,13 @@ export class Voicing {
     const n = this.notes.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > HEARD).length, far = P.bent(was, this.notes); app.say(`In tune with ${app.project.key}: ${n} of ${was.length} notes moved${far ? '. Many had to move far, so this tune may be in another key' : ''}`, far ? { label: 'Undo', now: true, run: () => app.undo() } : show, 9000); return true;
   }
 
+  /** false: nothing was done, and the take is as it was sung; 'already': nothing had to be done */
   async finish(clip, x = P.USUAL, tell = (...a) => this.app.say(...a), { tuned = true, seated = true } = {}) {
     const { app } = this, before = app.project, sitting = app.readOnly || !seated ? [] : bring('tune/seat.js').then(async m => [m.levelled, await m.seat(before, clip)]).catch(e => { console.error(e); return []; }), show = await this.open(clip); if (!show) return false; const w = tuned ? await this.place() : { up: 0, also: q => q }; if (!w) return false; const { turn } = this; if (seated) tell('Listening to it with the band', null, 0); const [levelled, sits] = await sitting; if (this.turn !== turn || !this.now) return false;
     const n = this.now, was = this.notes, mean = l => l.reduce((s, v) => s + Math.abs(v), 0) / l.length, clipG = n.c?.g ?? 1, level = sits && Math.abs(sits.g / clipG - 1) > 0.02;
     const loud = level ? `${Math.abs(Math.round(20 * Math.log10(sits.g / clipG)))} dB ${sits.g > clipG ? 'louder' : 'softer'}` : '';
     if (!tuned) { this.edit('as I sang it', () => this.found, { k: 1, x: undefined, up: 0, clean: 0, also: q => level ? levelled(q, n.q.id, sits.g) : q }); tell(`This is how you sang it${loud ? '. Only the level is fitted to the band' : ''}`, null, 7000); return true; }
-    const next = this.inPlace(n, was, w, x); if (!this.edit('make a recording sit in the song', () => next, { x, up: w.up, also: q => w.also(level ? levelled(q, n.q.id, sits.g) : q) })) { tell('It sits in the song already', show, 7000); return false; }
+    const next = this.inPlace(n, was, w, x); if (!this.edit('make a recording sit in the song', () => next, { x, up: w.up, also: q => w.also(level ? levelled(q, n.q.id, sits.g) : q) })) { tell('It sits in the song already', show, 7000); return 'already'; }
     const count = next.filter((o, i) => Math.abs(P.pitch(o) - P.pitch(was[i])) > HEARD).length, far = P.bent(was, next), moved = Math.round(mean(next.map((o, i) => P.at(o) - P.at(was[i]))) * 1000);
     if (count && !far && !settings.get().straightened) {
       settings.set({ straightened: true }); tell(`I have straightened ${count} ${count === 1 ? 'note' : 'notes'}${moved ? ' and put them on the beat' : ''}. Leave it as you sang it?`, { label: 'As I sang it', now: true, run: () => this.finish(clip, x, tell, { tuned: false, seated: false }) }, 14000); return true;
