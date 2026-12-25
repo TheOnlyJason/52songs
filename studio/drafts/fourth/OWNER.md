@@ -162,3 +162,71 @@ What was theirs stayed theirs: "say you instead of she" and "in the last chorus 
 ## How far to trust the second part
 
 The same models as before, without ears; the owner knew the first evening only from two sentences in the task. The beginning of the song (humming, R&B, the form, the two lines) I played myself with the page's own buttons, only the title was set by script. The memory was invented by the tester and is better told than most people would tell it: with "idk, she left" as an answer it has not been tried. The nine minutes the TikToker waited for Claude were a delay of my relay, not of the page. The "at most 18.3 dB" is the page's own number.
+
+---
+
+# Third part: the same table again, and what the eye sees
+
+On 2b1d291f, built, after the Ghostwriter's whole songs and the Arranger's gestures. Made the same way with `alike.cjs`: ten of R&B, each of the 16 styles once, and this time six of lo-fi and six of ballad beside them. Read from the notes, not heard. Lists and pictures: `seen/`.
+
+## The table, old beside new
+
+| in how many of 26 (R&B 10, styles 16) | Christmas Day, 1ab7acdb | now, 2b1d291f |
+|---|---|---|
+| riser and reversed cymbal into the last hook | 20 | **0** |
+| falling noise on the verse | 21 | **0** |
+| a row "Transitions" | 26 | **4** |
+| a bridge or break before the last hook | 25 | **11** |
+| in a minor key | 14 | 14 |
+| bass, the same bars in two R&B songs, middle | 30 % | 23 % |
+| highest note of the hook in bar 7 | 18 | **17** |
+| the hook begins on the one | 22 (19 in a second run) | 23 |
+| the tune begins before the bar line | 0 | **0** |
+| "Second tune", in the 16 styles | 16 | 16 |
+| drums among the rows | 26 | 26 |
+| **the last section is called "Outro"** | 15 | **26** |
+
+| | lo-fi, 6 | ballad, 6 |
+|---|---|---|
+| highest note of the hook in bar 7 | 1 (four times in bar 5) | 3 |
+| the hook begins on the one | 1 | 2 |
+| noises at the seams | none | in 3 songs one or two |
+| bridge or break | 1 | 4 |
+| last section "Outro" | 6 | 6 |
+| the tune begins before the bar line | 0 | 0 |
+
+The noises, the cheapest signature, are gone. The bridge is no longer a law. One new habit has come in: every single one of the 38 songs ends in an "Outro", of 2, 4 or 8 bars. And three things about the tune have not moved at all: the highest note late, the beginning on the one, never a note before the bar. Lo-fi shows that it can be otherwise.
+
+**In three sentences.** Whoever gets ten R&B songs in a row would, by these numbers, no longer say "the same song again", but also not yet "a year of songs": it is one maker with five bands. What gives the maker away first is no longer the noise at the seam but the hook itself: it starts square on the one, goes up in pairs of bars and reaches its top just before the end, in two songs out of three; after that the end, which always is one. Ten lo-fi songs in a row would come nearer to a year than ten of R&B, because more of them were written whole and their hooks begin beside the beat.
+
+## The same songs as the eye sees them
+
+Ten R&B songs, one a week: `seen/ten-rnb.png`. Ten styles, trap to pop punk: `seen/ten-styles.png`. The wall after ten weeks: `seen/wall.png`. Made with `seen.cjs`.
+
+**In the timeline they are one song.** From ten styles, side by side, I cannot tell trap from house without reading. Why, in numbers:
+
+| | of 20 songs |
+|---|---|
+| first row: drums, red | 20 |
+| second row: bass, green | 18 |
+| third row: the tune, yellow | 18 |
+| fourth row: chords, violet | 18 |
+| every hook yellow, everything else grey | 20 |
+| a block called "Beat" | 19 |
+| blocks that repeat the name of their row ("Melody, verse", "Melody, build") | in all |
+
+The colours follow the role, not the song. That is a help inside one song, and the reason why all of them are one picture. The third R&B song shows how little it takes: its drums play only in the last hook, and one finds it at once among the ten, by the hole at the top left. But the row "Drums" still stands first there, empty over 39 bars.
+
+**On the wall they are ten songs already.** The cover does it: a colour and the line of the tune. Song 7 and song 3 differ at a glance. Two things pull it back: the colour goes with the band, so songs with the same band share it (7 and 9 blue, 5 and 8 green); and the names, "My R&B song", "My R&B song 2" to "My R&B song 10". The eye finds the picture, the mouth has no word for it.
+
+**What it would need, cheapest first**
+
+1. **The cover comes along into the song.** Small beside the name at the top, and in the song menu, where there are only words today. It exists, nothing has to be drawn anew.
+2. **The hook wears the colour of the cover** instead of the same yellow in every song: the strip of sections, the line "Whole song", perhaps the button of the week. One colour per song, the colours of the roles stay, as one knows them from FL Studio. This alone would tell song 7 from song 3 in the timeline.
+3. **Rows in the order in which they come in**, the person's own tune first. Song 3 would begin with organ and voice, and the drums would stand below, where they belong there. Today every song begins with a red row, also one without drums.
+4. **Blocks without the name of their row.** "Melody, verse" beside "Melody", under "Verse 1", says the same thing three times. Without words the notes become visible, and those are different in every song.
+5. **A name that is not a number.** As soon as there are words: the first line of the hook, as the clip does it already. Before that the key and the mood would do better than a number: "Slow one in A minor". A number is what one gives to things that are alike.
+
+1 and 2 together are small and would change most. 3 needs care: whoever knows where the drums stand looks for them there.
+
+**How far to trust this.** "One maker with five bands" is a reading of counts; nobody has listened to ten songs in a row, and somebody should, with a pen. The pictures are real. These are songs that nobody has touched: with an own tune, own words and Claude's changes they drift apart, in the ear more than on the screen.

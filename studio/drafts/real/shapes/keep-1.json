@@ -1,0 +1,136 @@
+[
+ {
+  "id": "trap-0",
+  "shape": "a",
+  "hook": "F5!:2 C5:.5 Eb5':.5 C5:1 | Ab4:2 -:1 C5:.5 Eb5':.5 | Ab5!:2 Eb5:.5 F5':.5 Eb5:1 | Bb4:2 -:1 C5:.5 Eb5':.5 | F5!:2 C5:.5 Eb5':.5 C5:1 | Ab4:1 Db5:1 -:1 C5:.5 Eb5':.5 | Eb5!:2 Bb4:.5 C5':.5 Ab4:1 | G4:2 -:1 C5:.5 E5':.5",
+  "answer": "-:4 | -:2 F5':.5 Db5':.5 -:1 | -:4 | -:2 G5':.5 F5':.5 -:1 | -:4 | -:2 F5':.5 Db5':.5 -:1 | -:4 | -:2 G5':.5 E5':.5 -:1",
+  "last": {
+   "7": "Ab5!:1.5 Eb5:.5 G5:1 E5:1",
+   "8": "F5:3 -:1"
+  },
+  "note": "Every line takes the small C-Eb of the tune as its run-up, the fall of a fourth stands on Ab in bar 3, and from there each return lies lower until the hook ends dark on G4."
+ },
+ {
+  "id": "lofi-0",
+  "shape": "a",
+  "hook": "G5!:1 F5:.5 Eb5:1.5 -:1 | D5:1 C5':.5 Bb4:.5 -:1 Bb4:.5 D5:.5 | F5!:1 Eb5:.5 D5:1.5 -:1 | C5:1 Bb4':.5 G4:.5 -:1 C5:.5 Eb5:.5 | G5!:1 F5:.5 Eb5:1.5 -:1 | F5:1 D5':.5 Bb4:.5 -:1 Bb4:.5 D5:.5 | F5!:1 Eb5:.5 D5:1 Bb4:.5 Eb5:1 | Ab5!:2 -:1 C5:.5 Eb5:.5",
+  "answer": "-:4 | -:2 F5':.5 D5':.5 -:1 | -:4 | -:2 G5':.5 Eb5':.5 -:1 | -:4 | -:2 F5':.5 D5':.5 -:1 | -:4 | -:2 Eb5':.5 C5':.5 -:1",
+  "last": {
+   "7": "F5!:1 G5:.5 Bb5!:1 G5':.5 F5:1",
+   "8": "Eb5:3 -:1"
+  },
+  "note": "The two rising notes stand before the bar line so that the long note falls on the one; the third time the line does not sink but leaps a fourth to Ab, the last word, over a subdominant that leads round again.",
+  "chords": "Fm9 | Bb13 | Ebmaj7 | Cm7 | Fm9 | Bb7 | Ebmaj7 | Ab6"
+ },
+ {
+  "id": "lofi-2",
+  "shape": "b",
+  "hook": "Eb5!:1 -:.5 C5:.5 Eb5:1 -:1 | D5:.5 Bb4:1.5 -:1.5 C5:.5 | Eb5!:1 -:.5 C5:.5 Ab5!:2 | G5:.5 Eb5:1.5 -:1.5 C5:.5 | Eb5!:1 -:.5 C5:.5 Eb5:1 -:1 | F5:.5 D5:1.5 -:1.5 C5:.5 | Eb5!:1 -:.5 C5:.5 Ab4:1 -:1 | C5:.5 Bb4:1.5 -:1.5 C5:.5",
+  "answer": "-:4 | -:2 F4':.5 Ab4:.5 Bb4':.5 -:.5 | -:4 | -:2 Bb4':.5 G4:.5 Eb4':.5 -:.5 | -:4 | -:2 F4':.5 Bb4:.5 F4':.5 -:.5 | -:4 | -:2 Ab4':.5 F4:.5 D4':.5 -:.5",
+  "last": {
+   "7": "Eb5!:1 -:.5 Eb5:.5 Ab5!:1 F5:1",
+   "8": "G5:.5 Eb5:2.5 -:1"
+  },
+  "note": "The little C stands before the bar line and the E flat lands on the one; after the held summit in bar 3 each sigh sits lower, until the last one shrinks to a single step."
+ },
+ {
+  "id": "afro-2",
+  "shape": "a",
+  "hook": "-:1 A4:.5 B4':.5 E5!:1 E5':.5 F#5:.5 | C#5:1.5 -:.5 B4:.5 A4:1 -:.5 | -:1 B4:.5 C#5':.5 F#5!:1 E5':.5 D5:.5 | E5:1.5 B4:1 -:1.5 | -:1 A4:.5 B4':.5 E5!:1 E5':.5 F#5:.5 | C#5:1 A4:1.5 -:1.5 | -:1 A4:.5 B4':.5 F#5!:1 E5':.5 F#5:.5 | G#5!:2.5 -:1.5",
+  "answer": "-:4 | -:4 | F#4':.5 D4':.5 -:3 | -:3 G#4':.5 B4':.5 | E4':.5 A4':.5 -:3 | -:3 C#4':.5 F#4':.5 | -:4 | -:3 B4':.5 G#4':.5",
+  "last": {
+   "7": "-:1 A4:.5 B4':.5 E5!:1 F#5':.5 G#5:.5",
+   "8": "A5!:2.5 -:1.5"
+  },
+  "note": "The gesture stays below F sharp for seven bars and only the last word opens above it, on a leading note that the very last hook resolves one step up."
+ },
+ {
+  "id": "poppunk-2",
+  "shape": "a",
+  "hook": "-:.5 B4:.5 D5:1 F#5!:1.5 E5:.5 | D5:1.5 E5:.5 B4:1 -:1 | -:.5 A4:.5 D5:1 F#5!:1.5 G5:.5 | E5:1.5 D5:.5 C#5:1 -:1 | -:.5 B4:.5 D5:1 A5!:1.5 F#5:.5 | G5:1.5 F#5:.5 D5:1 -:1 | -:.5 B4:.5 C#5:1 E5!:1.5 D5:.5 | C#5:1.5 D5:.5 E5:1 -:1",
+  "answer": "-:4 | -:3 B4':.5 G4':.5 | -:4 | -:3 A4':.5 C#5':.5 | -:4 | -:3 D5':.5 B4':.5 | -:4 | -:3 C#5':.5 A4':.5",
+  "last": {
+   "7": "-:.5 B4:.5 D5:1 A5!:1 E5:1",
+   "8": "D5:3 -:1"
+  },
+  "note": "Each line jumps in after the beat; the one shout is in bar 5, and in place of the small notes bar 7 brings the gesture back lower, with bar 8 climbing out again like an open question."
+ },
+ {
+  "id": "poppunk-2",
+  "shape": "b",
+  "hook": "-:.5 D5:1 F#5!:2 E5:.5 | A5!:1.5 G5:.5 D5:1 -:.5 A4:.5 | -:.5 D5:1 F#5!:2 E5:.5 | E5:1.5 D5:.5 C#5:1 -:.5 B4:.5 | -:.5 D5:1 F#5!:2 E5:.5 | D5:1.5 E5:.5 B4:1 -:.5 A4:.5 | -:.5 C#5:1 E5!:2 D5:.5 | C#5:1 E5:1.5 -:1 B4:.5",
+  "answer": "-:4 | -:3 B4':.5 -:.5 | -:4 | -:3 A4':.5 -:.5 | -:4 | -:3 G4':.5 -:.5 | -:4 | -:2.5 C#5':.5 A4':.5 -:.5",
+  "last": {
+   "7": "-:.5 D5:.5 B5!:1 A5:1 E5:1",
+   "8": "D5:3 -:1"
+  },
+  "note": "The first note jumps the bar line and the rest pushes against the beat; the shout comes at once in bar 2, and each later answer comes down a little further."
+ },
+ {
+  "id": "disco-2",
+  "shape": "b",
+  "hook": "-:.5 F5:.5 D5:.5 G5!:1.5 -:1 | F5:.5 D5:.5 -:.5 C5:.5 D5:.5 -:.5 F5:.5 E5':.5 | -:.5 F5:.5 D5:.5 Bb5!:2 -:.5 | G5:.5 E5:.5 -:.5 C5:.5 E5:.5 -:.5 F5:.5 E5':.5 | -:.5 F5:.5 D5:.5 G5!:1.5 -:1 | F5:.5 D5:.5 -:.5 A4:.5 D5:.5 -:.5 F5:.5 E5':.5 | -:.5 F5:.5 D5:.5 Bb4!:1.5 -:1 | A4:.5 C#5:1 -:1.5 F5:.5 E5':.5",
+  "answer": "-:3 A4':.5 F4':.5 | -:4 | -:4 | -:4 | -:3 A4':.5 F4':.5 | -:4 | -:3 G4':.5 D4':.5 | -:2 E4':.5 G4':.5 -:1",
+  "last": {
+   "7": "-:.5 F5:.5 D5:.5 Bb5!:1 E5:.5 C#5:1",
+   "8": "D5:2.5 -:1.5"
+  },
+  "note": "F-E is called before the bar line and the hole falls on the one; bar 3 leaps to the high B flat, and bar 7 answers with the same B flat an octave lower."
+ },
+ {
+  "id": "boombap-0",
+  "shape": "a",
+  "hook": "G5!:1.5 F5':.5 Eb5:1 -:1 | Eb5:.5 C5:1.5 -:1 C5:.5 Eb5':.5 | Ab5!:1.5 G5':.5 F5:1 -:1 | D5:.5 B4:1.5 -:1 C5:.5 Eb5':.5 | G5!:1.5 F5':.5 Eb5:1 C5:.5 Eb5':.5 | Ab5!:2 G5':.5 Eb5:.5 -:1 | C5:.5 Eb5:.5 F5!:1.5 Eb5':.5 C5:1 | B4:2 -:1 C5:.5 Eb5':.5",
+  "answer": "-:3 G4':.5 Bb4':.5 | -:2 G4':.5 Ab4':.5 -:1 | -:3 C5':.5 Ab4':.5 | -:2 F4':.5 G4':.5 -:1 | -:4 | -:3 C5':.5 Ab4':.5 | -:4 | -:2 D4':.5 F4':.5 -:1",
+  "last": {
+   "7": "C5:.5 Eb5:.5 Ab5!:1 F5:1 D5:1",
+   "8": "Eb5:.5 C5:2 -:1.5"
+  },
+  "note": "C5-Eb5 leads across the bar line and the long note strikes on the one; Ab5 calls in bar 3, comes sooner than expected and longer in bar 6, and the gesture then dies away low."
+ },
+ {
+  "id": "pop-1",
+  "shape": "b",
+  "hook": "E5!:2.5 D5':.5 C5:1 | A4:1 -:1 D5!:1 C5':.5 D5:.5 | G5!:2.5 F5:.5 D5:1 | E5:1 -:1 C5!:1 A4':.5 C5:.5 | E5!:2.5 D5':.5 C5:1 | A4:1 -:1 C5:1 A4':.5 C5:.5 | D5!:3 C5':.5 Bb4:.5 | G4:1 -:1 C5!:1 A4':.5 C5:.5",
+  "answer": "-:4 | -:1 A4':.5 E4':.5 -:2 | -:4 | -:1 C5':.5 G4':.5 -:2 | -:4 | -:1 A4':.5 E4':.5 -:2 | -:4 | -:1 E4':.5 G4':.5 -:2",
+  "last": {
+   "7": "G5!:1 F5:1 E5:1 C5:1",
+   "8": "F5:3 -:1"
+  },
+  "note": "The whole dip C-A-C becomes the run-up, so the leap to E lands on the one; each run-up opens onto a different long note (E, G, E, D), which after bar 3 sink home.",
+  "chords": "Fmaj7 | Am | Bb | C | Fmaj7 | Am | Bb | C"
+ },
+ {
+  "id": "rnb-2",
+  "shape": "b",
+  "hook": "F5!:2 -:.5 Eb5:.75 Db5':.25 Bb4:.5 | G5!:1.5 F5:.5 Db5:1 -:1 | C5:.75 Bb4':.25 Ab4:.5 Eb5:1 C5:.5 Bb4:1 | G4:.5 C5:1 -:1 Db5:.75 C5':.25 Bb4:.5 | F5!:1.5 Eb5:.5 Db5:1 -:1 | Bb4:.5 C5:.5 G4:2 -:1 | C5:.75 Bb4':.25 G4:.5 Eb5!:2 -:.5 | C5:.5 A4:1 -:1 Db5:.75 C5':.25 Bb4:.5",
+  "answer": "-:4 | -:3 Db5':.5 Bb4':.5 | -:4 | -:4 | -:3 Db5':.5 Bb4':.5 | -:3 Db5':.5 Bb4':.5 | -:4 | -:4",
+  "last": {
+   "7": "F5:.75 Eb5':.25 Db5:.5 F5:.5 G5!:1 Db5:1",
+   "8": "C5:1 Ab4:2 -:1"
+  },
+  "note": "The turn becomes the upbeat, so the leap lands on the one; it is asked again a step higher straight away and peaks in bar 2, and the second half lets the same words fall low."
+ },
+ {
+  "id": "reggaeton-2",
+  "shape": "a",
+  "hook": "-:.5 G5!:.5 G5':.5 D5:.5 F5:.5 D5:.5 -:1 | -:.5 F5:.5 F5':.5 C5:1.5 -:1 | -:.5 G5:.5 G5':.5 Bb5!:1.5 G5:1 | A5:.5 G5:.5 F#5:2 -:1 | -:.5 G5!:.5 G5':.5 D5:.5 F5:.5 D5:.5 -:1 | -:.5 F5:.5 F5':.5 C5:1 -:1.5 | -:.5 G5:.5 G5':.5 Eb5:2 -:.5 | D5:.5 F#5:1.5 -:2",
+  "answer": "-:3 D4':.5 G4':.5 | -:3 C4':.5 F4':.5 | -:4 | -:3 F#4':.5 A4':.5 | -:3 D4':.5 G4':.5 | -:3 A4':.5 F4':.5 | -:4 | -:3 A4':.5 C5':.5",
+  "last": {
+   "7": "-:.5 G5:.5 G5':.5 Bb5!:.5 A5:1 F#5:1",
+   "8": "G5:3 -:1"
+  },
+  "note": "The two knocks come after the beat and in bar 3 jump up instead of down; later the same knocks fall onto a long low E flat and the hook breaks off on the leading note."
+ },
+ {
+  "id": "reggaeton-2",
+  "shape": "b",
+  "hook": "D5:1 F5:.5 D5:.5 -:1 F5:.5 F5':.5 | C5:2 -:1 G5:.5 G5':.5 | Bb5!:.5 G5:.5 F5:.5 Eb5:1 -:1.5 | A5:1 F#5:1 -:1 G5:.5 G5':.5 | D5:2 -:1 F5:.5 F5':.5 | C5:1 D5:.5 C5:.5 -:1 G5:.5 G5':.5 | Bb5!:2 G5:1 -:1 | F#5:1 D5:1 -:1 G5:.5 G5':.5",
+  "answer": "-:2 D4':.5 G4':.5 -:1 | -:2 C4':.5 F4':.5 -:1 | -:3 G4':.5 Bb4':.5 | -:4 | -:2 D4':.5 G4':.5 -:1 | -:2 A4':.5 F4':.5 -:1 | -:3 G4':.5 Bb4':.5 | -:4",
+  "last": {
+   "7": "Bb5!:1 G5:1 A5:1 F#5:1",
+   "8": "G5:3 -:1"
+  },
+  "note": "The two knocks are the upbeat every time and the word they point at lands on the one; the summit first tumbles down quickly in bar 3 and is held out in bar 7."
+ }
+]
