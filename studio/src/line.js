@@ -13,6 +13,8 @@ export function line(app) {
     const { record } = app, t = performance.now(); if (app.recording || busy(record?.rec) || busy(record?.hands) || record?.hum?.on || app.jam?.stage || $('#singing')) return 'all';
     return t - pressed < AFTER || t - wrote < WRITING && document.activeElement?.matches?.(FIELD) || $('dialog[open]') || !$('#menu').hidden ? 'still' : '';
   };
+  // on a phone the sentence stands above its buttons, and the bar of an open change lies on top of both
+  new ResizeObserver(() => document.body.style.setProperty('--said', `${Math.max(box.offsetHeight, 50)}px`)).observe(box);
   const draw = view => {
     const text = view?.text || ''; if (el.hidden !== !view) { el.hidden = !view; document.body.classList.toggle('speaking', Boolean(view)); }
     if (!view) { now = null; return; } if (words.textContent !== text) words.textContent = text; el.dataset.weight = view.weight; const had = act.contains(document.activeElement);

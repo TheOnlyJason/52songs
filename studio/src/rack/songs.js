@@ -12,9 +12,7 @@ import { likeSong } from '../sounds/bag.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
 const TONICS = { major: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], minor: ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'] }, tidy = s => s.replace(/\s+/g, ' ').trim().slice(0, 60);
-let last = 0;
-// two songs can be made in the same millisecond
-export const newId = () => { last = Math.max(Date.now(), last + 1); return `o${last.toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`; };
+export const newId = M.newSongId;
 const day = at => new Date(at).toLocaleDateString([], { dateStyle: 'medium' });
 
 export class Songs {

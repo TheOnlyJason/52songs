@@ -11,6 +11,7 @@ import { FORMS, plan, secondsOf, suits, sungAs } from '../arrange/forms.js';
 import { newId } from '../times.js';
 import { addClip, addNote, addPattern, addTrack, index, lengthOf, prepare, removeClips, removeTrack, resizeClip, round, setNotes, setTrack, splitClips } from '../model.js';
 import { linesOf, sounding } from '../score.js';
+import { isMade } from '../sing/one.js';
 import { sectionOf } from '../words/fit.js';
 import { voicesIn } from '../maker.js';
 import { EPS, dice, isMinor, mod, near, pc, triad } from './context.js';
@@ -169,9 +170,9 @@ function ending(p, S, F) {
 function everywhere(p, S, F, was) {
   // in a song of one's own, what one hook has and another lacks is the arrangement, not an oversight
   if (!was) return [];
-  const hooks = S.filter(s => s.kind === 'hook'), old = index(was), isNew = c => !old.clips.has(c.id); if (hooks.length < 2) return []; return F.tracks.filter(t => !t.mute && !['drums', 'fx'].includes(t.part)).flatMap(t => {
+  const hooks = S.filter(s => s.kind === 'hook'), old = index(was), isNew = c => !old.clips.has(c.id); if (hooks.length < 2) return []; return F.tracks.filter(t => !t.mute && !['drums', 'fx'].includes(t.part) && !isMade(t.id)).flatMap(t => {
     const lane = index(p).lanes.get(t.id).filter(c => !c.mute && index(p).pats.get(c.p).notes.length), of = s => lane.filter(c => c.t >= s.t - EPS && c.t + c.len <= s.t + s.len + EPS), none = hooks.filter(s => !lane.some(c => c.t < s.t + s.len - EPS && c.t + c.len > s.t + EPS)), from = hooks.find(s => of(s).some(isNew)); if (!from || !none.length || none.length + 1 !== hooks.length) return [];
-    const word = bare(from).replace(/\s*\d+$/, '').toLowerCase(), text = `${t.name} in ${none.length > 1 ? `the other ${word}s` : `the other ${word}`}, too`; return [{ id: `all:${t.id}`, ways: 1, text, make: () => { let q = p; for (const s of none) for (const c of of(from)) { const at = c.t - from.t, { id, p: pat, t: _, len, ...rest } = c; if (at < s.len - EPS) [q] = addClip(q, pat, s.t + at, { ...rest, len: round(Math.min(len, s.len - at)) }); } return { project: q, title: text, note: '', from: none[0].t, to: none[0].t + Math.min(none[0].len, 8 * p.bar) }; } }];
+    const word = bare(from).replace(/\s*\d+$/, '').toLowerCase(), text = `${t.name} in ${none.length > 1 ? `the other ${word}${/s$/.test(word) ? 'es' : 's'}` : `the other ${word}`}, too`; return [{ id: `all:${t.id}`, ways: 1, text, make: () => { let q = p; for (const s of none) for (const c of of(from)) { const at = c.t - from.t, { id, p: pat, t: _, len, ...rest } = c; if (at < s.len - EPS) [q] = addClip(q, pat, s.t + at, { ...rest, len: round(Math.min(len, s.len - at)) }); } return { project: q, title: text, note: '', from: none[0].t, to: none[0].t + Math.min(none[0].len, 8 * p.bar) }; } }];
   });
 }
 export function elsewhere(p, was) { const F = facts(p); return everywhere(p, p.sections.map((s, i) => ({ ...s, kind: F.sections[i]?.kind || kindOf(s.name) })), F, was); }
