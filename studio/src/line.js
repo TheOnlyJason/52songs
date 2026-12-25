@@ -14,8 +14,8 @@ export function line(app) {
     const { record } = app, t = performance.now(); if (app.recording || busy(record?.rec) || busy(record?.hands) || record?.hum?.on || app.jam?.stage || $('#singing')) return 'all';
     return t - pressed < AFTER || t - wrote < WRITING && document.activeElement?.matches?.(FIELD) || $('dialog[open]') || !$('#menu').hidden ? 'still' : '';
   };
-  // nothing outside an open window can be seen above it or pressed: the sentence goes along into it, and comes back before the window is thrown away
-  const home = () => { const over = $('dialog[open]'), at = now !== null && over || el; if (box.parentNode !== at) at.append(box); box.classList.toggle('over', at !== el); }; document.addEventListener('close', () => { if (box.parentNode !== el) { el.append(box); box.classList.remove('over'); } }, true); addEventListener('studio:covered', () => setTimeout(home));
+  // nothing outside an open window can be seen above it or pressed: an answer or a warning goes along into it, and comes back before the window is thrown away
+  const home = () => { const over = $('dialog[open]'), at = now !== null && partner.shown?.weight < 3 && over || el; if (box.parentNode !== at) at.append(box); box.classList.toggle('over', at !== el); }; document.addEventListener('close', () => { if (box.parentNode !== el) { el.append(box); box.classList.remove('over'); } }, true); addEventListener('studio:covered', () => setTimeout(home));
   name.onclick = () => { box.classList.add('open'); act.querySelector('button')?.focus({ preventScroll: true }); };
   const draw = view => {
     const { body } = document, text = view?.text ?? null, had = act.contains(document.activeElement), fresh = now !== text; if (fresh) came = performance.now(); now = text; box.classList.toggle('on', Boolean(view)); body.classList.toggle('speaking', Boolean(view)); home(); if (!view) { act.replaceChildren(); gap.data = ''; delete el.dataset.from; delete el.dataset.weight; return; }
@@ -29,5 +29,7 @@ export function line(app) {
     body.style.setProperty('--said', `${Math.max(box.offsetHeight, 50)}px`); if (fresh && !view.back) announce(text);
   };
   words.onclick = () => { if (el.dataset.weight === '2' && pressed > came) partner.shown?.handle.take(); };
-  const partner = app.partner = new Partner({ draw, silent, asked: () => performance.now() - pressed < 1000, store, song: () => app.state.week }); lend(partner); app.model.on(c => { if (c.kind === 'load') partner.opened(); partner.changed(); }); return partner;
+  const partner = app.partner = new Partner({ draw, silent, asked: () => performance.now() - pressed < 1000, store, song: () => app.state.week }); lend(partner); app.model.on(c => { if (c.kind === 'load') partner.opened(); partner.changed(); });
+  /** record: a recording is over, and what came of it is said at once */
+  partner.hark = () => { for (const x of [app.record?.rec, app.record?.hands]) x?.on?.(() => { if (x.phase === 'idle' && partner.items.length) partner.settle(); }); }; return partner;
 }

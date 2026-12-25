@@ -20,7 +20,7 @@ export class Recorder {
     mic.on(s => { if (s !== 'on') { this.unwire(); if (/count|on/.test(this.phase)) app.player.pause(); } });
     addEventListener('beforeunload', e => { if (/count|on|saving/.test(this.phase)) e.preventDefault(); }); }
   stage() { const { week, side, mode, loop, looping } = this.app.state; return JSON.stringify([week, side, mode, loop, looping]); }
-  on(fn) { this.subs.add(fn); } tell() { for (const fn of this.subs) fn(this.phase); } be(phase) { this.phase = phase; if (phase === 'idle') this.drop = false; this.tell(); }
+  on(fn) { this.subs.add(fn); } tell() { for (const fn of this.subs) fn(this.phase); } be(phase) { if (phase !== 'idle') this.loss?.take(); this.phase = phase; if (phase === 'idle') this.drop = false; this.tell(); }
   set(patch) { Object.assign(this.opts, patch); settings.set(patch); this.tell(); }
 
   get key() { return `${this.mic.device || 'default'}${this.mic.echo ? ' echo' : ''}`; }
@@ -91,9 +91,9 @@ export class Recorder {
       await wait(Math.min(way.s, 0.8) * 1000 + 120); await ear.stop(); if (sung < 0.25) { draft.drop(); if (!drop) app.say(why ? `${why} before you began, so nothing was recorded. Try it once more.` : 'Nothing was recorded', null, why ? 9000 : undefined); return null; } draft.write();
       const done = await this.develop(ear.got, sung, way); if (!done) { draft.drop(); return null; } this.held = done;
       if (drop && this.hum) { draft.drop(); return null; } if (drop) { draft.drop(); app.say('Thrown away', { label: 'Keep it after all', run: () => this.keep() }, 12000); return null; } if (this.hum) { await this.hum.done(done); draft.drop(); return null; } const made = await this.place(done); this.held = null; draft.end(); if (why) app.say(`${why}, so the recording ends there. What you sang before is in the song.`, null, 9000); return made;
-    } catch (e) { console.error(e); draft.about.sung = sung; draft.write(); app.warn('The recording could not be put into the song. Nothing is lost.', { label: 'Try again', run: () => this.held ? this.keep(draft) : this.recover(draft.id, draft.about) }, 60000); return null; } finally { this.be('idle'); this.hum?.none(); }
+    } catch (e) { console.error(e); draft.about.sung = sung; draft.write(); this.loss = app.warn('The recording could not be put into the song. Nothing is lost.', { label: 'Try again', run: () => this.held ? this.keep(draft) : this.recover(draft.id, draft.about) }, 60000); return null; } finally { this.be('idle'); this.hum?.none(); }
   }
-  async keep(draft) { const { held } = this; if (!held || this.phase !== 'idle') return; this.be('saving'); try { await this.place(held); this.held = null; draft?.end(); } catch (e) { console.error(e); this.app.warn('The recording could not be put into the song. Nothing is lost.', { label: 'Try again', run: () => this.keep(draft) }, 60000); } finally { this.be('idle'); } }
+  async keep(draft) { const { held } = this; if (!held || this.phase !== 'idle') return; this.be('saving'); try { await this.place(held); this.held = null; draft?.end(); } catch (e) { console.error(e); this.loss = this.app.warn('The recording could not be put into the song. Nothing is lost.', { label: 'Try again', run: () => this.keep(draft) }, 60000); } finally { this.be('idle'); } }
   async recover(id, about) {
     if (this.phase !== 'idle') return; this.be('saving'); const { app } = this;
     try {
