@@ -78,3 +78,88 @@ None of this is a complaint, so it will not come as one. It has to be seen on th
 ## How far to trust this
 
 The tester knew the sentences of the person and played them; where they are kinder or harsher than the person, nobody can say. The voice was made up and clean, the face drawn. "In this browser only" stands there because the test has no place to keep recordings; on the real page they are kept with the page, and it should be looked at once whether the sentence appears there. Claude's times (10 to 100 s, more for the words) include this machine. The filming of the wrong part was partly their own doing: they moved the slider, which stopped the clip.
+
+---
+
+# Second part: on 1ab7acdb, Christmas Day
+
+Three questions of the lead, on the built page: the TikToker once more, the owner's middle of the evening once more, and what still is the same in all songs. Diaries, presses, pictures and measurements: `video2/`, `owner2/`.
+
+## 1. "If you want your face in it, you still need CapCut": does it still hold?
+
+**No.** The same person as in `video/`: "Your face, your voice and the words in time, all without CapCut. I would post the video as it is." First video after 13 minutes, about 30 presses on the straight way. The look is `video2/m2.png`, beside `video/043.png` of the day before.
+
+| what bothered them then | now |
+|---|---|
+| words on the mouth | at first on the forehead, pulled onto the shirt, and there they stay |
+| all looks grey with a film | two work, three are grey with a reason |
+| bars at the edges | gone |
+| no voice of their own | sung in the hook within two minutes, "best thing here" |
+| one letter in the caption destroys a line | gone |
+
+Look by look, with their film: white words, post; words on strips, post, louder; Sing it, post; Your turn, post for duets; Built up, no ("drums" stands over a mouth that sings). Without a film: the green one and Poster, post; Lights and Dots, cheap; Falling notes, no, they run through the words.
+
+What they would still do in CapCut, "nice to have, not needed": a bigger first line, and moved; a zoom or a cut on the beat; a second shot.
+
+**What is in the way, worst first**
+
+1. **"Mix it" finishes and pulls the song to another place** while it plays. **Shown** (`others.cjs mix`): after 31 s bar 48 instead of 33. They were filming themselves: the take was ruined, and they learned it half a minute later. *Smallest cure:* while something plays, a finished job only says "The mix is ready. Hear it?".
+2. **Claude's three lines replace the one the person has written.** **Shown** (`others.cjs first`): "POV: my own line", then the answer comes, then "one from claude" on all three clips, while the field still shows the own line. *Smallest cure:* what they typed stays; the three stand below as offers.
+3. **"Puts the words where your face is not", and they lay from the hair to the eyebrows** (`video2/034.png`). "Find a free place for the words" did nothing and said nothing. It is a drawn face; a real one may be found better. *Smallest cure:* if no face is found for sure, the chest.
+4. The first line, which stops people, is the smallest writing and cannot be moved. The caption cannot be edited and says "D major, 118 BPM".
+5. A film pulled onto the picture of the clip: "That is no sound file."
+
+## 2. Is it theirs now?
+
+**Yes.** They told an invented but concrete memory: late shift, driving past an ex's place, never rang. Claude's two questions came before a word was written.
+
+| asked | answered | became |
+|---|---|---|
+| What is your song about? | "Driving past my ex's place after late shift. Never rang." | the story |
+| **What was said, word for word?** | "text me when you're home" | "And you'd say, "Text me when you're home." / Would you still, though?" |
+| **What is one thing you can still see?** | "me turning my headlights off" | "turning my headlights off, so / you won't see it's my car", and in the last chorus "Left my headlights on this time" |
+
+"This question hit" about the second, "not one too many" about all three. 51 seconds later everything they had said was in the song. By their own count of the lines as they stand: a third typed by them, about half Claude's out of what they told, four Claude's alone. "Sat till my coffee was cold" is nearly word for word theirs.
+
+**Post it? "Under my name. If asked: wrote it with Claude. Not ashamed, because it is my story."** The evening before it was "I'd post it without mentioning that. It's embarrassing." This is the largest step of all in this round, and two questions made it.
+
+What shows how thin the ice is: Claude had also invented a car that flashed its lights. "Good, but it never happened. With the flashing car I would have been ashamed." The instructions demand something new for the second verse and forbid invention in the same breath; the invention won (`owner2/claude.md`, 3). *Smallest cure:* for the second verse a third question, "And then? What did you do?", or a gap that says so: "Here something of yours is missing."
+
+What was theirs stayed theirs: "say you instead of she" and "in the last chorus I ring" changed nothing they had not named.
+
+**"Okay, now somebody mix it, please."** Under 30 seconds, and they understood the first sentence: "Turn My tune up a little, and turn Electric piano and Soft voices down." "Play before, then after" plays by itself and helped. Then the trust was lost again, in three steps: a red "Too loud +0.9 dB" right after the mix; "22 of 28 notes tuned to C minor, in time, 4 dB softer" for their voice, without a before and after, the one place where they wanted it most, and below it the button "My voice is still too quiet"; and after "Make the whole song ready to share" the mixer beside it: "at most by 18.3 dB ... That is a lot, the hits lose their punch" (`owner2/076.png`). "So the studio complains about the studio. Do I keep it or not?" Trust: half.
+
+**What hurt, worst first**
+
+1. **My 52 songs: "No song yet... stands here as soon as something of yours is in it."** With their humming, their words and their voice in it (`owner2/081.png`). **Shown** (`others.cjs wall`): it is so for every hummed song, because its id is two letters shorter than the wall expects (reported at once, with the cause). "That hurts most tonight." Then, put there by hand, the cover: "Pretty! I want to show it."
+2. The mixer that contradicts the finish, see above. And is it right? 18 dB at the limiter is much. Somebody with ears has to hear this one.
+3. The voice, changed without a before and after.
+4. "No longer sung: "Two streets away I parked..."", beside the very change that had put it in (`owner2/039.png`). It was still there. The sentence frightened them the evening before, too.
+5. "Next: Hear your own humming in Chorus 1?" stood there all evening and never changed.
+
+**Not said aloud:** "Make a link I can send to her", one of the ready answers under Claude's: "I laughed, then felt watched." And: "I'm a little afraid I only answer questions now." The questions are right; there must not be more of them.
+
+## 3. What is still the same in all songs
+
+26 songs by "New song", style, Build: ten of R&B, and each of the 16 styles once (`alike.cjs`; the lists are in `owner2/alike-*.txt`). Read from the notes, not heard.
+
+**What has changed since yesterday:** R&B has several bands now (yesterday ten times the same nine instruments; today none stands in more than six of ten, apart from drums and noises) and four of ten are in minor (yesterday none). Drums, tunes and chords hardly share a bar: in the middle 0 to 5 % between two songs.
+
+**What a listener will notice after the tenth song, strongest first**
+
+1. **The highest note comes in the seventh bar of the hook:** 18 of 26 songs, and 18 of 26 again when I made them all once more; one single time in the first three bars. Many hooks that people remember begin with their highest or strangest note. *(Taste, the last sentence.)*
+2. **Every hook begins on the one:** on the first beat in 22 of 26 songs, 19 in the second run, nearly all others half a beat later. In none of the 26 does the tune begin before the bar line, although a pickup is what draws one in. *(Taste, the last half sentence.)*
+3. **The same way into the last hook:** a riser and a reversed cymbal before the end of the bridge in 9 of 10 R&B songs and in 11 of 16 styles; a crash on the chorus in 9 of 10 and 10 of 16; the same falling noise on the verse in 8 of 10 and 13 of 16. The row "Transitions" is note for note the same between two songs, in the middle to 80 to 88 %. It is the signature of the program, and the cheapest to remove.
+4. **The same story of the form:** verses, hook, a bridge of 8 or 9 bars, last hook: 25 of 26. The names and the order at the beginning differ, the last third does not. No song ends on its verse, none leaves the bridge out except one, none has a hook only twice as long as the time before.
+5. **The same roles:** drums, one bass, one tune, chords, a pad or keys, and "Second tune" that answers, in 16 of 16 styles. No song without drums, none with two voices that talk to each other from the first bar, none that is only a guitar and a tune, though a slow nostalgic song would want just that once in a while.
+6. **The tunes have one size:** about an octave (from 9 to 17 semitones, 19 of 26 between 12 and 14), three to four notes in a bar, a rest of one or one and a half beats. The rhythm goes A B A B or A B A D in most of them.
+7. **Bass lines** are the part that repeats most between two R&B songs: 30 % of the bars in the middle, 61 % at most, counted from the key.
+8. **It looks the same:** every song has the rows "Drums" and "Transitions", all 16 styles have "Second tune", and the sections are yellow and grey in the same rhythm. After twenty songs the timeline is the thing one has seen.
+
+*Smallest cures:* 3 at once: half of the songs without any noise at the seams, the others with one of six ways. 1 and 2 in the tune writer: where the highest note stands, and a beginning before the bar, are thrown like dice, and never the same as in the last three songs. 4 and 5: three forms and three bands that break the rule: two hooks and an end, no bridge; a song without drums until the last hook; one instrument and a tune.
+
+**What this does not say:** whether the tunes are good, and whether anybody hears 7. The hummed songs, and this person hums, have a tune of their own: for them 1, 2 and 6 fall away, 3, 4 and 5 stay.
+
+## How far to trust the second part
+
+The same models as before, without ears; the owner knew the first evening only from two sentences in the task. The beginning of the song (humming, R&B, the form, the two lines) I played myself with the page's own buttons, only the title was set by script. The memory was invented by the tester and is better told than most people would tell it: with "idk, she left" as an answer it has not been tried. The nine minutes the TikToker waited for Claude were a delay of my relay, not of the page. The "at most 18.3 dB" is the page's own number.
