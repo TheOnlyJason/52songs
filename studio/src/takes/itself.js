@@ -15,7 +15,7 @@ export class Itself {
   /** the change that the question stands beside */
   get asks() { return this.asked && this.asked === this.takes.open && !this.takes.compare.on ? this.asked : null; }
   answer(yes) { const t = this.asked; this.set(yes); if (yes && t) this.play(t); }
-  free(t) { const { app, takes } = this, field = document.activeElement?.closest?.('input, textarea'); return takes.open === t && !t.pressed && !t.silent && !t.of && !OWN.has(t.tool) && !app.readOnly && !app.engaged && !app.player.playing && !takes.compare.on && !document.hidden && navigator.userActivation?.hasBeenActive !== false && !(field?.value && performance.now() - this.typed < TYPED); }
+  free(t) { const { app, takes } = this, field = document.activeElement?.closest?.('input, textarea'); return takes.open === t && !t.pressed && !t.silent && !t.of && !OWN.has(t.tool) && !app.readOnly && !app.engaged && !app.wishing && !app.chat?.ear?.active() && !app.player.playing && !takes.compare.on && !document.hidden && navigator.userActivation?.hasBeenActive !== false && !(field?.value && performance.now() - this.typed < TYPED); }
   soon(t) {
     clearTimeout(this.wait); this.asked = null; const { said } = this; if (said === 'no' || !this.free(t)) return; if (said === 'yes') { this.wait = setTimeout(() => this.free(t) && this.play(t), REST); return; }
     this.asked = t; this.counted = false; this.takes.tell();

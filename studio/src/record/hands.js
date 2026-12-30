@@ -66,7 +66,7 @@ export class Hands {
   part({ q, c }, alone) { if (alone) return [0, q.len]; const a = (c.off || 0) % q.len; return [a, a + Math.min(c.len, q.len - a)]; }
   finish() {
     clearInterval(this.timer); const { app, goal } = this; this.release(); this.phase = 'idle'; try { this.put(true); } finally { this.restore(); this.tell(); }
-    const rest = this.idea.length && goal.lost; if (goal.n || !rest) app.say(`${goal.n ? `${goal.n} note${goal.n > 1 ? 's' : ''} recorded` : 'Nothing was played'}${this.why && `.${this.why}`}`, goal.n ? { label: 'Undo', now: true, run: () => app.undo() } : undefined, this.why ? 9000 : undefined); else setTimeout(() => app.say('The loop is not there any more, but what you played is not lost', { label: 'Keep it', run: () => this.keepIdea() }, 12000), 60);   // after the words of the undo that took it away
+    const rest = this.idea.length && goal.lost; if (goal.n || !rest) app.say(`${goal.n ? 'What you played is in the song' : 'Nothing was played'}${this.why && `.${this.why}`}`, goal.n ? { label: 'Undo', now: true, run: () => app.undo() } : undefined, this.why ? 9000 : undefined); else setTimeout(() => app.warn('The loop is not there any more, but what you played is not lost', { label: 'Keep it', run: () => this.keepIdea() }, 12000), 60);   // after the words of the undo that took it away
   }
   /** the note waits until its place has gone by, or it would sound twice in this round */
   write(e) {
@@ -109,6 +109,6 @@ export class Hands {
     const { grid, pull } = this.opts, spb = live ? z.spb : 60 / p.bpm, first = l[0], open = z.alone ? this.loop : null, pos = e => e.beat + (e.alone && !open ? e.home : 0), t0 = open || !live ? 0 : Math.max(Math.floor((pos(first) + 0.3) / bar) * bar, 0), at = e => live ? pos(e) - t0 : (e.at - first.at) / 1000 / spb, far = Math.max(...l.map(e => pulled(p, at(e), grid, pull))), len = Math.max(Math.ceil((far + 0.1) / bar), 1) * bar, shift = (open?.c?.tr || 0) + (this.inst.tr || 0), last = { q: null, notes: [], turn: this.turn = (this.turn || 0) + 1 };
     const fill = (r, id) => { last.q = id; last.notes = []; for (const e of l) { let o; [r, o] = this.lay(r, id, { raw: at(e), len: (e.off - e.at) / 1000 / spb, what: e.row !== undefined ? { row: e.row } : { n: e.n - shift }, v: M.round(e.v), part: open && [0, open.q.len] }, last.notes); last.notes.push(o); } return r; };
     if (!(open ? app.edit('keep what was played', r => fill(r, open.q.id)) : this.fresh(live ? t0 : Math.max(app.spot ?? 0, 0), len, fill))) return; this.mark(l, last); this.last = last; const c = app.index.clips.get(app.state.clip), n = l.length;
-    app.say(open ? `${n} note${n > 1 ? 's are' : ' is'} in the open loop now` : `${n} note${n > 1 ? 's are' : ' is'} in the song now, at bar ${barBeat(c?.t ?? 0, app.project)}`, { label: 'Undo', now: true, run: () => app.undo() }); this.tell();
+    app.say(open ? 'What you played is in the open loop now' : `What you played is in the song now, at bar ${barBeat(c?.t ?? 0, app.project)}`, { label: 'Undo', now: true, run: () => app.undo() }); this.tell();
   }
 }

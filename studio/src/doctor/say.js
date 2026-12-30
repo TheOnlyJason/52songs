@@ -20,8 +20,9 @@ const form = p => (p.sections || []).map(s => `${s.t} ${s.len}`).join();
 /** a step with a take came from a tool, not from the person's hand; but what Claude did was the person's wish. `.sections`: whole sections ("make the second verse emptier") */
 export function byHand({ past, project }, takes = []) {
   const out = new Map(), sections = out.sections = new Map(), wished = new Set(takes.filter(t => t.tool === 'chat').map(t => t.id)), add = (m, k, d) => m.set(k, (m.get(k) || 0) + d);
+  const pushed = (before, after) => { const was = new Map((before.groups || []).map(g => [g.id, g.vol ?? 1])); for (const g of after.groups || []) { const a = was.get(g.id) ?? 1, b = g.vol ?? 1; if (a !== b) for (const t of after.tracks) if (t.group === g.id) add(out, t.id, dB(b) - dB(a)); } };
   past.forEach((s, i) => {
-    if (s.take && !wished.has(s.take)) return; const before = s.project, after = past[i + 1]?.project ?? project; if (before.tracks !== after.tracks) { const was = new Map(before.tracks.map(t => [t.id, t.vol ?? 1])); for (const t of after.tracks) { const a = was.get(t.id), b = t.vol ?? 1; if (a !== undefined && a !== b) add(out, t.id, dB(b) - dB(a)); } }
+    if (s.take && !wished.has(s.take)) return; const before = s.project, after = past[i + 1]?.project ?? project; if (before.groups !== after.groups) pushed(before, after); if (before.tracks !== after.tracks) { const was = new Map(before.tracks.map(t => [t.id, t.vol ?? 1])); for (const t of after.tracks) { const a = was.get(t.id), b = t.vol ?? 1; if (a !== undefined && a !== b) add(out, t.id, dB(b) - dB(a)); } }
     if (!before.clips || before.clips === after.clips || form(before) !== form(after)) return; const a = turned(before), b = turned(after);
     after.sections.forEach((_, k) => { const same = [...b].flatMap(([id, l]) => { const [x, n] = a.get(id)?.[k] || [0, 0], [y, m] = l[k]; return n > 0.1 && Math.abs(n - m) < 0.1 ? [dB(y / m) - dB(x / n)] : []; }), some = same.filter(d => Math.abs(d) > 0.5); if (same.length > 1 && some.length >= same.length * 0.6) add(sections, k, some.reduce((s, d) => s + d, 0) / some.length); });
   }); return out;

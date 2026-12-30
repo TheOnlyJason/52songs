@@ -1,18 +1,19 @@
 import { facts } from '../brain/facts.js';
+import { closeOf, endIn } from './closes.js';
 
 // a roll at the end that leads into the next part is no beat
 const played = (F, ids, s) => { const [a, z] = s.bars; let n = 0; for (let b = a; b <= z; b++) if (F.tracks.some(t => ids.has(t.id) && !t.mute && t.plays.some(([x, y]) => b >= x && b <= y))) n++; return n / (z - a + 1); };
 /**
- * What somebody notices of the course of a song without counting bars, as one short line that can be kept: how it begins, after how many seconds the hook first comes, whether the beat ever falls silent in the middle or no bridge comes at all, whether the last hook is longer than the first or small, how it ends, how often the hook comes, how many seconds it has.
+ * What somebody notices of the course of a song without counting bars, as one short line that can be kept: how it begins, after how many seconds the hook first comes, whether the beat ever falls silent in the middle or no bridge comes at all, whether the last hook is longer than the first or small, how it ends (outro, alone, word, fade, chord, leave, stop: closes.js), how often the hook comes, how many seconds it has.
  * 'intro 31 full long outro 3 165'. What readers do not notice is not in it: an intro of two or four bars, a build that is missing, what a part is called (drafts/whole/README.md, "Another course").
  */
 export function shapeOf(p) {
-  const F = facts(p), beat = new Set(F.tracks.filter(t => t.part === 'drums').map(t => t.id)); return shapeIn(p.sections.map((s, i) => ({ kind: F.sections[i]?.kind, bars: s.len / p.bar, beat: played(F, beat, F.sections[i]) > 0.5 })), p.bar * 60 / p.bpm);
+  const F = facts(p), beat = new Set(F.tracks.filter(t => t.part === 'drums').map(t => t.id)); return shapeIn(p.sections.map((s, i) => ({ kind: F.sections[i]?.kind, name: s.name, ...(i === p.sections.length - 1 && F.sections[i]?.kind === 'hook' ? { close: closeOf(p) } : {}), bars: s.len / p.bar, beat: played(F, beat, F.sections[i]) > 0.5 })), p.bar * 60 / p.bpm);
 }
 /** the same for sections that are only planned: [{kind, bars, beat: do drums play}], and how many seconds a bar has */
 export function shapeIn(S, bar) {
-  if (!S.length) return ''; const at = S.findIndex(s => s.kind === 'hook'), hooks = S.filter(s => s.kind === 'hook'), last = S.at(-1), long = l => Math.round(l.reduce((n, s) => n + s.bars, 0) * bar), start = S[0].kind === 'hook' || S[0].kind === 'intro' ? S[0].kind : 'verse', hush = S.some(s => s.beat) && S.slice(at + 1, -1).some(s => !s.beat && s !== hooks.at(-1) && s.bars * bar > 5);
-  const rest = S.slice(at + 1), straight = hooks.length > 1 && !rest.some(s => s.kind === 'bridge' || s.kind === 'break'); return [start, long(S.slice(0, Math.max(at, 0))), hush ? 'hush' : straight ? 'straight' : 'full', S.some(s => s.beat) && hooks.length > 1 && !hooks.at(-1).beat ? 'small' : hooks.length > 1 && hooks.at(-1).bars > hooks[0].bars * 1.4 ? 'long' : 'even', last.kind === 'hook' ? 'stop' : 'outro', hooks.length, long(S)].join(' ');
+  if (!S.length) return ''; const at = S.findIndex(s => s.kind === 'hook'), hooks = S.filter(s => s.kind === 'hook'), last = S.at(-1), long = l => Math.round(l.reduce((n, s) => n + s.bars, 0) * bar), start = at === 1 && S[0].bars === 1 ? 'hook' : S[0].kind === 'hook' || S[0].kind === 'intro' ? S[0].kind : 'verse', hush = S.some(s => s.beat) && S.slice(at + 1, -1).some(s => !s.beat && s !== hooks.at(-1) && s.bars * bar > 5);
+  const rest = S.slice(at + 1), straight = hooks.length > 1 && !rest.some(s => s.kind === 'bridge' || s.kind === 'break'); return [start, long(S.slice(0, Math.max(at, 0))), hush ? 'hush' : straight ? 'straight' : 'full', S.some(s => s.beat) && hooks.length > 1 && !hooks.at(-1).beat ? 'small' : hooks.length > 1 && hooks.at(-1).bars > hooks[0].bars * 1.4 ? 'long' : 'even', endIn(S), hooks.length, long(S)].join(' ');
 }
 const read = s => { const [start, first, hush, finale, end, hooks, long] = String(s).split(' '); return { start, first: +first, hush, finale, end, hooks: +hooks, long: +long }; };
 /** 0: nobody would tell the two courses apart, 1: nothing in common */

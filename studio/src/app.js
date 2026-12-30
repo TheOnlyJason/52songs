@@ -7,7 +7,7 @@ import { parseKey } from './theory.js';
 
 export class App {
   constructor() {
-    this.model = new Model(); this.player = new Player(); this.subs = new Set(); this.views = {};
+    this.model = new Model({ rule: alongside }); this.player = new Player(); this.subs = new Set(); this.views = {};
     this.elsewhere = null;   // while a clip plays: (beat of the clip) -> beat of the song
     this.keys = []; this.adds = { block: [], notes: [], section: [], track: [], more: [], export: [], find: [] };
     this.state = {
@@ -66,7 +66,7 @@ export class App {
   /** one undoable edit; label is what Undo will name. back: to a song that was there before, words and all */
   // what became of the words is said a moment later: behind what the tool itself says at once, and not over whatever came next
   edit(label, fn, opts) { let said = ''; const done = this.change(label, p => { const q = typeof fn === 'function' ? fn(p) : fn; if (!q || opts?.take || opts?.whole || opts?.back) return q; const r = this.words?.outlive(p, q); if (!r) return q; said = r.said; return r.project; }, opts); const now = this.model.project; if (done && said) setTimeout(() => { if (this.model.project === now) this.say(said, { label: 'Undo', now: true, run: () => this.undo() }); }, 60); return done; }
-  change(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { let q; try { q = typeof fn === 'function' ? fn(p) : fn; } catch (e) { if (!e.tell) throw e; this.say(e.message); return p; } if (q && q !== p && !opts?.take && !opts?.whole) q = alongside(p, q); if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return !q || q === p || opts?.take || opts?.whole ? q : credited(p, q, opts?.by || 'me'); this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
+  change(label, fn, opts) { if (this.readOnly) { this.say('This is the original. Switch to My version to change it.'); return false; } return this.model.edit(label, p => { let q; try { q = typeof fn === 'function' ? fn(p) : fn; } catch (e) { if (!e.tell) throw e; this.say(e.message); return p; } if (q && q !== p && !opts?.take && alongside(p, q) === p) this.say('This follows your voice: move or cut the block of the voice instead. How loud it is and how it sounds is its own.', null, 8000); if (!q || q.tracks.length <= Math.max(MOST, p.tracks.length)) return !q || q === p || opts?.take || opts?.whole ? q : credited(p, q, opts?.by || 'me'); this.say(`A song can have ${MOST} instruments, not more`); return p; }, opts); }
   /** one step as the person means it: right behind a Yes only that. back() is the whole step */
   step(way) { return this.takes?.ear.taken(way === 'undo') || this.back(way); }
   undo() { const left = this.model.project, l = this.step('undo'); this.say(!l ? 'Nothing to undo' : this.store?.laid === left ? `Undone: ${l}. That version is kept: Export, Earlier versions` : `Undone: ${l}`); }

@@ -49,5 +49,5 @@ export function notes({ pitch, level }, { least = 0.06, rise = 4, sung = true, q
   if (sung) for (let i = out.length - 1; i > 0; i--) { const l = out[i - 1], o = out[i]; if (o.t - l.to < 2 && !struck(o.t) && Math.abs(o.p - l.p) < 0.6) { l.p = (l.p * (l.to - l.t) + o.p * (o.to - o.t)) / (l.to - l.t + o.to - o.t); l.to = o.to; out.splice(i, 1); } }
   // the same voice is up to 30 dB softer where its pitch misses the resonance of the vowel, most of all high up
   const off = tuning(out), loud = out.map(o => { let m = -200; for (let t = o.t; t < o.to; t++) m = Math.max(m, level[t]); return m; }), top = [...loud].sort((p, q) => q - p)[Math.floor(loud.length / 10)] ?? 0;
-  return { off, notes: out.map((o, i) => ({ at: o.t / 100, len: (o.to - o.t) / 100, n: Math.round(o.p - off), p: o.p - off, v: Math.min(Math.max(10 ** ((loud[i] - top) / 40), 0.2), 1) })).filter((_, i) => loud[i] > top - quietest) };
+  return { off, notes: out.map((o, i) => ({ at: o.t / 100, len: (o.to - o.t) / 100, n: Math.round(o.p - off), p: o.p - off, v: Math.min(Math.max(10 ** ((loud[i] - top) / 40), 0.2), 1), struck: Boolean(struck(o.t)) })).filter((_, i) => loud[i] > top - quietest) };
 }

@@ -5,6 +5,6 @@ const d = globalThis.__dialog = { open: false, title: '', buttons: [], on: [], a
 export const $ = sel => sel === '#dialog' ? d : el;
 let last = null, passing = null; export const hush = () => { passing = null; const l = last; last = null; l?.gone?.(); };
 export function say(text, action) { hush(); globalThis.__win.said.push(text); last = action || null; passing = action?.now ? action : null; globalThis.__last = { text, action }; }
-export const outdated = () => { if (passing) hush(); };
+export const outdated = () => { if (passing) hush(); }, warn = say;   // outdated: what the partner does after an edit
 export const calm = () => new Promise(done => { const look = () => d.open ? d.addEventListener('close', () => setTimeout(look), { once: true }) : done(); look(); });
 export function dialog(title, content, buttons = []) { d.title = title; d.buttons = buttons; globalThis.__win.asked.push(title); globalThis.__win.w.note(globalThis.__win.name || '', `dialog: ${title}`); d.open = true; return d; }

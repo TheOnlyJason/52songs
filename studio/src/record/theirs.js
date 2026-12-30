@@ -18,5 +18,5 @@ export function nextToHum(p, away = () => false) {
 /** the same hum for several parts of a kind. A second voice beside the old tune is no choice here: it would be another instrument in every part */
 export function everywhere(p, heard, places, put) {
   const [first, ...rest] = places, l = versions(p, heard, first, put); if (!l || !rest.length) return l;
-  return l.filter(v => v.title !== 'Both').map(v => ({ ...v, project: rest.reduce((q, place) => versions(q, heard, place, put)?.find(o => o.title === v.title)?.project || q, v.project) }));
+  return l.filter(v => v.title !== 'Both').map(v => ({ ...v, project: rest.reduce((q, place) => versions(q, heard, place, put, l.by)?.find(o => o.title === v.title)?.project || q, v.project) }));
 }

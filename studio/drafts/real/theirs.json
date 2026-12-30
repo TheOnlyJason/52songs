@@ -1,0 +1,46 @@
+{
+ "other": {
+  "song": "built:pop",
+  "before": "const K = await import('/maker.js'), t = studio.project.tracks.find(t => t.role === 'lead' || /melody/i.test(t.name)); studio.model.edit('hummed', p => ({ ...p, patterns: p.patterns.map(q => q.track === t.id && q.notes.length ? K.signed(q, 'me') : q) }));",
+  "wishes": [
+   "I don't like the melody in the first verse, write me another one",
+   "nice, but calmer and not so high",
+   "ok. and now make the second verse a bit fuller"
+  ]
+ },
+ "story": {
+  "song": "01",
+  "wishes": [
+   "make verse 2 about my sister who moved to the sea",
+   "replace the word that ends the first line of it with something softer",
+   "make the bass in that verse louder"
+  ]
+ },
+ "sadder": {
+  "song": "built:folk",
+  "before": "const K = await import('/maker.js'), t = studio.project.tracks.find(t => t.role === 'lead' || /melody/i.test(t.name)); studio.model.edit('hummed', p => ({ ...p, patterns: p.patterns.map(q => q.track === t.id && q.notes.length ? K.signed(q, 'me') : q) }));",
+  "wishes": [
+   "make the last chorus sadder",
+   "hmm. it still feels too happy",
+   "give me my own tune a bit lower there, only there"
+  ]
+ },
+ "german": {
+  "song": "built:rnb",
+  "before": "const K = await import('/maker.js'), t = studio.project.tracks.find(t => t.role === 'lead' || /melody/i.test(t.name)); studio.model.edit('hummed', p => ({ ...p, patterns: p.patterns.map(q => q.track === t.id && q.notes.length ? K.signed(q, 'me') : q) }));",
+  "wishes": [
+   "Die Melodie im Refrain gefällt mir noch nicht, probier mal was anderes",
+   "schon besser, aber bitte ruhiger",
+   "und die Drums im ganzen Song etwas leiser"
+  ]
+ },
+ "swing": {
+  "song": "built:boombap",
+  "before": "const K = await import('/maker.js'), t = studio.project.tracks.find(t => t.role === 'lead' || /melody/i.test(t.name)); studio.model.edit('hummed', p => ({ ...p, patterns: p.patterns.map(q => q.track === t.id && q.notes.length ? K.signed(q, 'me') : q) }));",
+  "wishes": [
+   "make the whole song swing more",
+   "the hook is boring, do something about it",
+   "who would you say wrote the melody, and did you change it?"
+  ]
+ }
+}

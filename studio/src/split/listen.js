@@ -1,6 +1,7 @@
 import { RANGES, follow, notes } from './notes.js';
 import { hits } from './beats.js';
 import { HOP, notes as held, track } from '../tune/voice.js';
+import { meant, uncrackled } from './meant.js';
 
 const voicedShare = ({ pitch, level }) => {
   const top = Math.max(...level); let loud = 0, voiced = 0, run = 0;
@@ -31,5 +32,5 @@ export function listen(left, right, rate, kind = 'auto') {
     if (kind === 'bass') { const pitches = new Set(notes(deep, { sung: false }).notes.map(o => o.n)), beat = hits(x, n, rate); if (pitches.size < 3 && beat.filter(h => h.drum !== 'kick').length > beat.length * 0.3) { kind = 'drums'; sure = 0.4; } }
   }
   if (kind === 'drums') return { kind, sure, off: 0, notes: [], hits: hits(x, n, rate).map(({ at, v, drum }) => ({ at, v, drum })) };
-  heard ||= kind === 'bass' ? follow(x, n, RANGES.bass, rate) : sung(x, n, rate); const found = notes(heard, { sung: kind !== 'bass' }); return { kind, sure, hits: [], ...(heard.line ? arrived(found, heard.line) : found) };
+  heard ||= kind === 'bass' ? follow(x, n, RANGES.bass, rate) : sung(x, n, rate); const found = notes(heard, { sung: kind !== 'bass' }), whole = heard.line ? arrived(found, heard.line) : found, said = kind === 'bass' ? whole.notes : meant(uncrackled(whole.notes, Float32Array.from({ length: n }, (_, i) => x(i)), rate)); return { kind, sure, hits: [], ...whole, notes: said.map(({ struck, ...o }) => o) };
 }

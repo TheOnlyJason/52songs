@@ -157,5 +157,7 @@ Real answers of the everyday model, played from outside (`drafts/real/`): 15 wis
 
 Two full counts with critics on the scale of the first round (did, taste, understandable): 7.1 6.4 6.6, then 7.9 7.0 7.3 (`FOURTH.md`), then no better, 7.8 6.7 6.8 for all 15 (`FIFTH.md`, with six conversations of three sentences). Fifteen wishes with one try each do not measure steps of half a mark.
 
+What is theirs (`drafts/real/theirs.json`, five conversations of three sentences, the everyday model): 15 of 15 as meant. It gave their words in `asked` for the five wishes for another tune or other words, one conversation in German, once more for a correction, where it was not needed, and for none of the other nine; the corrections kept the new tune. The page put two bars of a swing back by mistake, mended since.
+
 Only the real Claude in the page can show: how many rounds it takes, whether it uses "answer", whether a question that the page ends early really costs no further round, the seconds, and how the small model (`tier: 'quick'`, for wishes about
 settings alone) does.

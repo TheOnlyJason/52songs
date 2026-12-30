@@ -46,7 +46,7 @@ export class Clip {
   nameOf({ from, to }) { const p = this.project, on = p.sections.filter(s => s.t < to - 1e-3 && s.t + s.len > from + 1e-3), whole = on.length === 1 && on[0].t === from && on[0].t + on[0].len === to; const a = Math.floor(from / p.bar + 0.01) + 1, z = Math.ceil(to / p.bar - 0.01); return whole ? on[0].name : a === z ? `Bar ${a}` : `Bars ${a} to ${z}`; }
   cut() {
     const p = this.project; this.pics.clear(); this.clips.clear(); if (!p.patterns.some(q => q.notes.length) || !p.clips.length) return; const span = { ...this.span, first: this.first };
-    for (const k of KINDS) { const clip = k.make(p, span); if (clip) this.clips.set(k.id, { clip }); } this.worded = Boolean(this.clips.size && sceneOf(this.clips.get('sing').clip).lines.length); const heard_ = recordedIn(p, span.from, span.to); if (!this.picked) this.kind = this.worded || heard_ ? 'sing' : 'built'; if (!this.clips.has(this.kind)) this.kind = 'sing'; this.scenes();
+    for (const k of KINDS) { const clip = k.make(p, span); if (clip) this.clips.set(k.id, { clip }); } this.worded = Boolean(this.clips.size && sceneOf(this.clips.get('sing').clip).lines.length); const heard_ = recordedIn(p, span.from, span.to); if (!this.picked) this.kind = this.worded || heard_ ? 'sing' : 'built'; if (!this.kinds_.includes(this.kind)) this.kind = 'sing'; this.scenes();
   }
   scenes() { this.pics.clear(); for (const x of this.clips.values()) x.scene = sceneOf(x.clip, { say: this.say ?? this.lines_(sceneOf(x.clip))[0] ?? '', look: this.look || undefined, title: nameOf(this.project), me: this.me, film: this.film && { x: this.film.x, y: this.film.y, place: this.film.place }, head: this.head }); }
   lines_(scene) { return openers(this.project, scene); }

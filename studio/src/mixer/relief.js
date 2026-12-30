@@ -24,7 +24,7 @@ export class Relief {
   constructor(app, now = () => performance.now()) {
     this.app = app; this.now = now; this.drops = []; this.had = null; this.level = 0; this.wait = BACK; this.quietUntil = 0; this.since = 0; this.told = false; this.loads = []; this.hard = false; const { player } = app;
     player.on(what => { if (what === 'play' || what === 'jump') { this.calm(); clearTimeout(this.later); this.timer ||= setInterval(() => this.look(), 1000); } else if (what === 'stop') { clearInterval(this.timer); this.timer = null; this.ease(); } });
-    globalThis.addEventListener?.('studio:crowded', () => { if (this.crowded === app.state.week) return; this.crowded = app.state.week; app.say('The sound engine is full, so parts of the song are missing, in a file too. Take away some effects, reverbs and long delays first', null, 12000); });
+    globalThis.addEventListener?.('studio:crowded', () => { if (this.crowded === app.state.week) return; this.crowded = app.state.week; app.say('This is too much sound at once: parts of the song are missing, in a file too. Take away some reverbs, long delays and other effects', null, 12000); });
     app.on(what => { if (what.has('week')) { this.level = 0; this.wait = BACK; this.told = this.empty = this.hard = false; this.rest(); } if (what.has('project')) { this.calm(); if (this.level) this.rest(); } });
   }
   calm() { this.begun = this.now(); this.quietUntil = this.begun + CALM; this.drops = []; this.loads = []; this.had = null; }

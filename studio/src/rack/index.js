@@ -1,3 +1,4 @@
+import { rowsOf } from '../sing/one.js';
 import * as M from '../model.js';
 import * as R from './steps.js';
 import { Board } from '../shell.js';
@@ -267,7 +268,7 @@ export class Rack extends Board {
   }
   draw() {
     const { p, app, list } = this; if (!p || !this.host.clientWidth) return; this.stayWithBeat(); this.section = Math.min(this.section, p.sections.length - 1); this.page = Math.min(this.page, this.pages - 1); const v = this.view, narrow = this.narrow, group = this.grid.group, s = p.sections[this.section]; this.host.classList.toggle('narrow', narrow); this.host.classList.toggle('tight', this.tight);
-    const want = p.tracks.flatMap(t => t.kind === 'drums' ? [{ kind: 'kit', track: t.id, row: null, name: t.name, color: t.color, key: t.id }, ...(this.closed(t.id) ? [] : t.rows.map((n, row) => ({ kind: 'drum', track: t.id, row, name: n, color: t.color, key: `${t.id}/${row}` })))] : [{ kind: 'notes', track: t.id, row: null, name: t.name, color: t.color, key: t.id }]);
+    const want = rowsOf(p, this.app.state.voices).flatMap(t => t.kind === 'drums' ? [{ kind: 'kit', track: t.id, row: null, name: t.name, color: t.color, key: t.id }, ...(this.closed(t.id) ? [] : t.rows.map((n, row) => ({ kind: 'drum', track: t.id, row, name: n, color: t.color, key: `${t.id}/${row}` })))] : [{ kind: 'notes', track: t.id, row: null, name: t.name, color: t.color, key: t.id }]);
     const print = JSON.stringify([p.week, want]); if (print !== this.print) { this.print = print; const top = list.scrollTop; this.rows = want; list.replaceChildren(...want.map((r, i) => this.make(r, i))); if (!want.length) { const hint = el('p', 'empty', 'No instruments yet. '), b = el('button', 'main', 'Add a drum'), c = el('button', '', 'Add an instrument'); b.onclick = () => this.addDrum(null); c.onclick = () => this.addInstrument(); hint.append(b, ' ', c); list.append(hint); } list.scrollTop = top; }
     if (!this.row && want.length) { const c = app.index.clips.get(app.state.clip), t = c && M.trackOf(p, c.id), r = want.find(k => k.track === t?.id && k.kind !== 'kit') || want.find(k => k.kind === 'drum') || want.find(k => k.kind !== 'kit'); if (r) this.cur = { track: r.track, row: r.row }; }
     const { wide } = this, solo = p.tracks.some(t => t.solo), room = (this.list.clientWidth || this.host.clientWidth) - 20; let line = v.count; if (narrow) for (const d of [1, 2, 3, 4, 6, 8]) if (v.count % d === 0) { line = v.count / d; if (room / line >= 40) break; } list.style.setProperty('--n', v.count); this.large.steps.style.setProperty('--line', line); this.cols = Array.from({ length: v.count }, () => []); this.now = -1;
