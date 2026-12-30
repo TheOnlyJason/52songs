@@ -36,3 +36,5 @@ export const courses = {
   before(week) { return this.all().filter(x => x.week !== week).map(x => x.shape); },
   add(week, shape) { const l = this.all(), old = l.find(x => x.week === week); if (old?.shape === shape) return; here = [...l.filter(x => x !== old), { week, shape }].slice(-60); try { localStorage.setItem(PLACE, JSON.stringify(here)); } catch { /* storage can be blocked */ } },
 };
+/** the courses of the songs before this one. Project Brain knows more songs than this browser has seen */
+export const earlier = (app, p) => app.brain?.courses?.(p.week) || courses.before(p.week);

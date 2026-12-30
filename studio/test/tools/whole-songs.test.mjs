@@ -152,3 +152,10 @@ test('a hook that runs up to its first beat does so before every hook, also as t
     if (pl.sections[0].name === 'Count-in') { counted++; assert.equal(q.sections[0].len, q.bar); assert.ok(plays(q, 0, 0.6).length, `${s.id}: begins with silence`); const by = sounding(q, lead, q.bar, 2 * q.bar).find(m => m.t >= q.bar - 0.01).m.n - sounding(p, lead, b.from, b.to)[0].m.n; assert.deepEqual(sounding(q, lead, 0, q.bar).map(m => m.m.n), up.notes.map(m => m.n + by));  } }); }
   assert.ok(songs > 5 && counted > 0, `${songs} ${counted}`);
 });
+test('Claude\'s arrange and the three shapes of the panel end a song in another way than the last two did, also in a chosen form', async () => {
+  const { apply } = await import('../../src/ops.js'), { install } = await import('../../src/arrange/op.js'), { endIn } = await import('../../src/arrange/closes.js'), { shapeOf } = await import('../../src/arrange/shape.js'), { threeShapes } = await import('../../src/arrange/three.js'); let past = []; install(() => past);
+  const wayOf = q => shapeOf(M.prepare(q)).split(' ')[4], sounds = w => w === 'word' ? 'stop' : w, seen = new Set(); let n = 0;
+  for (const style of ['rnb', 'pop', 'lofi', 'folk']) { const p = M.prepare(starter({ style, week: 'opast0001' })), b = best(p); for (const form of [undefined, 'pop', 'hiphop']) { past = []; const say = FORMS.find(f => f.id === form)?.say; for (let k = 0; k < 4; k++) { const r = apply(p, [{ op: 'arrange', ...(say ? { form: say } : {}) }]); assert.ok(!r.failed.length, r.failed[0]?.why); const way = wayOf(r.project), had = past.slice(-2).map(x => x.split(' ')[4]); if (sounds(way) !== 'stop') assert.ok(!had.includes(way), `${style} ${form} ${k}: ${way} after ${had}`); past.push(shapeOf(M.prepare(r.project))); seen.add(way); n++; } }
+    for (const way of ['outro', 'chord', 'leave']) for (const v of threeShapes(p, { take: [b.from, b.to], extras: true, past: [`intro 48 full even ${way} 3 200`] })) if (!['clip', 'short', 'guide'].includes(v.plan.form)) assert.notEqual(endIn(v.plan.sections), way, `${style}, ${v.title}: ${way} again`); }
+  assert.ok(seen.size >= 4, [...seen].join());
+});

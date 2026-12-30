@@ -1,7 +1,7 @@
 import { looping } from '../loop/follow.js';
 import { STOPS } from '../engine.js';
 import { arranged } from '../arrange/again.js';
-import { courses, shapeOf } from '../arrange/shape.js';
+import { courses, earlier, shapeOf } from '../arrange/shape.js';
 import { index, lengthOf, round } from '../model.js';
 import { nameOf } from '../naming.js';
 import { at as startOf, len as lasts, pitch, unpack } from '../tune/plan.js';
@@ -25,8 +25,7 @@ export class Next {
     addEventListener('pointerdown', e => { const at = e.target.closest ? e.target : null; if (!at?.closest('#menu, #line:not([data-from=next])')) this.near = Boolean(at?.closest('.ghost, #line') || at?.closest('main') && (!at.closest(CONTROL) || at.closest('#song, #notes'))); this.held = true; }, true);
     for (const up of ['pointerup', 'pointercancel']) addEventListener(up, () => { this.held = false; if (this.due) this.later(60); }, true); this.later();
   }
-  /** the courses of the songs before this one. Project Brain knows more songs than this browser has seen */
-  before(p) { return this.app.brain?.courses?.(p.week) || courses.before(p.week); }
+  before(p) { return earlier(this.app, p); }
   // a finished song asks for nothing: there it waits until nothing has happened for a while
   later(ms = this.follow?.live ? 60 : !this.step && !/^o/.test(this.app.project?.week || '') ? PAUSE : 300) { clearTimeout(this.soon); this.soon = setTimeout(() => this.now(), ms); }
   get idle() { const { app } = this; return Boolean(app.project) && !app.readOnly && this.on && !this.away.has(app.project.week) && !Object.values(app.views).some(v => v.drag); }

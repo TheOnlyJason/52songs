@@ -85,7 +85,9 @@ test('the length told before is the length of the song', () => {
   const parts = N.order(N.read('Verse\nI walk home alone\nThe road is long\n\nChorus\nStay with me\nStay a while\n\nVerse\nOne more line here\nand another one').parts); for (const { id: style } of STYLES.filter(s => s.id !== 'empty')) { const p = N.songFrom(parts, { style, week: 'o1234567' }); assert.ok(Math.abs(N.lasts(parts, style) - p.length * 60 / p.bpm) < 0.5, style); }
 });
 test('a last note that is longer than its block takes no syllable behind the end', () => {
-  let p = M.prepare(apply(build({ style: 'pop', week: 'o1234567', title: 'Roof' }), [{ op: 'arrange', form: 'pop' }]).project); const last = q => linesOf(q, 0, Infinity, { track: lead(p), tune: true }).at(-1), l = last(p), n = l.notes.at(-1); assert.ok(n.t + n.l > l.c.t + l.c.len + 1, 'the song still ends like this');
+  const last = q => linesOf(q, 0, Infinity, { track: lead(q), tune: true }).at(-1), long = q => { const l = last(q), n = l?.notes.at(-1); return n && n.t + n.l > l.c.t + l.c.len + 1; };
+  const arranged = M.prepare(apply(build({ style: 'pop', week: 'o1234567', title: 'Roof' }), [{ op: 'arrange', form: 'pop' }]).project), { c } = last(arranged), over = m => Math.max(...M.index(arranged).pats.get(c.p).notes.map(k => k.t)) === m.t;
+  let p = M.prepare({ ...arranged, patterns: arranged.patterns.map(q => q.id === c.p ? { ...q, notes: q.notes.map(m => over(m) ? { ...m, l: c.len + 4 } : m) } : q) }); assert.ok(long(p), 'its last note is too long');
   for (const text of ['la', 'la la', 'la la la la']) { p = F.lay(p, last(p), text).project; assert.equal(last(p).text, text); }
 });
 test('a name that the page gave is never told to Claude as the title', () => { for (const [title, told] of [['My Pop song', false], ['My song 2', false], ['Roof', true]]) assert.equal(about({ ...bare, title }, []).includes(title), told, title); });

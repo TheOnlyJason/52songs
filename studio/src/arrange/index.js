@@ -2,12 +2,13 @@ import { BIGGER, GESTURES, leadInto } from './into.js';
 import { Panel } from './panel.js';
 import { install as operation } from './op.js';
 import { asPlan } from './again.js';
+import { earlier } from './shape.js';
 import { everywhere } from './build.js';
 import { threeTakes } from './three.js';
 import { spanOfClips } from './panel.js';
 
 export function install(app) {
-  operation(); let panel = null; const open = take => { app.shell.show('arrange'); panel?.from(take); };
+  operation(p => earlier(app, p)); let panel = null; const open = take => { app.shell.show('arrange'); panel?.from(take); };
   const otherTakes = s => {
     const p = app.project, whole = asPlan(p), i = whole.sections.findIndex(k => k.take[0] === Math.round(s.t / p.bar) * p.bar || (s.i !== undefined && k.of.i === s.i)), versions = i < 0 ? [] : threeTakes(p, whole, i); if (!versions.length) return app.say('There is nothing in this section that could be played differently');
     if (app.takes.propose({ tool: 'arrange', title: `Arranger: ${s.name}, played differently`, versions }) && !app.player.playing) app.do.song.to(s.t, true);
