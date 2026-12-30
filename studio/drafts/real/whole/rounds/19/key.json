@@ -1,0 +1,38 @@
+{
+ "1": {
+  "1": "first pop Paper Sunday",
+  "2": "first ballad Halfway Over",
+  "3": "new pop Nobody Moved the Bench",
+  "4": "written pop 0",
+  "5": "first pop Windows Down",
+  "6": "first pop Say It Slowly",
+  "7": "first ballad Yours, Still",
+  "8": "written pop 1",
+  "9": "written ballad 0",
+  "10": "new pop Last Bus Out"
+ },
+ "2": {
+  "1": "first pop Windows Down",
+  "2": "first pop Say It Slowly",
+  "3": "written pop 1",
+  "4": "written ballad 0",
+  "5": "first ballad Halfway Over",
+  "6": "first pop Paper Sunday",
+  "7": "first ballad Yours, Still",
+  "8": "written pop 0",
+  "9": "new pop Last Bus Out",
+  "10": "new pop Nobody Moved the Bench"
+ },
+ "3": {
+  "1": "written pop 0",
+  "2": "first pop Say It Slowly",
+  "3": "written ballad 0",
+  "4": "first ballad Yours, Still",
+  "5": "written pop 1",
+  "6": "first pop Windows Down",
+  "7": "first pop Paper Sunday",
+  "8": "new pop Nobody Moved the Bench",
+  "9": "new pop Last Bus Out",
+  "10": "first ballad Halfway Over"
+ }
+}

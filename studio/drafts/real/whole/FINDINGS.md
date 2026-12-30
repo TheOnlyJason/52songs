@@ -13,7 +13,7 @@
 | 4, lo-fi, ballad, folk, boom bap | the other 8 | 5.92 / 6.29 / 6.71 | 5.67 / 5.78 / 5.78 (3); first batch 6.56 / 7.33 / 7.33 (3) | 3 of 3 |
 | 5 | the best 6 of the 16, with new verses | 6.78 / 7.33 / 7.50 | 5.13 / 5.80 / 5.67 (5); first batch 6.67 / 6.89 / 6.78 (3) | 3 of 3 |
 
-In the page after round 5: 18 songs, twelve of the first batch and six of the second. After round 9: 25, after round 11: 29, after round 17: 36.
+In the page after round 5: 18 songs, twelve of the first batch and six of the second. After round 9: 25, after round 11: 29, after round 17: 36, after round 19: 38.
 
 First batch: the twelve whose mean in round 3 is at least that of the best written song in their pile (6.44 slow, 7.00 fast). Out: "No Signal" (6.22) and "Night Lamps" (6.56).
 
@@ -75,6 +75,18 @@ The new column of round 17 counts the three old versions too. In the page, with 
 - Changed after the judges and not judged again: claps instead of finger snaps in Nobody Believed Me, an upright bass in Leave It Playing (the mix asked for it).
 
 How: `hooks-out.mjs`, `hiphop-hooks-task.md`, `hiphop-check.mjs`, `set-sheets.mjs`, `hooks-table.mjs`; `songs-out.mjs DIR EXAMPLE ORDERS ROUND HOOKS` with `songs-task.md`, `sheets.mjs`, `table.mjs`, `mend-out.mjs` with `hiphop-mend-note.md`; songs and orders in `songs/hiphop/`.
+
+## Two slow, nostalgic pop songs (30 December 2026)
+
+| round | what | new | earlier whole songs | the written ones |
+|---|---|---|---|---|
+| 18, hooks | 9, three to each of three orders | 5.44 | 6.58 (4) | 5.33 (2) |
+| 19, songs (verse / hook / whole) | 2 | 6.67 / 6.83 / 7.17 | 6.73 / 7.33 / 7.20 (5) | 5.33 / 5.67 / 5.56 (3) |
+
+In the page: Last Bus Out (7.0 / 7.3 / 7.3) and Nobody Moved the Bench (6.3 / 6.3 / 7.0). Best of the round was Paper Sunday (8.0). Not beaten, then, but ahead of Say It Slowly and Halfway Over (6.3 for the whole).
+
+- Both hooks are from one order: some spoken notes before the bar line that lead into a long one. The leap onto a held note (6.3, 5.3, 3.7) and the swing in three that turns to major (6.0, 5.0, 3.0) gave none.
+- Open: all three judges heard the hook of Nobody Moved the Bench begin too low (D4, held three beats, under the end of the build). It is in as it was judged; mending it was not part of this order.
 
 ## What the second batch taught
 
