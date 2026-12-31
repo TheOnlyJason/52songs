@@ -95,14 +95,19 @@ export class Playlist extends View {
     }
     g.fillStyle = '#10181d73'; for (let b = q.len - (c.off || 0); b < c.len - 1e-3; b += q.len) { const px = Math.round(this.x(c.t + b)); if (px > l && px < r) { g.fillRect(px, Y, 1, h); g.beginPath(); g.moveTo(px - 4, Y); g.lineTo(px + 5, Y); g.lineTo(px + 0.5, Y + 5); g.fill(); } } }
     if (c.mute) { g.save(); box(g, X, Y, w, h, 4); g.clip(); g.strokeStyle = '#141b2055'; g.lineWidth = 2; g.beginPath(); for (let d = l - h - ((l - X) % 9); d < r; d += 9) { g.moveTo(d, Y + h); g.lineTo(d + h, Y); } g.stroke(); g.restore(); }
-    if (r - l > 20) {
-      g.font = `600 13px ${FONT}`; g.textAlign = 'left'; let right = r - 4;
-      const loud = Math.round((c.g ?? 1) * 100);
-      const sung = t.kind === 'audio' && t.role === 'vocal' ? answer(this.app.project.samples[t.voices[q.notes[0]?.x || 0]?.layers[0].y.slice(1)]) : '';
-      for (const s of [sung, c.tk?.at.length > 1 ? `Take ${c.tk.k + 1}/${c.tk.at.length}` : '', c.tr ? signed(c.tr) : '', sel && loud !== 100 ? `${loud} %` : '']) if (s) { const tw = g.measureText(s).width + 8; if (right - l > tw + 4) { right -= tw + 2; box(g, right + 2, Y + 1.5, tw, strip - 3, 3); g.fillStyle = '#141b20'; g.fill(); g.fillStyle = '#fff'; g.fillText(s, right + 6, Y + strip / 2 + 0.5); } }
-      g.fillStyle = off && !sel ? '#dfe7eb' : INK; const mid = c.t + c.len / 2, s = this.app.project.sections.find(s => mid >= s.t && mid < s.t + s.len); g.fillText(this.clipText(g, blockText(q.name || '', t.name, s?.name), right - l - 6), l + 5, Y + strip / 2 + 0.5);
-    }
+    this.label(g, c, t, y, { sel, off });
     if (sel) { box(g, X + 0.75, Y + 0.75, w - 1.5, h - 1.5, 3.5); g.strokeStyle = open ? '#ffffff' : '#ffffffaa'; g.lineWidth = 1.5; g.stroke(); }
+  }
+  label(g, c, t, y, { sel, off, over }) {
+    const q = this.app.index.pats.get(c.p), X = Math.round(this.x(c.t)), w = Math.max(Math.round(this.x(c.t + c.len)) - X - 1, 2), l = Math.max(X, this.gutter), r = Math.min(X + w, this.W), strip = Math.min(this.strip, this.rowH - 4), Y = y + 1, Z = Y + strip / 2 + 0.5; if (r - l <= 20) return; let right = r - 4; g.font = `600 13px ${FONT}`; g.textAlign = 'left';
+    const loud = Math.round((c.g ?? 1) * 100), sung = t.kind === 'audio' && t.role === 'vocal' ? answer(this.app.project.samples[t.voices[q.notes[0]?.x || 0]?.layers[0].y.slice(1)]) : '';
+    for (const s of [sung, c.tk?.at.length > 1 ? `Take ${c.tk.k + 1}/${c.tk.at.length}` : '', c.tr ? signed(c.tr) : '', sel && loud !== 100 ? `${loud} %` : '']) if (s) { const tw = g.measureText(s).width + 8; if (right - l > tw + 4) { right -= tw + 2; box(g, right + 2, Y + 1.5, tw, strip - 3, 3); g.fillStyle = '#141b20'; g.fill(); g.fillStyle = '#fff'; g.fillText(s, right + 6, Z); } }
+    const mid = c.t + c.len / 2, s = this.app.project.sections.find(s => mid >= s.t && mid < s.t + s.len), name = this.clipText(g, blockText(q.name || '', t.name, s?.name), right - l - 6); if (over) { g.strokeStyle = over; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeText(name, l + 5, Z); } g.fillStyle = off && !sel ? '#dfe7eb' : INK; g.fillText(name, l + 5, Z);
+  }
+  /** the names of a row once more, in front of the curve that runs through them */
+  names(g, r) {
+    const { app } = this, t = this.tracks[r], S = app.state, moving = this.drag && !this.drag.copy ? this.drag.ids : null; if (!t) return; const quiet = t.mute || (app.project.tracks.some(k => k.solo) && !t.solo), y = Math.round(this.y(r));
+    for (const c of app.index.lanes.get(t.id)) if (c.t + c.len > this.from && c.t < this.to && !moving?.has(c.id)) { const sel = S.sel.has(c.id), off = quiet || c.mute, base = off ? mix(t.color, '#3b474f', 0.7) : t.color; this.label(g, c, t, y, { sel, off, over: sel ? mix(base, '#ffffff', 0.62) : off ? mix(base, '#10181d', 0.25) : mix(base, '#ffffff', 0.21) }); }
   }
   /** a soft recording is drawn a little larger than it is, so that one can see where to cut */
   wave(g, c, t, q, { X, Y, w, h, l, r, strip, off, sel }) {
