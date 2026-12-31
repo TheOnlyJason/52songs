@@ -1,6 +1,7 @@
 import { placed } from './ui.js';
 import { yearly } from './year/count.js';
 import { changes, checked, isOwn, pack, prepare, same } from './model.js';
+import { DENSE, dense, loose } from './dense.js';
 import { opened, pathOf } from './shared.js';
 import { blobs } from './blobs.js';
 
@@ -26,7 +27,7 @@ const fresh = copy => Boolean(copy && copy.at > (copy.seen || 0)), shelf = w => 
 // two windows can put something aside in the same millisecond, so the time alone does not name a version
 const name = d => { const text = d.project || ''; let h = 5381; for (let i = 0; i < text.length; i++) h = h * 33 + text.charCodeAt(i) >>> 0; return `v${d.at}-${h.toString(36)}`; };
 // FORMAT grows with every field that an older page refuses. A page that is still open must not save over what it cannot read: the page that wrote it can
-const whole = (week, project, at, gone) => ({ v: 1, f: FORMAT, week, title: project.title, src: week, at, changes: [], project: JSON.stringify(pack(project)), ...(gone ? { gone } : {}) });
+const dataOf = s => loose(s.data()), whole = (week, project, at, gone) => ({ v: 1, f: FORMAT, week, title: project.title, src: week, at, changes: [], project: JSON.stringify(pack(project)), ...(gone ? { gone } : {}) });
 
 export class Store {
   static patience = 15000;
@@ -66,7 +67,7 @@ export class Store {
   /** null when the page's own list did not answer */
   async holding(text) {
     const found = new Map(), look = (w, d) => { if (w !== this.week && d) { if (!d.gone && JSON.stringify(d).includes(text)) found.set(w, d.title || d.project?.title || (isOwn(w) ? 'another song' : `Week ${+w}`)); else found.delete(w); } }; let slow, sure = true;
-    if (this.shelf) try { const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); sure = !s.metadata?.fromCache; for (const x of s.docs) look(x.id.slice(1), x.data()); } catch { sure = false; } finally { clearTimeout(slow); }
+    if (this.shelf) try { const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); sure = !s.metadata?.fromCache; for (const x of s.docs) look(x.id.slice(1), dataOf(x)); } catch { sure = false; } finally { clearTimeout(slow); }
     try { for (const k of Object.keys(localStorage)) { const w = /^52songs-studio\/w(\d+|o[a-z0-9]{6,12})$/.exec(k)?.[1]; if (w) look(w, local.get(w)); } } catch { /* no local copies here */ } return sure ? [...found.values()] : null;
   }
   status(text, trouble = false, news = '') { if (this.week !== this.app.state.week) return; this.app.set({ save: placed(text), trouble, news: placed(news) }); if (news && !this.told.has(news)) { this.told.add(news); this.app[trouble ? 'warn' : 'say'](news, null, 9000); } }
@@ -100,7 +101,7 @@ export class Store {
     });
   }
   arrived(week, snap) {
-    if (this.week !== week || snap.metadata?.fromCache || snap.metadata?.hasPendingWrites) return; const first = !this.live, src = this.app.model.original.src, mine = first && !this.broken ? this.loaded : null, d = snap.exists ? snap.data() : null, at = d?.at || 0; this.live = true;   // not read anew: another window may have changed the copy since
+    if (this.week !== week || snap.metadata?.fromCache || snap.metadata?.hasPendingWrites) return; const first = !this.live, src = this.app.model.original.src, mine = first && !this.broken ? this.loaded : null, d = snap.exists ? dataOf(snap) : null, at = d?.at || 0; this.live = true;   // not read anew: another window may have changed the copy since
     if (d?.project && d.src !== src && !this.before.some(o => o.at === at)) this.before.push(d);
     const unsent = (this.asking && !first) || this.dirty || this.queue.has(PATH(week)) || this.flying === PATH(week) || (fresh(mine) && mine.src === src);
     const held = at && at < Math.max(this.seen, this.top); this.top = Math.max(this.top, at); this.there = at;
@@ -128,7 +129,7 @@ export class Store {
     this.dirty = false; this.loaded = { at: d.at, seen: d.at, src: d.src, project: p && pack(prepare(p)), ...(d.gone ? { gone: d.gone } : {}) }; local.set(week, this.loaded); this.status(p ? 'Saved' : ''); if (d.gone) this.app.say('This song was deleted on another device. Change something here and it is kept.', null, 9000); return true;
   }
   unread(d) {
-    if (d.f > FORMAT) { this.ahead = true; this.status('Load the page again', true); return this.app.warn('This song was saved with a newer version of the studio. Load the page again to go on with it. Until then nothing is saved over it.', { label: 'Load the page again', run: () => location.reload() }, 60000); }
+    if (d.f > Math.max(FORMAT, DENSE)) { this.ahead = true; this.status('Load the page again', true); return this.app.warn('This song was saved with a newer version of the studio. Load the page again to go on with it. Until then nothing is saved over it.', { label: 'Load the page again', run: () => location.reload() }, 60000); }
     this.before.push(d); this.status('The saved version could not be read', true, 'The saved version of this song could not be read. You see the original; a backup of the saved version is kept.');
   }
   old(copy) {
@@ -141,11 +142,11 @@ export class Store {
   shelve() { return this.aside(this.body(this.app.model.project, Date.now())); }
   aside(d) {
     if (!d?.project || this.online.has(d.project) || shelf(this.week).some(o => o.project === d.project)) return true; const list = [d, ...shelf(this.week)].slice(0, SHELF); while (list.length && !local.set(this.week, list, '/before')) list.pop();
-    const goes = this.live && !this.refused && bytes(d) <= LIMIT; if (goes) { this.queue.set(`${PATH(this.week)}/versions/${name(d)}`, { week: this.week, body: { ...d } }); this.send(); } return list.length > 0 || goes;
+    const goes = this.live && !this.refused && bytes(dense(d)) <= LIMIT; if (goes) { this.queue.set(`${PATH(this.week)}/versions/${name(d)}`, { week: this.week, body: { ...d } }); this.send(); } return list.length > 0 || goes;
   }
   async versions() {
     const week = this.week, found = new Map([...shelf(week), ...this.before].map(d => [name(d), d])); let slow;
-    if (this.shelf) try { const s = await Promise.race([this.db.collection(`${PATH(week)}/versions`).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); for (const x of s.docs) { const d = x.data(); if (d?.project && d.at) { found.set(name(d), d); this.online.add(d.project); } } } catch { } finally { clearTimeout(slow); }
+    if (this.shelf) try { const s = await Promise.race([this.db.collection(`${PATH(week)}/versions`).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); for (const x of s.docs) { const d = dataOf(x); if (d?.project && d.at) { found.set(name(d), d); this.online.add(d.project); } } } catch { } finally { clearTimeout(slow); }
     return [...found.values()].sort((a, b) => b.at - a.at);
   }
 
@@ -153,7 +154,7 @@ export class Store {
   async own() {
     const found = new Map(), docs = new Map(), add = (week, at, gone, p) => { if (!((found.get(week)?.at ?? -1) >= at)) found.set(week, { week, title: p.title, bpm: p.bpm, sketch: p.sketch, at, ...yearly(p), ...(gone ? { gone } : {}) }); }; for (const w of local.own()) { const c = local.get(w); if (c?.project?.title) add(w, c.at || 0, c.gone, c.project); }
     await this.ready; let slow; if (this.shelf) try {
-      const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); for (const x of s.docs) { const w = x.id.slice(1), d = isOwn(w) && x.data(); if (d?.project) try { docs.set(w, d.at || 0); this.known.set(w, d.at || 0); add(w, d.at || 0, d.gone, JSON.parse(d.project)); } catch { } }
+      const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]); for (const x of s.docs) { const w = x.id.slice(1), d = isOwn(w) && dataOf(x); if (d?.project) try { docs.set(w, d.at || 0); this.known.set(w, d.at || 0); add(w, d.at || 0, d.gone, JSON.parse(d.project)); } catch { } }
       if (!s.metadata?.fromCache && !this.refused) { for (const w of local.own()) { const c = local.get(w), path = PATH(w); if (w !== this.week && c?.project && fresh(c) && (docs.get(w) ?? 0) === (c.seen || 0) && !this.queue.has(path)) try { this.queue.set(path, { week: w, body: whole(w, checked(c.project), c.at, c.gone), copy: c }); } catch { /* damaged here: what the database has stays */ } } this.send(); }
     } catch { } finally { clearTimeout(slow); }
     return [...found.values()].sort((a, b) => b.at - a.at);
@@ -162,14 +163,14 @@ export class Store {
   async everything(far) {
     const found = new Map(), add = (week, d, project) => { if (d?.project && !((found.get(week)?.at ?? -1) >= (d.at || 0))) found.set(week, { week, at: d.at || 0, gone: d.gone, project }); };
     try { for (const k of Object.keys(localStorage)) { const w = /^52songs-studio\/w(\d+|o[a-z0-9]{6,12})$/.exec(k)?.[1], c = w && local.get(w); if (c) add(w, c, c.project); } } catch { /* no local copies here */ }
-    if (!far) { await this.ready; let slow; if (this.shelf) try { const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]), l = []; for (const x of s.docs) { const d = x.data(); if (d?.project) try { l.push([x.id.slice(1), { at: d.at, gone: d.gone, project: JSON.parse(d.project) }]); } catch { /* damaged */ } } if (!s.metadata?.fromCache) far = l; } catch { /* only what is here, then */ } finally { clearTimeout(slow); } }
+    if (!far) { await this.ready; let slow; if (this.shelf) try { const s = await Promise.race([this.db.collection('songs').get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]), l = []; for (const x of s.docs) { const d = dataOf(x); if (d?.project) try { l.push([x.id.slice(1), { at: d.at, gone: d.gone, project: JSON.parse(d.project) }]); } catch { /* damaged */ } } if (!s.metadata?.fromCache) far = l; } catch { /* only what is here, then */ } finally { clearTimeout(slow); } }
     for (const [w, d] of far || []) add(w, d, d.project); return { songs: [...found.values()].filter(s => !s.gone).sort((a, b) => b.at - a.at), far };
   }
   async load(week, gone = false) {
     const read = raw => { try { return raw ? checked(raw) : null; } catch { return null; } }, c = local.get(week), mine = c && (gone || !c.gone) ? read(c.project) : null, visits = week === this.linked; if (mine && !gone && !visits && !c.lent) return mine;
     const sent = async () => { const key = this.keyOf(week), g = key ? await this.given(key) : null; if (g === undefined) this.silent = true; return g?.project || null; };
     await this.ready; if (this.guest) return this.lent(week) || visits && !mine ? sent() : mine; if (!this.db) return visits && c && (c.lent || c.seen) ? null : mine; let slow, none = false;
-    try { const s = await Promise.race([this.db.doc(PATH(week)).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]), d = s.exists ? s.data() : null; none = !d && !s.metadata?.fromCache; if (d) this.known.set(week, d.at || 0); if (!(none && visits && (c?.lent || !mine))) return mine && !c.lent && (d?.at || 0) <= c.at ? mine : (d?.project && (gone || !d.gone) ? read(JSON.parse(d.project)) : null) || mine; } catch { this.silent = true; return mine; } finally { clearTimeout(slow); }
+    try { const s = await Promise.race([this.db.doc(PATH(week)).get(), new Promise((_, no) => { slow = setTimeout(no, Store.patience); })]), d = s.exists ? dataOf(s) : null; none = !d && !s.metadata?.fromCache; if (d) this.known.set(week, d.at || 0); if (!(none && visits && (c?.lent || !mine))) return mine && !c.lent && (d?.at || 0) <= c.at ? mine : (d?.project && (gone || !d.gone) ? read(JSON.parse(d.project)) : null) || mine; } catch { this.silent = true; return mine; } finally { clearTimeout(slow); }
     const p = await sent(); if ((p || c?.lent) && !this.editor) { this.guest = this.refused = blobs.guest = true; try { localStorage.setItem('52songs-studio/guest', '1'); } catch { /* asked again the next time */ } } return p;   // the page could not say who this is, but only the copy is there for them
   }
   mark(week, project, gone) {
@@ -197,13 +198,13 @@ export class Store {
     else this.status('Saved in this browser', false, this.why ? this.why : this.failed ? 'Saving online did not work. Your changes are kept in this browser, and the next change tries again.' : this.refused ? 'You can try things out here. Your changes stay in this browser.' : '');
   }
   async send() {
-    if (this.busy || !this.queue.size) return; this.busy = true; clearTimeout(this.pause); const [path, job] = [...this.queue][0], { body, copy } = job, here = () => copy && job.week === this.week; this.queue.delete(path); this.flying = path; this.flyingAt = body.at; let again = 0, slow;
+    if (this.busy || !this.queue.size) return; this.busy = true; clearTimeout(this.pause); const [path, job] = [...this.queue][0], { copy } = job, body = dense(job.body), here = () => copy && job.week === this.week; this.queue.delete(path); this.flying = path; this.flyingAt = body.at; let again = 0, slow;
     try {
       if (bytes(body) > LIMIT) throw { code: 'too_large' }; if (copy) this.sent.add(copy.at);
       const write = (async () => {
         if (copy && this.cut) {   // another device may have saved something while there was no connection
-          const s = await this.db.doc(path).get(), d = s.exists && !s.metadata?.fromCache ? s.data() : null, theirs = d?.at && !this.sent.has(d.at) && d.at !== (here() ? this.seen : copy.seen); if (!s.metadata?.fromCache) this.cut = false;
-          if (theirs && here()) { this.arrived(job.week, s); throw { code: 'newer' }; } if (theirs && d.project) await this.db.doc(`${path}/versions/${name(d)}`).set({ ...d });   // another song is open now, so nobody can be asked: theirs is kept beside this one
+          const s = await this.db.doc(path).get(), d = s.exists && !s.metadata?.fromCache ? dataOf(s) : null, theirs = d?.at && !this.sent.has(d.at) && d.at !== (here() ? this.seen : copy.seen); if (!s.metadata?.fromCache) this.cut = false;
+          if (theirs && here()) { this.arrived(job.week, s); throw { code: 'newer' }; } if (theirs && d.project) await this.db.doc(`${path}/versions/${name(d)}`).set(dense({ ...d }));   // another song is open now, so nobody can be asked: theirs is kept beside this one
         }
         await this.db.doc(path).set(body); this.stored(path, job);
       })();

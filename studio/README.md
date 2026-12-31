@@ -139,6 +139,7 @@ Times and lengths are in **beats**, pitches are MIDI note numbers, levels are fa
 | `glow.js` | what lands or changes lights up once in timeline and piano roll |
 | `steps.js` | Undo after the page was closed: the last 60 steps of a song as differences, in this browser only (IndexedDB `52songs-steps`, the 12 songs used last, 1.5 MB each); also with a change of a tool still open. When the song is ahead of its list (closed right after a change, changed on another device), what is between comes back as one step, "last changes" |
 | `store.js` | saving: page database, copy in the browser |
+| `dense.js` | a song that is long as text (over 150,000 letters: forty rows) is packed on its way to the page's database, which takes 256 KiB a document |
 | `shell.js`, `tools.js` | the places for tools: panels at the side, panels in the place of the piano roll, a stage for the whole window; the list of tools |
 | `score.js`, `ops.js` | the notes of a song as text; operations with plain names ("Chorus 1", "Drums: Kick") that Claude and the tools use; pure |
 | `arrive.js` | `bring(path)` instead of `import()` for whatever is loaded after the start, `fetched(url, read)` for data: several tries, a second one beside a request that hangs, another address where Safari remembers a failure; what fails for good is told once, with "Load the page again". Files that a lost module imports itself cannot be asked for again in Safari: there only loading the page again helps |
@@ -244,7 +245,7 @@ documents lack, `checked()` refuses damaged ones (a new field needs its place in
 ## Bringing changes back
 
 The page's database holds one document per song, `songs/w01`: `{v, week, title, src, at, changes: [sentences], project}`; `project` is
-the JSON text of `pack(project)`. To apply them ("use my week 1 changes"):
+the JSON text of `pack(project)`, for a very long song packed by `dense.js` (`lzw:` in front; the script below reads both). To apply them ("use my week 1 changes"):
 
 1. Read the document (`db_get`, path `songs/w01`), save it as a file outside the repository, and list the changes:
    `node tools/studio_changes.mjs saved.json`. It warns when `song.rb` was edited after the person's version was saved. The document's own

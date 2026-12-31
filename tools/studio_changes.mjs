@@ -12,10 +12,11 @@ import fs from 'node:fs';
 import { changes, prepare, unpack } from '../studio/src/model.js';
 import { compile } from '../studio/src/compile.js';
 import * as B from '../studio/src/bend.js';
+import { loose } from '../studio/src/dense.js';
 
 const [file, mode, out] = process.argv.slice(2), root = new URL('../', import.meta.url), stop = text => { console.error(text); process.exit(2); };
 if (!file) stop('usage: node tools/studio_changes.mjs saved.json [--check | --rb out.rb]');
-let doc = JSON.parse(fs.readFileSync(file, 'utf8')); while (doc && doc.data && doc.project === undefined && !doc.tracks) doc = doc.data;
+let doc = JSON.parse(fs.readFileSync(file, 'utf8')); while (doc && doc.data && doc.project === undefined && !doc.tracks) doc = doc.data; doc = loose(doc);
 if (doc.project === '') stop(`week ${doc.week}: back to the original, nothing to apply`);
 const mine = prepare(unpack(doc.tracks ? doc : JSON.parse(doc.project))), song = prepare(JSON.parse(fs.readFileSync(new URL(`studio/songs/w${mine.week}.json`, root), 'utf8')));
 

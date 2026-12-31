@@ -87,6 +87,13 @@ const scenes = {
     d.room = [...d.store].reduce((n, [k, v]) => n + k.length + v.length, 0) + 400; await make('Tonight'); a.app.do.song.tempo(111); await w.run(6000); assert.ok(!a.said.some(s => /not being kept/.test(s)), a.said.at(-1)); assert.equal(a.app.state.save, 'Saved'); const { week } = a.app.state; a.close(); await w.run(500);
     const b = await visit(d, 'B'); assert.equal(b.app.state.week, week); assert.equal(b.app.project.bpm, 111); const l = (await Promise.all([b.main.versions(), w.run(1000)])); assert.ok(l); assert.equal([...w.server.docs.keys()].filter(k => /^songs\/wo[a-z0-9]+$/.test(k)).length, 5);
   },
+  async 'a song for an orchestra goes online whole, with its earlier versions, and is there on the other device'() {
+    const [w, laptop, phone] = world('laptop', 'phone'), a = await visit(laptop, 'laptop'), often = (p, times) => ({ ...p, patterns: Array.from({ length: times }, (_, k) => p.patterns.map(q => ({ ...q, id: `${q.id}-${k}` }))).flat(), clips: p.clips.map(c => ({ ...c, p: `${c.p}-0` })) });
+    a.app.songs.make({ style: 'house', bpm: 100, key: 'C minor', meter: '4/4', title: 'Forty rows' }); await w.run(3000); const { week } = a.app.state, times = Math.ceil(300000 / JSON.stringify(a.M.pack(a.app.project).patterns).length); a.app.edit('an orchestra', p => often(p, times)); await w.run(3000);
+    const { patterns } = a.app.project; assert.ok(JSON.stringify(a.M.pack(a.app.project)).length > 262144); assert.equal(a.app.state.save, 'Saved'); const d = online(w, week); assert.equal(d.f, 6); assert.match(d.project, /^lzw:/);
+    a.main.file(JSON.stringify(a.M.pack({ ...a.app.project, bpm: 90 }))); await w.run(4000); assert.equal(a.app.state.save, 'Saved'); const b = await visit(phone, 'phone'); await Promise.all([b.main.open(week), w.run(4000)]); assert.equal(b.app.project.bpm, 90); assert.equal(JSON.stringify(b.app.project.patterns), JSON.stringify(patterns));
+    const kept = (await Promise.all([b.main.versions(), w.run(1000)]))[0].map(v => JSON.parse(v.project).bpm); assert.ok(kept.includes(100), `kept: ${kept}`); assert.deepEqual(b.said.filter(s => /could not be read|too large|newer version/.test(s)), []);
+  },
   async 'after a hundred cuts the song still opens'() {
     const [w, d] = world('laptop'), a = await visit(d, 'A'); a.app.edit('one long block', p => { const c = p.clips[0]; return { ...p, clips: [{ ...c, id: `${c.id}${'~c1'.repeat(30)}` }, ...p.clips.slice(1)] }; }); await w.run(3000); a.close(); await w.run(500); const b = await visit(d, 'B'); assert.ok(b.app.model.changed); assert.ok(b.app.project.clips.every(c => c.id.length <= 60));
   },

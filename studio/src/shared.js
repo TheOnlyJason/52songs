@@ -13,12 +13,12 @@ const lock = secret => { if (!keys.has(secret)) keys.set(secret, (async () => {
   return { path: `shared/${hex(bits.slice(0, 16))}`, key: await crypto.subtle.importKey('raw', bits.slice(16), 'AES-GCM', false, ['encrypt', 'decrypt']) };
 })()); return keys.get(secret); };
 const through = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
-const text = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); }, raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+export const lettersOf = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); }, bytesOf = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 export const pathOf = async secret => (await lock(secret)).path;
 export async function sealed(secret, what) {
-  const { key } = await lock(secret), iv = crypto.getRandomValues(new Uint8Array(12)), small = await through(enc.encode(JSON.stringify(what)), new CompressionStream('gzip')), box = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, small)); return { v: 1, iv: text(iv), box: text(box) };
+  const { key } = await lock(secret), iv = crypto.getRandomValues(new Uint8Array(12)), small = await through(enc.encode(JSON.stringify(what)), new CompressionStream('gzip')), box = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, small)); return { v: 1, iv: lettersOf(iv), box: lettersOf(box) };
 }
-export async function opened(secret, d) { const { key } = await lock(secret); return JSON.parse(new TextDecoder().decode(await through(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw(d.iv) }, key, raw(d.box))), new DecompressionStream('gzip')))); }
+export async function opened(secret, d) { const { key } = await lock(secret); return JSON.parse(new TextDecoder().decode(await through(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytesOf(d.iv) }, key, bytesOf(d.box))), new DecompressionStream('gzip')))); }
 
 const without = (o, ...names) => { const c = { ...o }; for (const k of names) delete c[k]; return c; };
 const own = s => s?.src?.startsWith('own:'), SONG = ['format', 'week', 'title', 'genre', 'bpm', 'key', 'meter', 'bar', 'length', 'src', 'master', 'samples', 'scale', 'sections', 'tracks', 'patterns', 'clips', 'groups', 'mix', 'swing', 'feel', 'times'], SAID = ['kinds', 'parts', 'chords', 'key'], pick = (o, names) => Object.fromEntries(names.filter(k => o?.[k] !== undefined).map(k => [k, o[k]]));
