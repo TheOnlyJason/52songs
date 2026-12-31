@@ -1,0 +1,1033 @@
+YOU STILL AWAKE?
+for orchestra and electric band, 44 rows, no singing. 76 beats a minute, 4/4, D minor turning to F major, 62 bars, 3:16
+
+HOW TO READ IT
+Bar: position, pitch, length, strength if it is not the usual one. Positions and lengths in beats, the first beat of a bar is 1. "18,22: ..." is played in both bars.
+[Bb3@0 C4@.16 ~.2@.6x5.3] is the way of the pitch within a note: it slides from B flat up to C within .16 of a beat, then trembles by .2 of a semitone from beat .6 on, 5.3 times a second.
+Drums: one sign for each sixteenth, X strong, x usual, o soft, - nothing.
+Slow recordings begin up to a tenth of a beat before the place written here, so that they speak on it.
+
+PARTS
+1  One window (intro): bars 1 to 8, from 0:00
+   Dm7 | Dm7 | Gm | Gm | Dm | G/B | Bbmaj9 | A7sus4   (only implied: the cello is alone with one far hit in every second bar)
+2  A light across the street (verse): bars 9 to 16, from 0:25
+   Bbmaj9 | F/A | Gm9 | A7b9 | Dm9 | G9/B | Bbmaj9 | A7sus4 (2 beats) A7 (1) silence (1)
+3  First lights (chorus): bars 17 to 24, from 0:51
+   Dm9 | F/C | Bbmaj9 | A7b9 | Dm9 | G9/B | Bbmaj9 (2) C6/9 (1.5) | Dm9   (those of the even bars come half a beat early)
+4  Downstairs (interlude): bars 25 to 32, from 1:16
+   Bbmaj9 | C9/Bb | Am7 | D7b9b13 | Gm9 | C13 | Fmaj9 | A7
+5  The stairs (build-up): bars 33 to 40, from 1:41
+   Dm9 | C7 | Bbadd9 | Am7 | Gm6 | Bm7b5/F | C7/E | A G D, everybody the same three notes
+6  Power cut (break): bars 41 to 41, from 2:06
+   nothing
+7  Every window (the drop): bars 42 to 49, from 2:09
+   nothing | Fadd9 on the one | Gm9 | A7b9 | Dm9 | G9/B | Bbmaj9 | A7sus4 (3) A7 (1)   (those of bars 45, 47 and 49 come half a beat early)
+8  The whole street (last chorus): bars 50 to 57, from 2:35
+   Bbmaj9 | C9/Bb | Am7 | D7b9b13 | Gm9 | C13 | Fmaj9 | A7 (2.5 beats, then all break off)   (those of the even bars of the part come half a beat early)
+9  Last light (ending): bars 58 to 62, from 3:00
+   nothing | F6/9 to the end
+
+PLAYERS (sound; side; share of the common room; fader)
+Strings
+   Solo cello: real-cello; middle; 20 %; 0.0 dB
+   First violins: own-first-violins; 46 % left; 30 %; 0.0 dB
+   Second violins: own-second-violins; 39 % right; 30 %; 0.0 dB
+   Violas: own-violas; 20 % right; 30 %; 0.0 dB
+   Cellos: own-cellos; 39 % right; 28 %; 0.0 dB
+   Double basses: real-contrabass; 15 % right; 20 %; 0.0 dB
+   Short strings: own-short-strings; 26 % left; 25 %; 0.0 dB
+   Trembling strings: real-tremolo; middle; 40 %; 0.0 dB
+   Plucked strings: real-pizzicato; 33 % left; 30 %; 0.0 dB
+Woodwinds
+   Flutes: real-flute; 20 % left; 35 %; 0.0 dB
+   Oboe: real-oboe; 13 % right; 35 %; 0.0 dB
+   Clarinet: real-clarinet; 26 % right; 35 %; 0.0 dB
+   Bassoon: real-bassoon; 33 % right; 35 %; 0.0 dB
+Saxophones
+   Alto sax: real-alto-sax; middle; 25 %; 0.0 dB
+   Tenor sax: real-tenor-sax; 13 % right; 25 %; 0.0 dB
+   Baritone sax: real-baritone-sax; 13 % left; 15 %; 0.0 dB
+Brass
+   French horns: real-horns; 39 % left; 40 %; 0.0 dB
+   Trumpets: real-trumpet; 20 % right; 30 %; 0.0 dB
+   Muted trumpet: real-muted-trumpet; 52 % right; 60 %; 0.0 dB
+   Trombones: real-trombone; 33 % right; 30 %; 0.0 dB
+   Tuba: real-tuba; 10 % right; 20 %; 0.0 dB
+   Brass hits: real-brass-section; 13 % right; 30 %; 0.0 dB
+Harp, keys and bells
+   Harp: real-harp; 52 % left; 40 %; 0.0 dB
+   Grand piano: real-grand; 13 % left; 20 %; 0.0 dB
+   Electric piano: real-tine; 26 % left; 20 %; 0.0 dB
+   Organ: real-rock-organ; 33 % right; 25 %; 0.0 dB
+   Clavinet: real-clavinet; 59 % left; 12 %; 0.0 dB
+   Celesta: real-celesta; 46 % right; 50 %; 0.0 dB
+   Glockenspiel: real-glockenspiel; 26 % right; 40 %; 0.0 dB
+   Vibraphone: real-vibraphone; 39 % right; 30 %; 0.0 dB
+   Marimba: real-marimba; 39 % left; 30 %; 0.0 dB
+   Tubular bells: bell-tubular; 39 % left; 45 %; 0.0 dB
+Choir
+   Choir: real-choir; middle; 50 %; 0.0 dB
+Guitars
+   Clean guitar: own-clean-guitar; middle; 25 %; 0.0 dB
+   Muted guitar: real-muted-guitar; 52 % right; 12 %; 0.0 dB
+   Lead guitar: real-overdrive; 20 % left; 25 %; 0.0 dB
+   Power guitar L: own-power-guitar-left; 80 % left; 12 %; 0.0 dB
+   Power guitar R: own-power-guitar-right; 80 % right; 12 %; 0.0 dB
+Bass guitar and 808
+   Electric bass: real-finger-bass; middle; 0 %; 0.0 dB
+   Deep bass (808): 808-warm; middle; 0 %; 0.0 dB
+Drums and percussion
+   Drums: Kick, Kick, the skin, Snare, Clap, Ghost snare, Hi-hat, Open hi-hat, Side stick, Crash cymbal, Ride cymbal, High tom, Low tom; middle; 10 %; 0.0 dB
+   Concert drums: Concert bass drum, Concert snare, Clash cymbals, Taiko drum, Reversed cymbal, Rising wind, Boom; middle; 40 %; 0.0 dB
+   Kettledrums: real-timpani; 13 % left; 30 %; 0.0 dB
+   Snaps and claps: Finger snap, Tambourine, Shaker, Street claps; 10 % right; 25 %; 0.0 dB
+
+1  ONE WINDOW (INTRO), bars 1 to 8
+   Dm7 | Dm7 | Gm | Gm | Dm | G/B | Bbmaj9 | A7sus4   (only implied: the cello is alone with one far hit in every second bar)
+   Solo cello (Main tune)
+      1: 1 A3 1.5, 2.5 G3 1, 3.5 D3 1 82%, 4.5 C4 3 [Bb3@0 C4@.16]
+      3: 1 A3 1.5, 2.5 G3 1, 3.5 D3 1 82%, 4.5 Bb3 3 [Ab3@0 Bb3@.16]
+      5: 1 A3 .5 134%, 1.5 Bb3 1, 2.5 A3 .5, 3 G3 .5, 3.5 F3 1, 4.5 D4 2.5 [C4@0 D4@.16]
+      6: 3 C4 .5, 3.5 G3 1
+      7: 1 A3 1.5, 2.5 G3 1, 3.5 D3 1 82%, 4.5 E3 3
+   Double basses (Far hits)
+      2: 1 D2 3 80%
+      4: 1 G1 3 80%
+      6: 1 B1 3 80%
+      8: 1 A1 3 80%
+   Trembling strings (Shimmer)
+      5: 1 A5 4 35%
+      6: 1 B5 4 43%
+      7: 1 A5 4 52%
+      8: 1 G5+E6 3 60%
+   Muted trumpet (Light)
+      4: 3.5 D5 .5 50%, 4 G5 .9 50%
+   Harp (Far hits)
+      2: 1 D2+D3 3 50%
+      4: 1 G1+G2 3 55%
+      6: 1 B1+B2 3.5 60%
+      8: 1 A1+A2 3.5 65%
+   Celesta (Lights)
+      2: 3.5 A5 .5 70%, 4 D6 1 70%
+      4: 3.5 D6 .5 70%, 4 G6 1 70%
+      8: 3.5 E5 .5 70%, 4 A5 1 70%
+   Clean guitar (Light)
+      8: 3.5 E5 .5 55%, 4 A5 1 55%
+   Deep bass (808) (Far hits)
+      2: 1 D2 2.5 80%
+      4: 1 G1 2.5 80%
+      6: 1 B1 2.5 80%
+      8: 1 A1 2.5 80%
+   Concert drums (Far hits)
+      2,4,6: Concert bass drum x--- ---- ---- ----
+      8: Concert bass drum x--- ---- ---- ---- / Reversed cymbal at 2.47X
+   Snaps and claps (Snap; Snaps)
+      1: Finger snap o--- ---- ---- ----
+      3-8: Finger snap ---- o--- ---- o---
+
+2  A LIGHT ACROSS THE STREET (VERSE), bars 9 to 16
+   Bbmaj9 | F/A | Gm9 | A7b9 | Dm9 | G9/B | Bbmaj9 | A7sus4 (2 beats) A7 (1) silence (1)
+   Violas (Holds)
+      9: 1 A4 1.5, 2.5 G4 1, 3.5 D4 1 82%, 4.5 C5 3
+      15: 1 A4 1.5 78%, 2.5 G4 1 72%, 3.5 D4 1 69%, 4.5 E4 3 85%
+   Trembling strings (Shimmer)
+      15: 1 F5+A5 4 25%
+      16: 1 E5+A5 2 42%, 3 E5+G5 .9 50%
+   Plucked strings (On 2 and 4)
+      9,13-15: 2 F5+A5 .4 80%, 4 F5+A5 .4 80%
+      10: 2 F5+A5 .4 80%, 4 C5+A5 .4 80%
+      11: 2 D5+F5 .4 80%, 4 D5+F5 .4 80%
+      12: 2 E5+G5 .4 80%, 4 E5+G5 .4 80%
+      16: 2 E5+G5 .4 80%
+   Flutes (Lights)
+      10: 3.5 C5 .5 80%, 4 F5 1 80%
+      12: 3.5 E5 .5 80%, 4 A5 .9 80%
+      16: 2.5 D5 .5 80%, 3 Db5 .9 80%
+   Oboe (Holds)
+      13: 1 A4 .5 70%, 1.5 Bb4 1 78%, 2.5 A4 .5 70%, 3 G4 .5 70%, 3.5 F4 1 78%, 4.5 D5 2.5
+      14: 3 C5 .5 70%, 3.5 G4 1 78%
+   Clarinet (Lights)
+      10: 3.5 A4 .5 70%, 4 C5 1 70%
+      12: 3.5 Db5 .5 70%, 4 E5 .9 70%
+      14: 1 B4 1 70%, 2 D5 1 70%, 3 F5 1.5 70%
+      16: 2.5 A4 .5 70%, 3 G4 .9 70%
+   Bassoon (Slow line)
+      13: 1 F3 2 70%, 3 D3 1 70%, 4 C3 1 70%
+      14: 1 B2 2 70%, 3 D3 1.5 70%
+      15: 1 Bb2 3.5 70%
+      16: 1 A2 3 70%
+   French horns (Holds)
+      11: 1 A4 1.5 73%, 2.5 G4 1 68%, 3.5 D4 1 65%, 4.5 Bb4 3 80%
+      15: 1 A4 1.5 58%, 2.5 G4 1 54%, 3.5 D4 1 52%, 4.5 E4 3 64%
+   Harp (Broken chords)
+      10: 1.5 F4 .5 70%, 2 A4 .5 70%, 2.5 C5 .5 70%, 3 F5 2 70%
+      12: 1.5 E4 .5 70%, 2 G4 .5 70%, 2.5 Bb4 .5 70%, 3 Db5 2 70%
+      16: 1.5 E4 .5 70%, 2 G4 .5 70%, 2.5 A4 .5 70%, 3 Db5 .9 70%
+   Electric piano (Chords)
+      9,15: 1 F3+A3+C4+D4 2.25 85%, 3.5 F3+A3+C4+D4 1.4 78%
+      10: 1 F3+A3+C4 2.25 85%, 3.5 F3+A3+C4 1.4 78%
+      11: 1 F3+G3+D4 2.25 85%, 3.5 F3+G3+D4 1.4 78%
+      12: 1 E3+G3+Db4 2.25 85%, 3.5 E3+G3+Db4 1.4 78%
+      13: 1 F3+C4+D4 2.25 85%, 3.5 F3+C4+D4 1.4 78%
+      14: 1 F3+A3+B3+D4 2.25 85%, 3.5 F3+A3+B3+D4 1.4 78%
+      16: 1 E3+G3+A3+D4 2 85%, 3 E3+G3+A3+Db4 .86 85%
+   Celesta (Lights)
+      10: 3.5 C6 .5 50%, 4 F6 1 50%
+      12: 3.5 E6 .5 50%, 4 A6 .9 50%
+   Clean guitar (Main tune; Main tune, 2nd half)
+      9: 1 A4 1.5, 2.5 G4 1, 3.5 D4 1 81%, 4.5 C5 3 [Bb4@0 C5@.1]
+      11: 1 A4 1.5, 2.5 G4 1, 3.5 D4 1 81%, 4.5 Bb4 3 [Ab4@0 Bb4@.1]
+      13: 1 A4 .5, 1.5 Bb4 1 78%, 2.5 A4 .5, 3 G4 .5, 3.5 F4 1, 4.5 D5 2.5 135% [C5@0 D5@.1]
+      14: 3 C5 .5 84%, 3.5 G4 1
+      15: 1 A4 1.5, 2.5 G4 1, 3.5 D4 1 81%, 4.5 E4 3 131%
+   Electric bass (Bass line)
+      9: 1 Bb1 1.25 84%, 2.5 Bb1 .75 80%, 3.5 F1 .85 80%, 4.5 Bb1 .5 72%
+      10: 1 A1 2.25 84%, 3.5 C2 .5 72%, 4 A1 .5 72%, 4.5 Ab1 .5 72%
+      11: 1 G1 1.25 84%, 2.5 G1 .75 80%, 3.5 D2 .85 80%, 4.5 Ab1 .5 72%
+      12: 1 A1 2.25 84%, 3.5 E2 .5 72%, 4 G1 .5 72%, 4.5 Db2 .5 72%
+      13: 1 D2 1.25 84%, 2.5 D2 .75 80%, 3.5 A1 .85 80%, 4.5 C2 .5 72%
+      14: 1 B1 2.25 84%, 3.5 D2 .5 72%, 4 G1 .5 72%, 4.5 A1 .5 72%
+      15: 1 Bb1 1.25 84%, 2.5 Bb1 .75 80%, 3.5 F1 .85 80%, 4.5 G1 .5 72%
+      16: 1 A1 2.25 84%, 3.5 E2 .4 72%
+   Drums (Light beat; Fill)
+      9,11,13,15: Kick x--- --x- --x- ---- / Hi-hat X-x- X-x- X-x- X-x- / Side stick ---- x--- ---- x---
+      10,12,14: Kick x--- ---- --x- --x- / Hi-hat at 1X 1.5 2X 2.5 3X 3.5 4X 4.5 4.78 / Side stick ---- x--- ---- x---
+      16: Kick x--- --x- ---- ---- / Snare at 3.5o 3.78o / Hi-hat X-x- X-x- X--- ---- / Side stick ---- x--- ---- ---- / Low tom ---- ---- X-X- ----
+   Snaps and claps (Snaps)
+      9-14: Finger snap ---- o--- ---- o---
+      15: Finger snap ---- X--- ---- X---
+
+3  FIRST LIGHTS (CHORUS), bars 17 to 24
+   Dm9 | F/C | Bbmaj9 | A7b9 | Dm9 | G9/B | Bbmaj9 (2) C6/9 (1.5) | Dm9   (those of the even bars come half a beat early)
+   First violins (Main tune; Main tune, home)
+      17: 1 A4 1.5, 2.5 G4 1 83%, 3.5 D4 1 79%, 4.5 C5 3
+      19: 1 A4 1.5, 2.5 G4 1 83%, 3.5 D4 1 79%, 4.5 Bb4 3
+      21: 1 A5 .5, 1.5 Bb5 1, 2.5 A5 .5, 3 G5 .5, 3.5 F5 1, 4.5 D6 2.5 118%
+      22: 3 C6 .5 81%, 3.5 G5 1
+      23: 1 A5 1.5, 2.5 G5 1 83%, 3.5 E5 1 79%, 4.5 D5 3.5
+   Second violins (Main tune; Main tune, home)
+      17: 1 A4 1.5, 2.5 G4 1 79%, 3.5 D4 1 76%, 4.5 C5 3
+      19: 1 A4 1.5, 2.5 G4 1 79%, 3.5 D4 1 76%, 4.5 Bb4 3
+      21: 1 A4 .5 77%, 1.5 Bb4 1, 2.5 A4 .5 77%, 3 G4 .5 77%, 3.5 F4 1, 4.5 D5 2.5
+      22: 3 C5 .5 77%, 3.5 G4 1
+      23: 1 A4 1.5, 2.5 G4 1 79%, 3.5 E4 1 76%, 4.5 D4 3.5
+   Violas (Chords)
+      17: 1 A3+C4 3.5, 4.5 C4+F4 4.5
+      19: 1 A3+D4 3.5, 4.5 G3+Db4 4.5
+      21: 1 C4+D4 3.5, 4.5 A3+D4 4.5
+      23: 1 C4+D4 2, 3 A3+D4 1.38, 4.5 C4+E4 3.5
+   Cellos (Answer)
+      17,21: 1 F3 2, 3 A3 2
+      18: 1 F3 1, 2 A3 1, 3 C4 1.5
+      19: 1 F3 2, 3 C4 1.5, 4.5 G3 .5
+      20: 1 G3 1, 2 Db4 1, 3 E4 1.5 121%
+      22: 1 D3 1, 2 G3 1, 3 B3 1.5
+      23: 1 A3 2, 3 G3 1.5, 4.5 F3 .5
+      24: 1 D3 1, 2 F3 1, 3 A3 1
+   Double basses (Low notes)
+      17,21,24: 1 D2 3 85%
+      18: 1 C2 3 85%
+      19: 1 Bb1 3 85%
+      20: 1 A1 3 85%
+      22: 1 B1 2.5 85%
+      23: 1 Bb1 2 85%, 3 C2 1.4 85%
+   Flutes (Main tune; Main tune, home)
+      17: 1 A5 1.5, 2.5 G5 1, 3.5 D5 1, 4.5 C6 3 120%
+      19: 1 A5 1.5, 2.5 G5 1, 3.5 D5 1, 4.5 Bb5 3 120%
+      21: 1 A5 .5 75%, 1.5 Bb5 1 83%, 2.5 A5 .5 75%, 3 G5 .5 75%, 3.5 F5 1 83%, 4.5 D6 2.5
+      22: 3 C6 .5 75%, 3.5 G5 1 83%
+      23: 1 A5 1.5 83%, 2.5 G5 1 77%, 3.5 E5 1 73%, 4.5 D5 3.5
+   Oboe (Main tune; Main tune, home)
+      17: 1 A5 1.5, 2.5 G5 1, 3.5 D5 1, 4.5 C6 3
+      19: 1 A5 1.5, 2.5 G5 1, 3.5 D5 1, 4.5 Bb5 3
+      21: 1 A5 .5 70%, 1.5 Bb5 1 78%, 2.5 A5 .5 70%, 3 G5 .5 70%, 3.5 F5 1 78%, 4.5 D6 2.5
+      22: 3 C6 .5 70%, 3.5 G5 1 78%
+      23: 1 A5 1.5 78%, 2.5 G5 1 72%, 3.5 E5 1 69%, 4.5 D5 3.5 85%
+   Clarinet (Main tune; Main tune, home)
+      17: 1 A4 1.5 68%, 2.5 G4 1 63%, 3.5 D4 1 60%, 4.5 C5 3 74%
+      19: 1 A4 1.5 68%, 2.5 G4 1 63%, 3.5 D4 1 60%, 4.5 Bb4 3 74%
+      21: 1 A4 .5 62%, 1.5 Bb4 1 68%, 2.5 A4 .5 62%, 3 G4 .5 62%, 3.5 F4 1 68%, 4.5 D5 2.5 80%
+      22: 3 C5 .5 62%, 3.5 G4 1 68%
+      23: 1 A4 1.5 68%, 2.5 G4 1 63%, 3.5 E4 1 60%, 4.5 D4 3.5 74%
+   Bassoon (Answer)
+      18: 1 F3 1, 2 A3 1, 3 C4 1.5
+      20: 1 G3 1, 2 Db4 1 118%, 3 E4 1.5 126%
+      22: 1 D3 1, 2 G3 1, 3 B3 1.5
+      24: 1 D3 1, 2 F3 1, 3 A3 1
+   French horns (Answer)
+      18: 1 A3 1 122%, 2 C4 1 130%, 3 F4 1.5 138%
+      20: 1 Db4 1 136%, 2 E4 1 145%, 3 G4 1.5 154%
+      22: 1 G3 1 122%, 2 B3 1 130%, 3 D4 1.5 138%
+      24: 1 F3 1 122%, 2 A3 1 130%, 3 D4 1 138%
+   Muted trumpet (Pick-up)
+      24: 4.5 C5 .25, 4.78 D5 .25
+   Tuba (Low notes)
+      17,21: 1 D2 1.4 85%
+      18: 1 C2 2.5 85%
+      19: 1 Bb1 1.4 85%
+      20: 1 A1 2.5 85%
+      22: 1 B1 2.5 85%
+      23: 1 Bb1 1.4 85%, 3 C2 1.4 85%
+      24: 1 D2 2.5 85%
+   Harp (Runs up)
+      17: 3.75 D4 .6 50%, 3.83 F4 .6 55%, 3.92 G4 .6 60%, 4 A4 .6 66%, 4.08 C5 .6 71%, 4.17 D5 .6 77%, 4.25 F5 .6 82%, 4.33 G5 .6, 4.42 A5 .6
+      19: 3.75 D4 .6 50%, 3.86 F4 .6 55%, 3.96 G4 .6 60%, 4.07 Bb4 .6 66%, 4.18 D5 .6 71%, 4.29 E5 .6 77%, 4.39 G5 .6 82%
+      21: 3.75 A4 .6 50%, 3.86 C5 .6 55%, 3.96 D5 .6 60%, 4.07 F5 .6 66%, 4.18 G5 .6 71%, 4.29 A5 .6 77%, 4.39 B5 .6 82%
+   Glockenspiel (4th note)
+      17: 4.5 C7 3
+      19: 4.5 Bb6 3
+      21: 4.5 D7 2.5
+      23: 4.5 D6 3.5
+   Clean guitar (Main tune; Main tune, home)
+      17: 1 A4 1.5, 2.5 G4 1, 3.5 D4 1 81%, 4.5 C5 3 [Bb4@0 C5@.1]
+      19: 1 A4 1.5, 2.5 G4 1, 3.5 D4 1 81%, 4.5 Bb4 3 [Ab4@0 Bb4@.1]
+      21: 1 A4 .5, 1.5 Bb4 1 78%, 2.5 A4 .5, 3 G4 .5, 3.5 F4 1, 4.5 D5 2.5 135%
+      22: 3 C5 .5 84%, 3.5 G4 1
+      23: 1 A4 1.5, 2.5 G4 1, 3.5 E4 1, 4.5 D4 3.5
+   Muted guitar (Sixteenths)
+      17: 1 A3 .25 85%, 1.78 C4 .25 70%, 2.5 A3 .25 70%, 3 A3 .25 85%, 3.78 C4 .25 70%, 4.28 C4 .25 70%, 4.5 A3 .25 85%
+      18: 1 A3 .25 70%, 1.78 C4 .25 70%, 2.5 A3 .25 85%, 3 A3 .25 70%, 3.78 C4 .25 70%, 4.28 C4 .25 70%, 4.5 A3 .25 85%
+      19: 1 F3 .25 85%, 1.78 A3 .25 70%, 2.5 F3 .25 70%, 3 F3 .25 85%, 3.78 A3 .25 70%, 4.28 A3 .25 70%, 4.5 E3 .25 85%
+      20: 1 E3 .25 70%, 1.78 G3 .25 70%, 2.5 E3 .25 85%, 3 E3 .25 70%, 3.78 G3 .25 70%, 4.28 G3 .25 70%, 4.5 E3 .25 85%
+      21: 1 F3 .25 85%, 1.78 C4 .25 70%, 2.5 F3 .25 70%, 3 F3 .25 85%, 3.78 C4 .25 70%, 4.28 C4 .25 70%, 4.5 F3 .25 85%
+      22: 1 F3 .25 70%, 1.78 A3 .25 70%, 2.5 F3 .25 85%, 3 F3 .25 70%, 3.78 A3 .25 70%, 4.28 A3 .25 70%, 4.5 F3 .25 85%
+      23: 1 A3 .25 85%, 1.78 C4 .25 70%, 2.5 A3 .25 70%, 3 G3 .25 85%, 3.78 A3 .25 70%, 4.28 A3 .25 70%, 4.5 A3 .25 85%
+      24: 1 A3 .25 70%, 1.78 C4 .25 70%, 2.5 A3 .25 85%, 3 A3 .25 70%, 3.78 C4 .25 70%
+   Electric bass (Bass line)
+      17: 1 D2 1.25, 2.5 D2 .75, 3.5 A1 .85, 4.5 F1 .5
+      18: 1 C2 .75, 1.78 C2 1.4, 3.5 C2 .5, 4 A1 .5, 4.5 B1 .5
+      19: 1 Bb1 1.25, 2.5 Bb1 .75, 3.5 F1 .85, 4.5 E1 .5
+      20: 1 A1 .75, 1.78 A1 1.4, 3.5 E2 .5, 4 G1 .5, 4.5 Db2 .5
+      21: 1 D2 1.25, 2.5 D2 .75, 3.5 A1 .85, 4.5 G1 .5
+      22: 1 B1 .75, 1.78 B1 1.4, 3.5 D2 .5, 4 G1 .5, 4.5 A1 .5
+      23: 1 Bb1 1.25, 2.5 Bb1 .5, 3 C2 1.25, 4.5 A1 .5
+      24: 1 D2 .75, 1.78 D2 1.4, 3.5 D2 .5, 4 A1 .5, 4.5 F1 .5
+   Deep bass (808) (Deep notes)
+      17,21: 1 D2 1.25, 3.5 A1 1
+      18: 1 C2 .75, 1.78 C2 1.25, 3.5 C2 .5
+      19: 1 Bb1 1.25, 3.5 F1 1
+      20: 1 A1 .75, 1.78 A1 1.25
+      22: 1 B1 .75, 1.78 B1 1.25, 3.5 D2 .5
+      23: 1 Bb1 1.25
+      24: 1 D2 .75, 1.78 D2 1.25, 3.5 D2 .5
+   Drums (Crash; Fill; End)
+      17,21: Kick X--- --x- --x- --x- / Kick, the skin x--- --x- --x- --x- / Snare ---- x--- ---- x--- / Clap ---- o--- ---- o--- / Ghost snare at 2.78 3.28 / Hi-hat at 1X 1.5 1.78 2X 2.5 3X 3.5 3.78 4X 4.5 / Open hi-hat ---- ---- ---- --x- / Crash cymbal x--- ---- ---- ----
+      18,22,24: Kick at 1X 1.78 3.5 / Kick, the skin at 1 1.78 3.5 / Snare at 2 4 4.5o 4.78o / Clap ---- o--- ---- o--- / Ghost snare at 2.78X 3.28 4.78 / Hi-hat at 1X 1.5 1.78 2X 2.5 2.78 3X 3.5 4X 4.28 4.5X 4.78
+      19,23: Kick X--- --x- --x- --x- / Kick, the skin x--- --x- --x- --x- / Snare ---- x--- ---- x--- / Clap ---- o--- ---- o--- / Ghost snare at 2.78 3.28 / Hi-hat at 1X 1.5 1.78 2X 2.5 3X 3.5 3.78 4X 4.5 / Open hi-hat ---- ---- ---- --x-
+      20: Kick at 1X 1.78 3.5 / Kick, the skin at 1 1.78 3.5 / Snare at 2 4 4.5o 4.78o / Clap ---- o--- ---- o--- / Ghost snare at 2.78X 3.28 4.78 / Hi-hat at 1X 1.5 1.78 2X 2.5 2.78 3X 3.5 4X 4.28 4.5X 4.78 / High tom at 4.28 / Low tom at 4.5 4.78X
+   Concert drums (Bass drum)
+      17: Clash cymbals x--- ---- ---- ----
+      18,20,22,24: Concert bass drum X--- ---- ---- ----
+   Snaps and claps (Tambourine)
+      17-24: Tambourine ---- x--- ---- x---
+
+4  DOWNSTAIRS (INTERLUDE), bars 25 to 32
+   Bbmaj9 | C9/Bb | Am7 | D7b9b13 | Gm9 | C13 | Fmaj9 | A7
+   First violins (High note)
+      29-30: 1 D6 4 42%
+      31: 1 C6 4 42%
+      32: 1 Db6 4 42%
+   Alto sax (Second tune)
+      25: 2 F4 2 [E4@0 F4@.12 ~.2@.7x5.2+.5], 4 A4 1
+      26: 1 Bb4 1, 2 A4 .5 85%, 2.5 G4 .5 85%, 3 E4 1, 4 G4 1
+      27: 2 E4 1.75 [Eb4@0 E4@.12 ~.2@.7x5.2+.5], 3.78 F4 .25 85%, 4 G4 1
+      28: 1 C5 .75 85% [B4@0 C5@.1], 1.78 D5 .25 85%, 2 Bb4 .5 85%, 2.5 G4 .5 85%, 3 Gb4 1, 4 A4 1
+      29: 2 G4 1.75 [Gb4@0 G4@.12 ~.2@.7x5.2+.5], 3.78 A4 .25 85%, 4 Bb4 1
+      30: 1 D5 .75 85% [Db5@0 D5@.1], 1.78 E5 .25 85%, 2 C5 .5 85%, 2.5 Bb4 .5 85%, 3 G4 1, 4 Bb4 1
+      31: 2 A4 1.75 [Ab4@0 A4@.12 ~.2@.7x5.2+.5], 3.78 Bb4 .25 85%, 4 C5 1
+      32: 1 E5 .75 85% [Eb5@0 E5@.1], 1.78 F5 .25 85%, 2 D5 .5 85%, 2.5 Db5 .5 85%, 3 A4 1, 4 Db5 1
+   Muted trumpet (Pick-ups)
+      25: 1 F5 .75
+      26: 4.5 C5 .25 70%, 4.78 D5 .25 70%
+      27,31: 1 E5 .75 70%
+      28: 4.5 A4 .25 70%, 4.78 Bb4 .25 70%
+      29: 1 D5 .75 70%
+      30: 4.5 Bb4 .25 70%, 4.78 C5 .25 70%
+   Electric piano (Chords)
+      25: 1 F3+A3+C4+D4 2.25 85%, 3.5 F3+A3+C4+D4 1.4 78%
+      26: 1 E3+G3+C4+D4 2.25 85%, 3.5 E3+G3+C4+D4 1.4 78%
+      27: 1 E3+G3+C4 2.25 85%, 3.5 E3+G3+C4 1.4 78%
+      28: 1 Gb3+C4+Eb4 2.25 85%, 3.5 Gb3+C4+Eb4 1.4 78%
+      29: 1 F3+G3+D4 2.25 85%, 3.5 F3+G3+D4 1.4 78%
+      30: 1 E3+Bb3+D4 2.25 85%, 3.5 E3+Bb3+D4 1.4 78%
+      31: 1 G3+A3+C4 2.25 85%, 3.5 G3+A3+C4 1.4 78%
+      32: 1 E3+G3+Db4 2.25 85%, 3.5 E3+G3+Db4 1.4 78%
+   Clavinet (Off the beat)
+      25,31: 1.5 A3+C4 .18 66%, 2.28 A3+C4 .18 66%, 3.5 A3+C4 .18 66%, 4.28 A3+C4 .18 66%
+      26-27: 1.5 G3+C4 .18 66%, 2.28 G3+C4 .18 66%, 3.5 G3+C4 .18 66%, 4.28 G3+C4 .18 66%
+      28: 1.5 C4+Eb4 .18 66%, 2.28 C4+Eb4 .18 66%, 3.5 C4+Eb4 .18 66%, 4.28 C4+Eb4 .18 66%
+      29: 1.5 G3+D4 .18 66%, 2.28 G3+D4 .18 66%, 3.5 G3+D4 .18 66%, 4.28 G3+D4 .18 66%
+      30: 1.5 Bb3+D4 .18 66%, 2.28 Bb3+D4 .18 66%, 3.5 Bb3+D4 .18 66%, 4.28 Bb3+D4 .18 66%
+      32: 1.5 G3+Db4 .18 66%, 2.28 G3+Db4 .18 66%, 3.5 G3+Db4 .18 66%, 4.28 G3+Db4 .18 66%
+   Vibraphone (Two notes)
+      25: 2 F4+A4 .9 60%
+      26-27: 2 E4+G4 .9 60%
+      28: 2 Gb4+C5 .9 60%
+      29: 3.5 F5+Bb5 1.25 60%
+      30: 3.5 E5+Bb5 1.25 60%
+      31: 3.5 E5+A5 1.25 60%
+      32: 3.5 E5+G5 1.25 60%
+   Clean guitar (Taps, then thirds)
+      25: 1 D4 .4 78%, 1 F4 .4 77%, 2.5 D4 .4 78%, 2.5 F4 .4 77%, 3.5 A4 .4
+      27: 1 C4 .4 82%, 1 E4 .4, 2.5 C4 .4 82%, 2.5 E4 .4, 3.5 G4 .4
+      29: 2 D4 2, 4 G4 1 116%
+      30: 1 Bb4 1, 2 A4 .5 123%, 2.5 G4 .5 116%, 3 E4 1 123%, 4 G4 1 116%
+      31: 2 F4 2, 4 A4 1 123%
+      32: 1 Db5 1, 2 B4 .5 84%, 2.5 A4 .5 123%, 3 E4 1 123%, 4 A4 1 123%
+   Muted guitar (Sixteenths)
+      25,31: 1 A3 .25 85%, 1.78 C4 .25 70%, 2.5 A3 .25 70%, 3 A3 .25 85%, 3.78 C4 .25 70%, 4.28 C4 .25 70%, 4.5 A3 .25 70%
+      26-27: 1 G3 .25 85%, 1.78 C4 .25 70%, 2.5 G3 .25 70%, 3 G3 .25 85%, 3.78 C4 .25 70%, 4.28 C4 .25 70%, 4.5 G3 .25 70%
+      28: 1 Gb3 .25 85%, 1.78 C4 .25 70%, 2.5 Gb3 .25 70%, 3 Gb3 .25 85%, 3.78 C4 .25 70%, 4.28 C4 .25 70%, 4.5 Gb3 .25 70%
+      29: 1 F3 .25 85%, 1.78 G3 .25 70%, 2.5 F3 .25 70%, 3 F3 .25 85%, 3.78 G3 .25 70%, 4.28 G3 .25 70%, 4.5 F3 .25 70%
+      30: 1 E3 .25 85%, 1.78 Bb3 .25 70%, 2.5 E3 .25 70%, 3 E3 .25 85%, 3.78 Bb3 .25 70%, 4.28 Bb3 .25 70%, 4.5 E3 .25 70%
+      32: 1 E3 .25 85%, 1.78 G3 .25 70%, 2.5 E3 .25 70%, 3 E3 .25 85%, 3.78 G3 .25 70%, 4.28 G3 .25 70%, 4.5 E3 .25 70%
+   Electric bass (Bass line)
+      25: 1 Bb1 1.25, 2.5 Bb1 .75, 3.5 F1 .85, 4.5 C2 .5
+      26: 1 Bb1 2.25, 3.5 G1 .5, 4 E1 .5, 4.5 Ab1 .5
+      27: 1 A1 1.25, 2.5 A1 .75, 3.5 E2 .85, 4.5 Eb2 .5
+      28: 1 D2 2.25, 3.5 A1 .5, 4 C2 .5, 4.5 Gb1 .5
+      29: 1 G1 1.25, 2.5 G1 .75, 3.5 D2 .85, 4.5 Bb1 .5
+      30: 1 C2 2.25, 3.5 Bb1 .5, 4 G1 .5, 4.5 E1 .5
+      31: 1 F1 1.25, 2.5 F1 .75, 3.5 C2 .85, 4.5 G1 .5
+      32: 1 A1 2.25, 3.5 E2 .5, 4 Db2 .5, 4.5 A1 .5
+   Drums (Soft beat)
+      25,27,29,31: Kick x--- --x- --x- ---- / Snare ---- o--- ---- o--- / Ghost snare at 2.78X 3.28X 4.78 / Hi-hat at 1X 1.5 1.78X 2X 2.5 2.78X 3X 3.5 3.78X 4X 4.5 4.78X
+      26,28,30,32: Kick at 1 1.78 2.5 3.5 4.5 / Snare ---- o--- ---- o--- / Ghost snare at 1.5X 2.78X 3.28X 4.5X 4.78 / Hi-hat at 1X 1.5 1.78X 2X 2.5 2.78X 3X 3.5 3.78X 4X 4.5 4.78X
+   Concert drums (Swell)
+      32: Reversed cymbal at 2.47
+   Snaps and claps (Shaker)
+      25-32: Shaker at 1 1.5X 1.78 2 2.5X 2.78 3 3.5X 3.78 4 4.5X 4.78
+
+5  THE STAIRS (BUILD-UP), bars 33 to 40
+   Dm9 | C7 | Bbadd9 | Am7 | Gm6 | Bm7b5/F | C7/E | A G D, everybody the same three notes
+   First violins (Climb; All)
+      37: 1 E5 1.5 74%, 2.5 D5 1 74%, 3.5 A4 1 74%
+      38: 1 F5 1.5 71%, 2.5 E5 1 71%, 3.5 B4 1 71%
+      39: 1 G5 1.5 76%, 2.5 F5 1 76%, 3.5 C5 1 76%
+      40: 1 A5 1.5 68%, 1 A6 1.5 58%, 2.5 G5 1 68%, 2.5 G6 1 58%, 3.5 D5 1 68%, 3.5 D6 1 58%
+   Second violins (Climb; All)
+      35: 1 C5 1.5 72%, 2.5 Bb4 1 72%, 3.5 F4 1 72%
+      36: 1 D5 1.5 76%, 2.5 C5 1 76%, 3.5 G4 1 76%
+      37: 1 E5 1.5 70%, 2.5 D5 1 70%, 3.5 A4 1 70%
+      38: 1 F5 1.5 68%, 2.5 E5 1 68%, 3.5 B4 1 68%
+      39: 1 G5 1.5 72%, 2.5 F5 1 72%, 3.5 C5 1 72%
+      40: 1 A5 1.5 65%, 2.5 G5 1 65%, 3.5 D5 1 65%
+   Violas (Climb; All)
+      33: 1 A4 1.5 75%, 2.5 G4 1 75%, 3.5 D4 1 75%
+      34: 1 Bb4 1.5 78%, 2.5 A4 1 78%, 3.5 E4 1 78%
+      35: 1 C5 1.5 68%, 2.5 Bb4 1 68%, 3.5 F4 1 68%
+      36: 1 D5 1.5 71%, 2.5 C5 1 71%, 3.5 G4 1 71%
+      40: 1 A5 1.5 58%, 2.5 G5 1 58%, 3.5 D5 1 58%
+   Cellos (Climb; All)
+      33: 1 A3 1.5 80%, 2.5 G3 1 80%, 3.5 D3 1 80%
+      34: 1 Bb3 1.5 83%, 2.5 A3 1 83%, 3.5 E3 1 83%
+      40: 1 A4 1.5 64%, 2.5 G4 1 64%, 3.5 D4 1 64%
+   Double basses (Climb, bass; All)
+      33: 1 D2 3 60%
+      34: 1 C2 3 66%
+      35: 1 Bb1 .9 61%, 2 Bb1 .9 61%, 3 Bb1 .9 61%, 4 Bb1 .9 61%
+      36: 1 A1 .9 66%, 2 A1 .9 66%, 3 A1 .9 66%, 4 A1 .9 66%
+      37: 1 G1 .5 64%, 1.5 G1 .5 51%, 2 G1 .5 64%, 2.5 G1 .5 51%, 3 G1 .5 64%, 3.5 G1 .5 51%, 4 G1 .5 64%, 4.5 G1 .5 51%
+      38: 1 F1 .5 64%, 1.5 F1 .5 51%, 2 F1 .5 64%, 2.5 F1 .5 51%, 3 F1 .5 64%, 3.5 F1 .5 51%, 4 F1 .5 64%, 4.5 F1 .5 51%
+      39: 1 E1 .25 71%, 1.25 E1 .25 57%, 1.5 E1 .25 57%, 1.75 E1 .25 57%, 2 E1 .25 71%, 2.25 E1 .25 57%, 2.5 E1 .25 57%, 2.75 E1 .25 57%, 3 E1 .25 71%, 3.25 E1 .25 57%, 3.5 E1 .25 57%, 3.75 E1 .25 57%, 4 E1 .25 71%, 4.25 E1 .25 57%, 4.5 E1 .25 57%, 4.75 E1 .25 57%
+      40: 1 A1 1.5 64%, 2.5 G1 1 64%, 3.5 D1 1 64%
+   Short strings (Climb, motor)
+      33: 1 D4 .5 57%, 1.5 A4 .5 45%, 2 F4 .5 57%, 2.5 A4 .5 45%, 3 D4 .5 57%, 3.5 A4 .5 45%, 4 F4 .5 57%, 4.5 A4 .5 45%
+      34: 1 E4 .5 64%, 1.5 C5 .5 52%, 2 G4 .5 64%, 2.5 C5 .5 52%, 3 E4 .5 64%, 3.5 C5 .5 52%, 4 G4 .5 64%, 4.5 C5 .5 52%
+      35: 1 F4 .25 60%, 1.25 C5 .25 50%, 1.5 Bb4 .25 50%, 1.75 C5 .25 50%, 2 F4 .25 60%, 2.25 C5 .25 50%, 2.5 Bb4 .25 50%, 2.75 C5 .25 50%, 3 F4 .25 60%, 3.25 C5 .25 50%, 3.5 Bb4 .25 50%, 3.75 C5 .25 50%, 4 F4 .25 60%, 4.25 C5 .25 50%, 4.5 Bb4 .25 50%, 4.75 C5 .25 50%
+      36: 1 G4 .25 66%, 1.25 D5 .25 56%, 1.5 C5 .25 56%, 1.75 D5 .25 56%, 2 G4 .25 66%, 2.25 D5 .25 56%, 2.5 C5 .25 56%, 2.75 D5 .25 56%, 3 G4 .25 66%, 3.25 D5 .25 56%, 3.5 C5 .25 56%, 3.75 D5 .25 56%, 4 G4 .25 66%, 4.25 D5 .25 56%, 4.5 C5 .25 56%, 4.75 D5 .25 56%
+      37: 1 G4 .25 65%, 1.25 E5 .25 56%, 1.5 D5 .25 56%, 1.75 E5 .25 56%, 2 G4 .25 65%, 2.25 E5 .25 56%, 2.5 D5 .25 56%, 2.75 E5 .25 56%, 3 G4 .25 65%, 3.25 E5 .25 56%, 3.5 D5 .25 56%, 3.75 E5 .25 56%, 4 G4 .25 65%, 4.25 E5 .25 56%, 4.5 D5 .25 56%, 4.75 E5 .25 56%
+      38: 1 A4 .25 65%, 1.25 D5 .25 57%, 1.5 B4 .25 57%, 1.75 D5 .25 57%, 2 A4 .25 65%, 2.25 D5 .25 57%, 2.5 B4 .25 57%, 2.75 D5 .25 57%, 3 A4 .25 65%, 3.25 D5 .25 57%, 3.5 B4 .25 57%, 3.75 D5 .25 57%, 4 A4 .25 65%, 4.25 D5 .25 57%, 4.5 B4 .25 57%, 4.75 D5 .25 57%
+      39: 1 Bb4 .25 73%, 1.25 G5 .25 64%, 1.5 C5 .25 64%, 1.75 G5 .25 64%, 2 Bb4 .25 73%, 2.25 G5 .25 64%, 2.5 C5 .25 64%, 2.75 G5 .25 64%, 3 Bb4 .25 73%, 3.25 G5 .25 64%, 3.5 C5 .25 64%, 3.75 G5 .25 64%, 4 Bb4 .25 73%, 4.25 G5 .25 64%, 4.5 C5 .25 64%, 4.75 G5 .25 64%
+   Trembling strings (Shiver; All)
+      35: 1 F5+Bb5 4 29%
+      36: 1 G5+C6 4 38%
+      37: 1 G5+D6 4 42%
+      38: 1 A5+D6 4 46%
+      39: 1 C6+G6 4 55%
+      40: 1 A5 1.5 51%, 2.5 G5 1 51%, 3.5 D5 1 51%
+   Flutes (Climb; All)
+      36: 1 D5 1.5 76%, 2.5 C5 1 76%, 3.5 G4 1 76%
+      37: 1 E5 1.5 70%, 2.5 D5 1 70%, 3.5 A4 1 70%
+      38: 1 F5 1.5 68%, 2.5 E5 1 68%, 3.5 B4 1 68%
+      39: 1 G5 1.5 72%, 2.5 F5 1 72%, 3.5 C5 1 72%
+      40: 1 A5 1.5 65%, 2.5 G5 1 65%, 3.5 D5 1 65%
+   Oboe (Climb; All)
+      36: 1 D5 1.5 76%, 2.5 C5 1 76%, 3.5 G4 1 76%
+      37: 1 E5 1.5 70%, 2.5 D5 1 70%, 3.5 A4 1 70%
+      38: 1 F5 1.5 68%, 2.5 E5 1 68%, 3.5 B4 1 68%
+      39: 1 G5 1.5 72%, 2.5 F5 1 72%, 3.5 C5 1 72%
+      40: 1 A5 1.5 65%, 2.5 G5 1 65%, 3.5 D5 1 65%
+   Clarinet (Climb; All)
+      34: 1 Bb4 1.5 78%, 2.5 A4 1 78%, 3.5 E4 1 78%
+      35: 1 C5 1.5 68%, 2.5 Bb4 1 68%, 3.5 F4 1 68%
+      36: 1 D5 1.5 71%, 2.5 C5 1 71%, 3.5 G4 1 71%
+      37: 1 E5 1.5 67%, 2.5 D5 1 67%, 3.5 A4 1 67%
+      40: 1 A5 1.5 51%, 2.5 G5 1 51%, 3.5 D5 1 51%
+   Bassoon (Climb; All)
+      33: 1 A3 1.5 80%, 2.5 G3 1 80%, 3.5 D3 1 80%
+      34: 1 Bb3 1.5 83%, 2.5 A3 1 83%, 3.5 E3 1 83%
+      35: 1 C4 1.5 72%, 2.5 Bb3 1 72%, 3.5 F3 1 72%
+      40: 1 A2 1.5 58%, 2.5 G2 1 58%, 3.5 D2 1 58%
+   Alto sax (Climb; All)
+      38: 1 F5 1.5 53%, 2.5 E5 1 53%, 3.5 B4 1 53%
+      39: 1 G5 1.5 58%, 2.5 F5 1 58%, 3.5 C5 1 58%
+      40: 1 A5 1.5 52%, 2.5 G5 1 52%, 3.5 D5 1 52%
+   Tenor sax (Climb; All)
+      38: 1 F4 1.5 68%, 2.5 E4 1 68%, 3.5 B3 1 68%
+      39: 1 G4 1.5 72%, 2.5 F4 1 72%, 3.5 C4 1 72%
+      40: 1 A4 1.5 65%, 2.5 G4 1 65%, 3.5 D4 1 65%
+   Baritone sax (Climb, pulse; All)
+      37: 1 G2 .75 46%, 2 G2 .75 46%, 3 G2 .75 46%
+      38: 1 F2 .75 46%, 2 F2 .75 46%, 3 F2 .75 46%
+      39: 1 E2 .75 52%, 2 E2 .75 52%, 3 E2 .75 52%
+      40: 1 A3 1.5 58%, 2.5 G3 1 58%, 3.5 D3 1 58%
+   French horns (Climb; All)
+      35: 1 C4 1.5 72%, 2.5 Bb3 1 72%, 3.5 F3 1 72%
+      36: 1 D4 1.5 76%, 2.5 C4 1 76%, 3.5 G3 1 76%
+      37: 1 E4 1.5 70%, 2.5 D4 1 70%, 3.5 A3 1 70%
+      38: 1 F4 1.5 68%, 2.5 E4 1 68%, 3.5 B3 1 68%
+      40: 1 A4 1.5 64%, 2.5 G4 1 64%, 3.5 D4 1 64%
+   Trumpets (Climb; All)
+      38: 1 F5 1.5 68%, 2.5 E5 1 68%, 3.5 B4 1 68%
+      39: 1 G5 1.5 72%, 2.5 F5 1 72%, 3.5 C5 1 72%
+      40: 1 A5 1.5 65%, 2.5 G5 1 65%, 3.5 D5 1 65%
+   Trombones (Climb; All)
+      38: 1 F3 1.5 68%, 2.5 E3 1 68%, 3.5 B2 1 68%
+      39: 1 G3 1.5 72%, 2.5 F3 1 72%, 3.5 C3 1 72%
+      40: 1 A3 1.5 64%, 2.5 G3 1 64%, 3.5 D3 1 64%
+   Tuba (Climb, bass; All)
+      37: 1 G1 3.25 56%
+      38: 1 F1 3.25 57%
+      39: 1 E1 3.25 64%
+      40: 1 A2 1.5 64%, 2.5 G2 1 64%, 3.5 D2 1 64%
+   Harp (All)
+      40: 1 A2+A3 1.5 58%, 2.5 G2+G3 1 58%, 3.5 D2+D3 1 58%
+   Grand piano (All)
+      40: 1 A3+A5 1.5 64%, 2.5 G3+G5 1 64%, 3.5 D3+D5 1 64%
+   Electric piano (All)
+      40: 1 A3 1.5 51%, 2.5 G3 1 51%, 3.5 D3 1 51%
+   Organ (All)
+      40: 1 A2+E3 1.5 64%, 2.5 G2+D3 1 64%, 3.5 D3+A3 1.62 64%
+   Glockenspiel (Climb; All)
+      39: 1 G6 1.5 65%, 2.5 F6 1 65%, 3.5 C6 1 65%
+      40: 1 A6 1.5 58%, 2.5 G6 1 58%, 3.5 D6 1 58%
+   Marimba (Climb, motor; All)
+      33: 1 D4 .5 60%, 1.5 A4 .5 50%, 2 F4 .5 60%, 2.5 A4 .5 50%, 3 D4 .5 60%, 3.5 A4 .5 50%, 4 F4 .5 60%, 4.5 A4 .5 50%
+      34: 1 E4 .5 66%, 1.5 C5 .5 56%, 2 G4 .5 66%, 2.5 C5 .5 56%, 3 E4 .5 66%, 3.5 C5 .5 56%, 4 G4 .5 66%, 4.5 C5 .5 56%
+      35: 1 F4 .5 61%, 1.5 C5 .5 52%, 2 Bb4 .5 61%, 2.5 C5 .5 52%, 3 F4 .5 61%, 3.5 C5 .5 52%, 4 Bb4 .5 61%, 4.5 C5 .5 52%
+      36: 1 G4 .5 66%, 1.5 D5 .5 58%, 2 C5 .5 66%, 2.5 D5 .5 58%, 3 G4 .5 66%, 3.5 D5 .5 58%, 4 C5 .5 66%, 4.5 D5 .5 58%
+      37: 1 G4 .5 64%, 1.5 E5 .5 56%, 2 D5 .5 64%, 2.5 E5 .5 56%, 3 G4 .5 64%, 3.5 E5 .5 56%, 4 D5 .5 64%, 4.5 E5 .5 56%
+      38: 1 A4 .5 64%, 1.5 D5 .5 57%, 2 B4 .5 64%, 2.5 D5 .5 57%, 3 A4 .5 64%, 3.5 D5 .5 57%, 4 B4 .5 64%, 4.5 D5 .5 57%
+      39: 1 Bb4 .5 71%, 1.5 G5 .5 64%, 2 C5 .5 71%, 2.5 G5 .5 64%, 3 Bb4 .5 71%, 3.5 G5 .5 64%, 4 C5 .5 71%, 4.5 G5 .5 64%
+      40: 1 A5 1.5 58%, 2.5 G5 1 58%, 3.5 D5 1 58%
+   Choir (Climb, ah; All)
+      33: 1 D4+F4+A4 3.5 35%
+      34: 1 E4+G4+C5 3.5 44%
+      35: 1 F4+Bb4+C5 3.5 45%
+      36: 1 G4+C5+D5 3.5 53%
+      37: 1 G4+D5+E5 3.5 54%
+      38: 1 A4+B4+D5 3.5 57%
+      39: 1 Bb4+C5+G5 3.5 66%
+      40: 1 A4+A5 1.5 51%, 2.5 G4+G5 1 51%, 3.5 D4+D5 1 51%
+   Clean guitar (All)
+      40: 1 A4 1.5 56%, 2.5 G4 1 53%, 3.5 D4 1 48%
+   Lead guitar (Climb; All)
+      37: 1 E4 1.5 70%, 2.5 D4 1 65%, 3.5 A3 1 65%
+      38: 1 F4 1.5 68%, 2.5 E4 1 68%, 3.5 B3 1 57%
+      39: 1 G4 1.5 78%, 2.5 F4 1 72%, 3.5 C4 1 72%
+      40: 1 A4 1.5 73%, 2.5 G4 1 69%, 3.5 D4 1.5 60%
+   Power guitar L (All)
+      40: 1 A2+E3 1.5 64%, 2.5 G2+D3 1 64%, 3.5 D2+A2 1.6 64%
+   Power guitar R (All)
+      40: 1 A2+E3 1.5 64%, 2.5 G2+D3 1 64%, 3.5 D2+A2 1.6 64%
+   Electric bass (Climb, bass; All)
+      35: 1 Bb1 .9 61%, 2 Bb1 .9 61%, 3 Bb1 .9 61%, 4 Bb1 .9 61%
+      36: 1 A1 .9 66%, 2 A1 .9 66%, 3 A1 .9 66%, 4 A1 .9 66%
+      37: 1 G1 .5 64%, 1.5 G1 .5 51%, 2 G1 .5 64%, 2.5 G1 .5 51%, 3 G1 .5 64%, 3.5 G1 .5 51%, 4 G1 .5 64%, 4.5 G1 .5 51%
+      38: 1 F1 .5 64%, 1.5 F1 .5 51%, 2 F1 .5 64%, 2.5 F1 .5 51%, 3 F1 .5 64%, 3.5 F1 .5 51%, 4 F1 .5 64%, 4.5 F1 .5 51%
+      39: 1 E1 .5 71%, 1.5 E1 .5 57%, 2 E1 .5 71%, 2.5 E1 .5 57%, 3 E1 .5 71%, 3.5 E1 .5 57%, 4 E1 .5 71%, 4.5 E1 .5 57%
+      40: 1 A1 1.5 64%, 2.5 G1 1 64%, 3.5 D1 1.5 64%
+   Deep bass (808) (All)
+      40: 1 A1 1.5 64%, 2.5 G1 1 64%, 3.5 D1 1 64%
+   Drums (Climb, drums; All)
+      33-34: Hi-hat x-o- x-o- x-o- x-o-
+      35-37: Hi-hat at 1 1.5o 1.78o 2 2.5o 2.78o 3 3.5o 3.78o 4 4.5o 4.78o / Low tom x--- --x- --x- ----
+      38: Snare o-o- o-o- o-o- o-o- / Low tom x--- --x- --x- ----
+      39: Snare at 1o 1.28o 1.5o 1.78o 2o 2.28o 2.5o 2.78o 3o 3.28o 3.5o 3.78o 4o 4.28o 4.5o 4.78o
+      40: Kick x--- --x- --x- ---- / Snare o--- --o- --o- ---- / Crash cymbal o--- --o- --o- ----
+   Concert drums (Knocks, roll, riser; All)
+      33-35: Concert bass drum ---- ---- ---- --o-
+      36: Concert bass drum ---- ---- ---- --x-
+      37: Concert bass drum ---- ---- ---- --x- / Concert snare x-x- x-x- x-x- x-x-
+      38: Concert bass drum ---- ---- ---- --x- / Concert snare at 1 1.28 1.5 1.78 2 2.28 2.5 2.78 3 3.28 3.5 3.78 4 4.28 4.5 4.78 / Taiko drum o--- --o- --o- ----
+      39: Concert bass drum ---- ---- ---- --x- / Concert snare xxxxxxxx xxxxxXXX XXXXXXXX XXXXXXXX / Taiko drum x--- --x- --x- ---- / Rising wind at 3.43
+      40: Concert bass drum x--- --x- --x- ---- / Taiko drum x--- --x- --x- ----
+   Kettledrums (Knocks; All)
+      33: 4.5 D2 .5 50%
+      34: 4.5 C2 .5 58%
+      35: 4.5 Bb2 .5 55%
+      36: 4.5 A2 .5 63%
+      37: 4.5 G2 .5 63%
+      38: 4.5 F2 .5 64%
+      39: 1 E2 .25 26%, 1.25 E2 .25 28%, 1.5 E2 .25 31%, 1.75 E2 .25 34%, 2 E2 .25 36%, 2.25 E2 .25 39%, 2.5 E2 .25 41%, 2.75 E2 .25 44%, 3 E2 .25 47%, 3.25 E2 .25 49%, 3.5 E2 .25 52%, 3.75 E2 .25 54%, 4 E2 .25 57%, 4.5 E2 .5 72%
+      40: 1 A2 1.5 70%, 2.5 G2 1 70%, 3.5 D2 1 70%
+   Snaps and claps (Snaps)
+      33-34: Finger snap ---- ---- ---- --x-
+      35-39: Finger snap ---- ---- ---- --X-
+
+6  POWER CUT (BREAK), bars 41 to 41
+   nothing
+   Snaps and claps (Snap)
+      41: Finger snap ---- ---- ---- x---
+
+7  EVERY WINDOW (THE DROP), bars 42 to 49
+   nothing | Fadd9 on the one | Gm9 | A7b9 | Dm9 | G9/B | Bbmaj9 | A7sus4 (3) A7 (1)   (those of bars 45, 47 and 49 come half a beat early)
+   Solo cello (3 notes)
+      42: 1 A3 1.5 80%, 2.5 G3 1 74%, 3.5 D3 1 71%
+   First violins (Main tune; Main tune, 2nd half)
+      43: 1 C6 2.5 125%
+      46: 1 A5 .5 83%, 1.5 Bb5 1, 2.5 A5 .5 83%, 3 G5 .5 83%, 3.5 F5 1, 4.5 D6 2.5
+      47: 3 C6 .5 83%, 3.5 G5 1
+      48: 1 A5 1.5, 2.5 G5 1 85%, 3.5 D5 1 81%, 4.5 E5 3
+   Second violins (Main tune; Main tune, 2nd half)
+      43: 1 C5 2.5 119%
+      44: 1 A4 1.5, 2.5 G4 1, 3.5 D4 1, 4.5 Bb4 3 124%
+      46: 1 A4 .5 79%, 1.5 Bb4 1, 2.5 A4 .5 79%, 3 G4 .5 79%, 3.5 F4 1, 4.5 D5 2.5
+      47: 3 C5 .5 79%, 3.5 G4 1
+      48: 1 A4 1.5, 2.5 G4 1 81%, 3.5 D4 1 77%, 4.5 E4 3
+   Violas (Chords)
+      43: 1 C4+G4 4
+      44: 1 G3+D4 3.5, 4.5 G3+Db4 4.5
+      46: 1 C4+D4 3.5, 4.5 B3+D4 4.5
+      48: 1 C4+D4 3.5, 4.5 A3+D4 3.5
+      49: 4 A3+Db4 .88
+   Cellos (Answer)
+      43: 1 F3 1, 2 A3 1, 3 C4 1.5
+      44: 1 F3 2, 3 Bb3 1.5, 4.5 G3 .5
+      45: 1 G3 1, 2 Db4 1, 3 E4 1.5
+      46: 1 F3 2, 3 A3 1.5, 4.5 G3 .5
+      47: 1 D3 1, 2 G3 1, 3 B3 1.5
+      48: 1 F3 2, 3 C4 1.5, 4.5 G3 .5
+      49: 1 A2 1, 2 E3 1, 3 A3 1, 4 G3 .9
+   Double basses (Low notes)
+      43: 1 F1 3
+      44: 1 G1 3 77%
+      45,49: 1 A1 3 77%
+      46: 1 D2 3 77%
+      47: 1 B1 2.5 77%
+      48: 1 Bb1 3 77%
+   Trembling strings (Drop)
+      43: 1 C6+F6 4 67%
+   Flutes (Main tune; Main tune, 2nd half)
+      43: 1 C6 2.5
+      46: 1 A5 .5 71%, 1.5 Bb5 1 79%, 2.5 A5 .5 71%, 3 G5 .5 71%, 3.5 F5 1 79%, 4.5 D6 2.5
+      47: 3 C6 .5 71%, 3.5 G5 1 79%
+      48: 1 A5 1.5 79%, 2.5 G5 1 73%, 3.5 D5 1 70%, 4.5 E5 3
+   Oboe (Main tune; Main tune, 2nd half)
+      43: 1 C6 2.5
+      46: 1 A5 .5 67%, 1.5 Bb5 1 74%, 2.5 A5 .5 67%, 3 G5 .5 67%, 3.5 F5 1 74%, 4.5 D6 2.5
+      47: 3 C6 .5 67%, 3.5 G5 1 74%
+      48: 1 A5 1.5 74%, 2.5 G5 1 69%, 3.5 D5 1 66%, 4.5 E5 3 81%
+   Clarinet (Main tune; Main tune, 2nd half)
+      43: 1 C5 2.5
+      44: 1 A4 1.5 66%, 2.5 G4 1 61%, 3.5 D4 1 58%, 4.5 Bb4 3 72%
+      46: 1 A4 .5 59%, 1.5 Bb4 1 66%, 2.5 A4 .5 59%, 3 G4 .5 59%, 3.5 F4 1 66%, 4.5 D5 2.5 77%
+      47: 3 C5 .5 59%, 3.5 G4 1 66%
+      48: 1 A4 1.5 66%, 2.5 G4 1 61%, 3.5 D4 1 58%, 4.5 E4 3 72%
+   Bassoon (Drop)
+      43: 1 F3 2.5
+   Alto sax (Drop)
+      43: 1 C5 2.5
+   Tenor sax (Drop)
+      43: 1 C4 2.5
+   Baritone sax (Bass notes)
+      43: 1 F2 1.4, 3.5 F2 .9 80%
+      44,47: 1 G2 1.4 72%, 3.5 G2 .9 72%
+      45,49: 1 A2 1.4 72%, 3.5 A2 .9 72%
+      46: 1 D2 1.4 72%, 3.5 D2 .9 72%
+      48: 1 Bb2 1.4 72%, 3.5 Bb2 .9 72%
+   French horns (Answer)
+      43: 1 A3 1 141%, 2 C4 1 134%, 3 F4 1.5 143%
+      45: 1 Db4 1, 2 E4 1 121%, 3 G4 1.5 129%
+      47: 1 G3 1, 2 B3 1 121%, 3 D4 1.5 129%
+      49: 1 E3 1, 2 A3 1 121%, 3 D4 1 129%, 4 Db4 .5 136%
+   Trumpets (Main tune; Main tune, 2nd half)
+      43: 1 C6 2.5
+      44: 1 A5 1.5 148%, 2.5 G5 1 137%, 3.5 D5 1 131%, 4.5 Bb5 3 161%
+      46: 3.5 F5 1 83%, 4.5 A5 2.5
+      47: 3.5 G5 1 83%
+      48: 1 A5 1.5 83%, 2.5 G5 1 77%, 3.5 D5 1 74%, 4.5 E5 3
+   Trombones (Answer)
+      43: 1 F3 1 116%, 2 A3 1, 3 C4 1.5 117%
+      45: 1 G3 1, 2 Db4 1, 3 E4 1.5
+      47: 1 D3 1, 2 G3 1, 3 B3 1.5
+      49: 1 A2 1, 2 E3 1, 3 A3 1, 4 G3 .5
+   Tuba (Low notes)
+      43: 1 F1 2.5
+      44: 1 G1 1.4 77%
+      45,49: 1 A1 2.5 77%
+      46: 1 D2 1.4 77%
+      47: 1 B1 2.5 77%
+      48: 1 Bb1 1.4 77%
+   Brass hits (Ta-daa)
+      43: 1 C5+F5+A5 .9 123%, 3.5 A4+C5+F5 .25 130%, 4 C5+F5+A5 .75 130%
+      45: 3.5 G4+Db5+E5 .25 117%, 4 Bb4+E5+G5 .75 117%
+      49: 3.5 G4+A4+D5 .25 117%, 4 G4+A4+Db5 .75 117%
+   Harp (Runs up)
+      43: 1 F3 1.4 78%, 1.06 A3 1.4 82%, 1.12 C4 1.4, 1.18 F4 1.4, 1.24 G4 1.4, 1.3 A4 1.4, 1.36 C5 1.4, 1.42 F5 1.4, 1.48 G5 1.4, 1.54 A5 1.4, 1.6 C6 1.4
+      44: 3.75 D4 .6 50%, 3.86 F4 .6 55%, 3.96 G4 .6 60%, 4.07 Bb4 .6 66%, 4.18 D5 .6 71%, 4.29 E5 .6 77%, 4.39 G5 .6 82%
+      46: 3.75 A4 .6 50%, 3.86 C5 .6 55%, 3.96 D5 .6 60%, 4.07 F5 .6 66%, 4.18 G5 .6 71%, 4.29 A5 .6 77%, 4.39 B5 .6 82%
+   Grand piano (Main tune + lights; Main tune, 2nd half)
+      43: 1 C5+C6 2.5, 3.5 C6+C7 .5, 4 F6+F7 1
+      44: 1 A4 1.5 63%, 1 A5 1.5 79%, 2.5 G4 1 58%, 2.5 G5 1 73%, 3.5 D4 1 56%, 3.5 D5 1 70%, 4.5 Bb4 3 69%, 4.5 Bb5 3
+      45: 3.5 E6+E7 .5, 4 G6+G7 1
+      46: 1 A4 .5 57%, 1 A5 .5 71%, 1.5 Bb4 1 63%, 1.5 Bb5 1 79%, 2.5 A4 .5 57%, 2.5 A5 .5 71%, 3 G4 .5 57%, 3 G5 .5 71%, 3.5 F4 1 63%, 3.5 F5 1 79%, 4.5 D5 2.5 74%, 4.5 D6 2.5
+      47: 3 C5 .5 57%, 3 C6 .5 71%, 3.5 G4 1 63%, 3.5 G5 1 79%
+      48: 1 A4 1.5 63%, 1 A5 1.5 79%, 2.5 G4 1 58%, 2.5 G5 1 73%, 3.5 D4 1 56%, 3.5 D5 1 70%, 4.5 E4 3 69%, 4.5 E5 3
+      49: 3.5 D6+D7 .5, 4 Db6+Db7 1
+   Electric piano (Chords)
+      43: 1 F3+A3+C4+G4 2.25 78%, 3.5 F3+A3+C4+G4 1.4 64%
+      44: 1 F3+G3+D4 2.25 63%, 3.5 F3+G3+D4 .9 58%, 4.5 E3+G3+Db4 2.75 63%
+      45: 3.5 E3+G3+Db4 1.4 58%
+      46: 1 F3+C4+D4 2.25 63%, 3.5 F3+C4+D4 .9 58%, 4.5 F3+A3+B3+D4 2.75 63%
+      47: 3.5 F3+A3+B3+D4 1.4 58%
+      48: 1 F3+A3+C4+D4 2.25 63%, 3.5 F3+A3+C4+D4 .9 58%, 4.5 E3+G3+A3+D4 2.25 63%
+      49: 3 E3+G3+A3+D4 .9 58%, 4 E3+G3+A3+Db4 1 63%
+   Organ (Drop)
+      43: 1 F3+A3+C4+G4 3.5
+   Glockenspiel (4th note)
+      43: 1 C7 2.5
+      44: 4.5 Bb6 3
+      46: 4.5 D7 2.5
+      48: 4.5 E6 3
+   Tubular bells (Bells)
+      43: 1 C5 6
+      46: 1 D5 4
+      48: 1 F5 2.5
+   Choir (Ah)
+      43: 1 A4+C5+G5 3.75
+      44: 1 F4+G4+D5 3.25 81%, 4.5 E4+G4+Db5 4.25 81%
+      46: 1 F4+C5+D5 3.25 81%, 4.5 A4+D5+F5 4.25 81%
+      48: 1 A4+C5+D5 3.25 81%, 4.5 G4+A4+D5 3.25 81%
+      49: 4 G4+A4+Db5 .75 81%
+   Clean guitar (Drop)
+      43: 1 C4 2.5, 1 F4 2.5 84%, 1 A4+C5 2.5
+   Lead guitar (Main tune; Main tune, 2nd half)
+      43: 1 C5 2.5 [G4@0 C5@.18 ~.25@.7x5.4+.5]
+      44: 1 A4 1.5 119%, 2.5 G4 1, 3.5 D4 1, 4.5 Bb4 3 [Ab4@0 Bb4@.12 ~.25@.7x5.4+.5]
+      46: 1 A4 .5 76%, 1.5 Bb4 1 74%, 2.5 A4 .5 76%, 3 G4 .5 72%, 3.5 F4 1 74%, 4.5 D5 2.5 [C5@0 D5@.12 ~.25@.7x5.4+.5]
+      47: 3 C5 .5 64%, 3.5 G4 1 80%
+      48: 1 A4 1.5 84%, 2.5 G4 1 74%, 3.5 D4 1 61%, 4.5 E4 3 81% [D4@0 E4@.12 ~.25@.7x5.4+.5]
+   Power guitar L (Power chords)
+      43: 1 F2+C3 2.5, 3.5 F2+C3 1.5
+      44: 1 G2+D3 1.5, 2.5 G2+D3 1, 3.5 G2+D3 1, 4.5 G3+Db4 .6
+      45: 1 G3+Db4 2.5, 3.5 G3+Db4 1.5
+      46: 1 D2+A2 1.5, 2.5 D2+A2 1, 3.5 D2+A2 1, 4.5 G2+D3 .6
+      47: 1 G2+D3 2.5, 3.5 G2+D3 1.5
+      48: 1 Bb2+F3 1.5, 2.5 Bb2+F3 1, 3.5 Bb2+F3 1, 4.5 A2+E3 .6
+      49: 1 A2+E3 2.5, 3.5 A2+E3 1.5
+   Power guitar R (Power chords)
+      43: 1 F2+C3 2.5, 3.5 F2+C3 1.5
+      44: 1 G2+D3 1.5, 2.5 G2+D3 1, 3.5 G2+D3 1, 4.5 G3+Db4 .6
+      45: 1 G3+Db4 2.5, 3.5 G3+Db4 1.5
+      46: 1 D2+A2 1.5, 2.5 D2+A2 1, 3.5 D2+A2 1, 4.5 G2+D3 .6
+      47: 1 G2+D3 2.5, 3.5 G2+D3 1.5
+      48: 1 Bb2+F3 1.5, 2.5 Bb2+F3 1, 3.5 Bb2+F3 1, 4.5 A2+E3 .6
+      49: 1 A2+E3 2.5, 3.5 A2+E3 1.5
+   Electric bass (Bass line)
+      43: 1 F1 .75 129%, 1.78 F1 1.4, 3.5 C2 .5, 4 F1 .5, 4.5 Gb1 .5
+      44: 1 G1 1.25, 2.5 G1 .75, 3.5 D2 .85, 4.5 E2 .5
+      45: 1 A1 .75, 1.78 A1 1.4, 3.5 E2 .5, 4 G1 .5, 4.5 Db2 .5
+      46: 1 D2 1.25, 2.5 D2 .75, 3.5 A1 .85, 4.5 G1 .5
+      47: 1 B1 .75, 1.78 B1 1.4, 3.5 D2 .5, 4 G1 .5, 4.5 A1 .5
+      48: 1 Bb1 1.25, 2.5 Bb1 .75, 3.5 F1 .85, 4.5 G1 .5
+      49: 1 A1 .75, 1.78 A1 1.4, 3.5 E2 .5, 4 Db2 .5, 4.5 A1 .5
+   Deep bass (808) (Deep notes)
+      43: 1 F1 .75 118%, 1.78 F1 1.25, 3.5 C2 .5
+      44: 1 G1 1.25, 3.5 D2 1
+      45,49: 1 A1 .75, 1.78 A1 1.25
+      46: 1 D2 1.25, 3.5 A1 1
+      47: 1 B1 .75, 1.78 B1 1.25, 3.5 D2 .5
+      48: 1 Bb1 1.25, 3.5 F1 1
+   Drums (Crash; Heavy beat; Fill)
+      43: Kick at 1X 1.78 3.5 / Kick, the skin at 1X 1.78 3.5 / Snare at 2X 4X 4.5 4.78 / Clap ---- x--- ---- x--- / Hi-hat X---x--- X---x-Xx X---x--- X---XxXx / Crash cymbal x--- ---- ---- ----
+      44,48: Kick x--- --x- --x- --x- / Kick, the skin X--- --x- --x- --x- / Snare ---- X--- ---- X--- / Clap ---- x--- ---- x--- / Hi-hat at 1X 1.5 2X 2.5 3X 3.5 4X 4.5 4.78 / Open hi-hat ---- ---- ---- --x-
+      45,47: Kick at 1 1.78 3.5 / Kick, the skin at 1X 1.78 3.5 / Snare ---- X--- ---- X--- / Clap ---- x--- ---- x--- / Hi-hat X---x--- X---x-xx X---x--- X---xxxx
+      46: Kick x--- --x- --x- --x- / Kick, the skin X--- --x- --x- --x- / Snare ---- X--- ---- X--- / Clap ---- x--- ---- x--- / Hi-hat at 1X 1.5 2X 2.5 3X 3.5 4X 4.5 4.78 / Open hi-hat ---- ---- ---- --x- / Crash cymbal x--- ---- ---- ----
+      49: Kick at 1 1.78 3.5 / Kick, the skin at 1X 1.78 3.5 / Snare ---- X--- ---- X--- / Clap ---- x--- ---- x--- / Hi-hat X---x--- X---x-xx X---x--- -------- / High tom ---- ---- ---- X-x- / Low tom at 4.28X 4.5X 4.78X
+   Concert drums (Bass drum, cymbals)
+      43: Concert bass drum X--- ---- ---- ---- / Clash cymbals X--- ---- ---- ---- / Taiko drum X--- ---- ---- ---- / Boom x--- ---- ---- ----
+      44-46,48: Taiko drum x--- ---- ---- ----
+      47: Clash cymbals x--- ---- ---- ---- / Taiko drum x--- ---- ---- ----
+      49: Taiko drum x--- ---- ---- ---- / Reversed cymbal at 2.47
+   Kettledrums (Low strokes)
+      43: 1 F2 1.5
+      45: 1 A2 1.5 81%
+      47: 1 G2 1.5 81%
+      49: 1 A2 1.5 81%, 3 A2 .12 32%, 3.13 A2 .12 35%, 3.25 A2 .12 38%, 3.38 A2 .12 41%, 3.5 A2 .12 44%, 3.63 A2 .12 47%, 3.75 A2 .12 50%, 3.88 A2 .12 54%, 4 A2 .12 57%, 4.13 A2 .12 60%, 4.25 A2 .12 63%, 4.38 A2 .12 66%, 4.5 A2 .12 69%, 4.63 A2 .12 73%, 4.75 A2 .12 76%, 4.88 A2 .12 79%
+   Snaps and claps (Snaps; Tambourine)
+      42: Finger snap ---- x--- ---- x---
+      43-49: Tambourine ---- x-o- x-o- x-o-
+
+8  THE WHOLE STREET (LAST CHORUS), bars 50 to 57
+   Bbmaj9 | C9/Bb | Am7 | D7b9b13 | Gm9 | C13 | Fmaj9 | A7 (2.5 beats, then all break off)   (those of the even bars of the part come half a beat early)
+   First violins (Main tune; Main tune, 2nd half)
+      50: 1 A5 1.5, 2.5 G5 1, 3.5 D5 1, 4.5 C6 3 119%
+      52: 1 A5 1.5, 2.5 G5 1, 3.5 D5 1, 4.5 Bb5 3 119%
+      54: 1 A5 .5 83%, 1.5 Bb5 1, 2.5 A5 .5 83%, 3 G5 .5 83%, 3.5 F5 1, 4.5 D6 2.5
+      55: 3 C6 .5 83%, 3.5 G5 1
+      56: 1 A5 1.5, 2.5 G5 1 85%, 3.5 D5 1 81%, 4.5 E5 3
+   Second violins (Main tune; Main tune, 2nd half)
+      50: 1 A4 1.5, 2.5 G4 1 79%, 3.5 D4 1 76%, 4.5 C5 3
+      52: 1 A4 1.5, 2.5 G4 1 79%, 3.5 D4 1 76%, 4.5 Bb4 3
+      54: 1 A4 .5 79%, 1.5 Bb4 1, 2.5 A4 .5 79%, 3 G4 .5 79%, 3.5 F4 1, 4.5 D5 2.5
+      55: 3 C5 .5 79%, 3.5 G4 1
+      56: 1 A4 1.5, 2.5 G4 1 81%, 3.5 D4 1 77%, 4.5 E4 3
+   Violas (Chords)
+      50: 1 C4+D4 3.5 85%, 4.5 C4+D4 4.5 85%
+      52: 1 G3+C4 3.5 85%, 4.5 C4+Eb4 4.5 85%
+      54: 1 G3+D4 3.5 85%, 4.5 Bb3+D4 4.5 85%
+      56: 1 A3+C4 3.5 85%, 4.5 G3+A3 3 85%
+   Cellos (Second tune)
+      50: 1 A3 .75 140%, 2 F3 2, 4 A3 1
+      51: 1 Bb3 1, 2 A3 .5 85%, 2.5 G3 .5 85%, 3 E3 1, 4 G3 1
+      52: 2 E3 2, 4 G3 .5
+      53: 1 C4 1, 2 Bb3 .5 85%, 2.5 G3 .5 85%, 3 Gb3 1, 4 A3 1
+      54: 2 G3 2, 4 Bb3 1
+      55: 1 D4 1, 2 C4 .5 85%, 2.5 Bb3 .5 85%, 3 G3 1, 4 Bb3 1
+      56: 2 A3 2, 4 C4 .5
+      57: 1 E4 1, 2 D4 .5 85%, 2.5 Db4 .5 85%, 3 A3 .5
+   Double basses (Low notes)
+      50: 1 Bb1 3
+      51: 1 Bb1 2.5
+      52: 1 A1 3
+      53: 1 D2 3
+      54: 1 G1 .5
+      55: 1 C2 2.5
+      56: 1 F1 3
+      57: 1 A1 2.5
+   Flutes (Main tune + runs)
+      50: 1 A6 1.5, 2.5 G6 1, 3.5 D6 1 82%, 4.5 C7 2
+      51: 3.5 G5 .25 80%, 3.75 Bb5 .25 85%, 4 C6 .25, 4.25 D6 .25, 4.5 E6 .25, 4.75 G6 .25
+      52: 1 A6 1.5, 2.5 G6 1, 3.5 D6 1 82%, 4.5 Bb6 3
+      53: 3.5 Gb5 .25 80%, 3.75 A5 .25 85%, 4 C6 .25, 4.25 Eb6 .25, 4.5 Gb6 .25, 4.75 A6 .25
+      54: 4.5 D6 2.5
+      55: 3 C6 .5 84%, 3.5 G5 .75 84%, 4.5 E6 .25 80%, 4.75 G6 .25 85%
+      56: 1 A6 1.5, 2.5 G6 1, 3.5 D6 1 82%, 4.5 E6 3
+   Oboe (Main tune + runs)
+      50: 1 A5 1.5, 2.5 G5 1 81%, 3.5 D5 1 77%, 4.5 C6 2.5
+      51: 3.5 G4 .25 76%, 3.75 Bb4 .25 81%, 4 C5 .25, 4.25 D5 .25, 4.5 E5 .25, 4.75 G5 .25
+      52: 1 A5 1.5, 2.5 G5 1 81%, 3.5 D5 1 77%, 4.5 Bb5 3
+      53: 3.5 Gb4 .25 76%, 3.75 A4 .25 81%, 4 C5 .25, 4.25 Eb5 .25, 4.5 Gb5 .25, 4.75 A5 .25
+      54: 4.5 D6 2.5
+      55: 3 C6 .5 79%, 3.5 G5 .75 79%, 4.5 E5 .25 76%, 4.75 G5 .25 81%
+      56: 1 A5 1.5, 2.5 G5 1 81%, 3.5 D5 1 77%, 4.5 E5 3
+   Clarinet (Main tune + runs)
+      50: 1 A4 1.5 83%, 2.5 G4 1 77%, 3.5 D4 1 73%, 4.5 C5 2.5
+      51: 3.5 G4 .25 72%, 3.75 Bb4 .25 77%, 4 C5 .25 81%, 4.25 D5 .25, 4.5 E5 .25, 4.75 G5 .25
+      52: 1 A4 1.5 83%, 2.5 G4 1 77%, 3.5 D4 1 73%, 4.5 Bb4 3
+      53: 3.5 Gb4 .25 72%, 3.75 A4 .25 77%, 4 C5 .25 81%, 4.25 Eb5 .25, 4.5 Gb5 .25, 4.75 A5 .25
+      54: 4.5 D5 2.5
+      55: 3 C5 .5 75%, 3.5 G4 .75 75%, 4.5 E5 .25 72%, 4.75 G5 .25 77%
+      56: 1 A4 1.5 83%, 2.5 G4 1 77%, 3.5 D4 1 73%, 4.5 E4 3
+   Alto sax (Second tune, runs)
+      51: 1 Bb4 1 77%, 2 A4 .5 68%, 2.5 G4 .5 68%, 3 E4 1 77%, 4 G4 1 77%
+      53: 1 C5 1 77%, 2 Bb4 .5 68%, 2.5 G4 .5 68%, 3 Gb4 1 77%, 4 A4 1 77%
+      55: 1 D5 1 77%, 2 C5 .5 68%, 2.5 Bb4 .5 68%, 3 G4 1 77%, 4 Bb4 1 77%
+      57: 1 E5 1 77%, 2 D5 .5 68%, 2.5 Db5 .5 68%, 3 A4 .5 77%
+   Tenor sax (Second tune)
+      50: 1 A3 .75 120%, 2 F3 2, 4 A3 1 82%
+      51: 1 Bb3 1 82%, 2 A3 .5 72%, 2.5 G3 .5 72%, 3 E3 1 82%, 4 G3 1 82%
+      52: 2 E3 2, 4 G3 .5 82%
+      53: 1 C4 1 82%, 2 Bb3 .5 72%, 2.5 G3 .5 72%, 3 Gb3 1 82%, 4 A3 1 82%
+      55: 1 D4 1 82%, 2 C4 .5 72%, 2.5 Bb3 .5 72%, 3 G3 1 82%, 4 Bb3 1 82%
+      56: 2 A3 2, 4 C4 .5 82%
+      57: 1 E4 1 82%, 2 D4 .5 72%, 2.5 Db4 .5 72%, 3 A3 .5 82%
+   Baritone sax (Bass notes)
+      50-51: 1 Bb2 1.4 80%, 3.5 Bb2 .9 80%
+      52: 1 A2 1.4 80%, 3.5 A2 .9 80%
+      53: 1 D2 1.4 80%, 3.5 D2 .5 80%
+      54: 1 G2 .5 80%
+      55: 1 C2 1.4 80%, 3.5 G2 .9 80%
+      56: 1 F2 1.4 80%, 3.5 F2 .9 80%
+      57: 1 A2 1.4 80%
+   French horns (Second tune)
+      50: 1 A4 .75 150%, 2 F3 2, 4 A3 1
+      51: 1 Bb3 1, 2 A3 .5 85%, 2.5 G3 .5 85%, 3 E3 1, 4 G3 1
+      52: 2 E3 2, 4 G3 .5
+      53: 1 C4 1, 2 Bb3 .5 85%, 2.5 G3 .5 85%, 3 Gb3 1, 4 A3 1
+      54: 2 G3 2, 4 Bb3 1
+      55: 1 D4 1, 2 C4 .5 85%, 2.5 Bb3 .5 85%, 3 G3 1, 4 Bb3 1
+      56: 2 A3 2, 4 C4 .5
+      57: 1 E4 1, 2 D4 .5 85%, 2.5 Db4 .5 85%, 3 A3 .5
+   Trumpets (Second voice)
+      50: 1 F5 1.5, 2.5 D5 1, 3.5 A4 1, 4.5 E5 3 123%
+      52: 1 E5 1.5, 2.5 C5 1, 3.5 A4 1, 4.5 Gb5 3 123%
+      54: 4.5 Bb5 2.5 127%
+      55: 3 A5 .5, 3.5 E5 1
+      56: 1 E5 1.5, 2.5 C5 1, 3.5 A4 1, 4.5 Db5 3 123%
+   Trombones (Second tune)
+      50: 1 A3 .75 130%, 2 F3 2 74%, 4 A3 1 67%
+      51: 1 Bb3 1 67%, 2 A3 .5 60%, 2.5 G3 .5 60%, 3 E3 1 67%, 4 G3 1 67%
+      52: 2 E3 2 74%, 4 G3 .5 67%
+      53: 1 C4 1 67%, 2 Bb3 .5 60%, 2.5 G3 .5 60%, 3 Gb3 1 67%, 4 A3 1 67%
+      55: 1 D4 1 67%, 2 C4 .5 60%, 2.5 Bb3 .5 60%, 3 G3 1 67%, 4 Bb3 1 67%
+      56: 2 A3 2 74%, 4 C4 .5 67%
+      57: 1 E4 1 67%, 2 D4 .5 60%, 2.5 Db4 .5 60%, 3 A3 .5 67%
+   Tuba (Low notes)
+      50: 1 Bb1 1.4 85%
+      51: 1 Bb1 2.5 85%
+      52: 1 A1 1.4 85%
+      53: 1 D2 2.5 85%
+      54: 1 G1 .5 85%
+      55: 1 C2 2.5 85%
+      56: 1 F1 1.4 85%
+      57: 1 A1 2.5 85%
+   Brass hits (Hits)
+      50: 1 F4+A4+D5 .5 160%
+      52: 1 E4+G4+C5 .5
+      54: 1 F4+G4+D5 .5
+      56: 1 E4+A4+C5 .5
+   Harp (Runs up)
+      50: 3.75 D4 .6 58%, 3.83 F4 .6 64%, 3.92 G4 .6 70%, 4 A4 .6 77%, 4.08 C5 .6 83%, 4.17 D5 .6, 4.25 F5 .6, 4.33 G5 .6, 4.42 A5 .6
+      52: 3.75 D4 .6 58%, 3.86 E4 .6 64%, 3.96 G4 .6 70%, 4.07 A4 .6 77%, 4.18 C5 .6 83%, 4.29 D5 .6, 4.39 Gb5 .6
+      54: 3.75 A4 .6 58%, 3.86 C5 .6 64%, 3.96 D5 .6 70%, 4.07 F5 .6 77%, 4.18 G5 .6 83%, 4.29 A5 .6, 4.39 C6 .6
+   Grand piano (Main tune; Main tune, 2nd half)
+      50: 1 A4+A5 1.5, 2.5 G4 1 83%, 2.5 G5 1, 3.5 D4 1 79%, 3.5 D5 1, 4.5 C5 3, 4.5 C6 3 122%
+      52: 1 A4+A5 1.5, 2.5 G4 1 83%, 2.5 G5 1, 3.5 D4 1 79%, 3.5 D5 1, 4.5 Bb4 3, 4.5 Bb5 3 122%
+      54: 1 A4 .5 81%, 1 A5 .5, 4.5 D5 2.5, 4.5 D6 2.5 131%
+      55: 3 C5 .5 81%, 3 C6 .5, 3.5 G4+G5 1
+      56: 1 A4+A5 1.5, 2.5 G4 1 83%, 2.5 G5 1, 3.5 D4 1 79%, 3.5 D5 1, 4.5 E4 3, 4.5 E5 3 122%
+   Electric piano (Chords)
+      50: 1 F3+A3+C4+D4 2.25 70%, 3.5 F3+A3+C4+D4 .9 64%, 4.5 E3+G3+C4+D4 2.75 70%
+      51: 3.5 E3+G3+C4+D4 1.4 64%
+      52: 1 E3+G3+C4 2.25 70%, 3.5 E3+G3+C4 .9 64%, 4.5 C4+Eb4+Gb4 2.75 70%
+      53: 3.5 C4+Eb4+Gb4 1.4 64%
+      54: 1 F3+G3+D4 .5 70%, 4.5 E3+Bb3+D4 2.75 70%
+      55: 3.5 E3+Bb3+D4 1.4 64%
+      56: 1 E3+A3+C4 2.25 70%, 3.5 E3+A3+C4 .9 64%, 4.5 E3+G3+A3 2.75 70%
+   Organ (Chords)
+      50: 1 F3+A3+C4+D4 3.5 80%, 4.5 E3+G3+C4+D4 4.5 80%
+      52: 1 E3+G3+C4 3.5 80%, 4.5 C4+Eb4+Gb4 4.5 80%
+      54: 1 F3+G3+D4 .62 80%, 4.5 E3+Bb3+D4 4.5 80%
+      56: 1 E3+A3+C4 3.5 80%, 4.5 E3+G3+A3 3 80%
+   Clavinet (Off the beat)
+      50,56: 1.5 A3+C4 .18 45%, 2.28 A3+C4 .18 45%, 3.5 A3+C4 .18 45%, 4.28 A3+C4 .18 45%
+      51: 1.5 G3+C4 .18 55%, 2.28 G3+C4 .18 45%, 3.5 G3+C4 .18 55%, 4.28 G3+C4 .18 45%
+      52: 1.5 G3+C4 .18 45%, 2.28 G3+C4 .18 45%, 3.5 G3+C4 .18 45%, 4.28 G3+C4 .18 45%
+      53: 1.5 Eb4+Gb4 .18 55%, 2.28 Eb4+Gb4 .18 45%, 3.5 Eb4+Gb4 .18 55%, 4.28 Eb4+Gb4 .18 45%
+      55: 1.5 Bb3+D4 .18 55%, 2.28 Bb3+D4 .18 45%, 3.5 Bb3+D4 .18 55%, 4.28 Bb3+D4 .18 45%
+      57: 1.5 G3+A3 .18 55%, 2.28 G3+A3 .18 45%
+   Glockenspiel (4th note)
+      50: 4.5 C7 3
+      52: 4.5 Bb6 3
+      54: 4.5 D7 2.5
+      56: 4.5 E6 3
+   Tubular bells (Bells)
+      50: 1 D5 4
+      52: 1 C5 4
+      54: 1 D5 3, 4.5 G4 4
+      56: 1 C5 3.5
+   Choir (Ah)
+      50: 1 A4+C5+D5 3.25, 4.5 G4+C5+D5 4.25
+      52: 1 E4+G4+C5 3.25, 4.5 Eb4+Gb4+C5 4
+      54: 1 F4+G4+D5 3.25, 4.5 E4+Bb4+D5 4.25
+      56: 1 E4+A4+C5 3.25, 4.5 E4+G4+A4 3
+   Muted guitar (Sixteenths)
+      50,56: 1 A3 .25 60%, 1.78 C4 .25 49%, 2.5 A3 .25 49%, 3 A3 .25 60%, 3.78 C4 .25 49%, 4.28 C4 .25 49%, 4.5 G3 .25 60%
+      51: 1 G3 .25 49%, 1.78 C4 .25 49%, 2.5 G3 .25 60%, 3 G3 .25 49%, 3.78 C4 .25 49%, 4.28 C4 .25 49%, 4.5 G3 .25 60%
+      52: 1 G3 .25 60%, 1.78 C4 .25 49%, 2.5 G3 .25 49%, 3 G3 .25 60%, 3.78 C4 .25 49%, 4.28 C4 .25 49%, 4.5 C4 .25 60%
+      53: 1 C4 .25 49%, 1.78 C4 .25 49%, 2.5 C4 .25 60%, 3 C4 .25 49%, 3.78 C4 .25 49%, 4.28 C4 .25 49%, 4.5 C4 .25 60%
+      54: 1 F3 .25 60%, 4.5 E3 .25 60%
+      55: 1 E3 .25 49%, 1.78 Bb3 .25 49%, 2.5 E3 .25 60%, 3 E3 .25 49%, 3.78 Bb3 .25 49%, 4.28 Bb3 .25 49%, 4.5 E3 .25 60%
+      57: 1 G3 .25 49%, 1.78 A3 .25 49%, 2.5 G3 .25 60%, 3 G3 .25 49%
+   Lead guitar (Second tune)
+      50: 1 A4 .75 136%, 2 F3 2 [~.2@.6x5.4+.4], 4 A3 1 80%
+      51: 1 Bb3 1, 2 A3 .5 71%, 2.5 G3 .5 77%, 3 E3 1, 4 G3 1
+      52: 2 E3 2 [~.2@.6x5.4+.4], 4 G3 .5
+      53: 1 C4 1, 2 Bb3 .5 77%, 2.5 G3 .5 77%, 3 Gb3 1, 4 A3 1 80%
+      55: 1 D4 1 80%, 2 C4 .5 77%, 2.5 Bb3 .5 77%, 3 G3 1, 4 Bb3 1
+      56: 2 A3 2 [~.2@.6x5.4+.4], 4 C4 .5
+      57: 1 E4 1, 2 D4 .5 71%, 2.5 Db4 .5 77%, 3 A3 .5 80%
+   Power guitar L (Power chords)
+      50: 1 Bb2+F3 1.5, 2.5 Bb2+F3 1, 3.5 Bb2+F3 1, 4.5 G3+C4 .6
+      51: 1 G3+C4 2.5, 3.5 G3+C4 1.5
+      52: 1 A2+E3 1.5, 2.5 A2+E3 1, 3.5 A2+E3 1, 4.5 Gb3+C4 .6
+      53: 1 Gb3+C4 2.5, 3.5 Gb3+C4 1.5
+      54: 1 G2+D3 .6, 4.5 C3+G3 .6
+      55: 1 C3+G3 2.5, 3.5 C3+G3 1.5
+      56: 1 F2+C3 1.5, 2.5 F2+C3 1, 3.5 F2+C3 1, 4.5 A2+E3 .6
+      57: 1 A2+E3 2.5
+   Power guitar R (Power chords)
+      50: 1 Bb2+F3 1.5, 2.5 Bb2+F3 1, 3.5 Bb2+F3 1, 4.5 G3+C4 .6
+      51: 1 G3+C4 2.5, 3.5 G3+C4 1.5
+      52: 1 A2+E3 1.5, 2.5 A2+E3 1, 3.5 A2+E3 1, 4.5 Gb3+C4 .6
+      53: 1 Gb3+C4 2.5, 3.5 Gb3+C4 1.5
+      54: 1 G2+D3 .6, 4.5 C3+G3 .6
+      55: 1 C3+G3 2.5, 3.5 C3+G3 1.5
+      56: 1 F2+C3 1.5, 2.5 F2+C3 1, 3.5 F2+C3 1, 4.5 A2+E3 .6
+      57: 1 A2+E3 2.5
+   Electric bass (Bass line)
+      50: 1 Bb1 1.25 142%, 2.5 Bb1 .75 135%, 3.5 F1 .85 135%, 4.5 C2 .5 122%
+      51: 1 Bb1 .75 142%, 1.78 Bb1 1.4 135%, 3.5 G1 .5 122%, 4 E1 .5 122%, 4.5 Ab1 .5 122%
+      52: 1 A1 1.25 142%, 2.5 A1 .75 135%, 3.5 E2 .85 135%, 4.5 Eb2 .5 122%
+      53: 1 D2 .75 142%, 1.78 D2 1.4 135%, 3.5 A1 .5 122%, 4 C2 .5 122%, 4.5 Gb1 .5 122%
+      54: 1 G1 .5 142%, 4.5 C2 .5 122%
+      55: 1 C2 .75 142%, 1.78 C2 1.4 135%, 3.5 Bb1 .5 122%, 4 G1 .5 122%, 4.5 E1 .5 122%
+      56: 1 F1 1.25 142%, 2.5 F1 .75 135%, 3.5 C2 .85 135%, 4.5 G1 .5 122%
+      57: 1 A1 .75 142%, 1.78 A1 1.75 135%
+   Deep bass (808) (Deep notes)
+      50: 1 Bb1 1.25 150%, 2.5 Bb1 1 140%, 3.5 F1 1 150%
+      51: 1 Bb1 .75 150%, 1.78 Bb1 1.25 150%, 3.5 G1 .5 150%
+      52: 1 A1 1.25 150%, 2.5 A1 1 140%
+      53: 1 D2 .75 150%, 1.78 D2 1.25 150%, 3.5 A1 .5 150%
+      54: 1 G1 .5 150%
+      55: 1 C2 .75 150%, 1.78 C2 1.25 150%, 3.5 Bb1 .5 150%
+      56: 1 F1 1.25 150%, 2.5 F1 1 140%, 3.5 C2 1 150%
+      57: 1 A1 .75 150%, 1.78 A1 1.25 150%
+   Drums (Crash; Fill; End)
+      50,52,56: Kick X--- --X- --X- --X- / Kick, the skin X--- --x- --x- --x- / Snare ---- X--- ---- X--- / Clap ---- X--- ---- X--- / Ghost snare at 2.78 3.28 / Hi-hat at 1X 1.5 1.78 2X 2.5 3X 3.5 3.78 4X 4.5 / Open hi-hat ---- ---- ---- --x- / Crash cymbal x--- ---- ---- ---- / Ride cymbal x--- x--- x--- x---
+      51,55: Kick at 1X 1.78X 3.5X / Kick, the skin at 1X 1.78 3.5 / Snare at 2X 4X 4.5o 4.78 / Clap ---- X--- ---- X--- / Ghost snare at 2.78X 3.28 4.78 / Hi-hat at 1X 1.5 1.78 2X 2.5 2.78 3X 3.5 4X 4.28 4.5X 4.78 / Ride cymbal x--- x--- x--- x---
+      53: Kick at 1X 1.78X 3.5X / Kick, the skin at 1X 1.78 3.5 / Snare at 2X 4X 4.5o 4.78 / Clap ---- X--- ---- X--- / Ghost snare at 2.78X 3.28 4.78 / Hi-hat at 1X 1.5 1.78 2X 2.5 2.78 3X 3.5 4X 4.28 4.5X 4.78 / Ride cymbal x--- x--- x--- x--- / High tom at 4.28 / Low tom at 4.5X 4.78X
+      54: Kick X--- ---- ---- --X- / Kick, the skin X--- ---- ---- --x- / Hi-hat X--- ---- ---- --x- / Open hi-hat ---- ---- ---- --x- / Crash cymbal x--- ---- ---- --x- / Ride cymbal x--- ---- ---- ----
+      57: Kick X--- --X- ---- ---- / Kick, the skin X--- --x- ---- ---- / Snare ---- X--- X--- ---- / Clap ---- X--- ---- ---- / Hi-hat at 1X 1.5 1.78 2X 2.5 2.78 3X
+   Concert drums (Bass drum, cymbals)
+      50,52,56: Concert bass drum X--- ---- ---- ---- / Clash cymbals x--- ---- ---- ---- / Taiko drum X--- ---- --x- ----
+      51,53,55: Taiko drum X--- ---- --x- ----
+      54: Concert bass drum X--- ---- ---- --X- / Clash cymbals x--- ---- ---- --x- / Taiko drum X--- ---- ---- ----
+   Kettledrums (Low strokes)
+      50: 1 Bb2 1.5 120%
+      51: 1 Bb2 1.5
+      53: 1 D2 1.5
+      54: 4.5 C2 2
+      57: 1 A2 1.5
+   Snaps and claps (Claps, tambourine)
+      50-53,55-56: Tambourine X-x- X-x- X-x- X-x- / Street claps ---- x--- ---- x---
+      54: Tambourine X--- ---- ---- --x-
+      57: Tambourine X-x- X-x- X--- ---- / Street claps ---- x--- ---- ----
+
+9  LAST LIGHT (ENDING), bars 58 to 62
+   nothing | F6/9 to the end
+   Solo cello (Main tune, end)
+      58: 1 A3 1.5 85%, 2.5 G3 1 78%, 3.5 E3 1.5 74%
+      59: 1 F3 7
+   Violas (Chord)
+      59: 1 A3+C4 13 50%, 1 G4 13 40%
+   Double basses (Low F)
+      59: 1 F1 7 60%
+   Harp (Chord)
+      59: 1 F3 4 60%, 1.25 C4 4 60%, 1.5 F4 4 60%, 1.75 A4 4 60%, 2 D5 4 60%, 2.25 G5 4 60%
+   Electric piano (Chord)
+      59: 1 F3+A3+D4+G4 7 60%
+      61: 1 F2+C3+A3 5 60%
+   Celesta (Light)
+      60: 3.5 C6 .5 70%, 4 F6 3 70%
+   Choir (Chord)
+      59: 1 C4+F4+A4 13 35%
+   Clean guitar (Light)
+      60: 3.5 C5 .5 38%, 4 F5 3 40%
+   Deep bass (808) (Low F)
+      59: 1 F1 4 50%
+   Snaps and claps (Snap)
+      62: Finger snap ---- o--- ---- ----

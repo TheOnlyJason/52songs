@@ -1,6 +1,6 @@
 # 52songs
 
-52 original songs, one per week of the year, each composed as a Sonic Pi script. The slate of concepts is in `slate.json` (readable overview: `SLATE.md`).
+52 original songs, one per week of the year, each composed as a Sonic Pi script. The slate of concepts is in `slate.json` (readable overview: `SLATE.md`). `extra/` holds songs outside the 52 that were made in the studio: there `song.json` is the source, and nothing of the week format below applies.
 
 ## Per-week deliverables (`week-XX/`, zero-padded)
 

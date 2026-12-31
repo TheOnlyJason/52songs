@@ -67,6 +67,10 @@ Each song is built around a clip-able 15-30 second hook and lyrics that tell a c
 
 The plan for all 52 (genre, BPM, key, groove, palette, story and hook, chosen so no two songs resemble each other) is in [SLATE.md](SLATE.md).
 
+## Outside the 52
+
+**You Still Awake?**, for full orchestra and electric band: 44 instruments, 76 BPM, D minor turning to F major, 3:15, made in the studio. [folder](extra/you-still-awake/) · [mp3](extra/you-still-awake/preview.mp3)
+
 ## The studio: see and change a song like a project in FL Studio
 
 **[Open the studio](https://claude.ai/artifact/R1AqxBsPrWpv8wPtnpJQBY)** (a private page: it opens for its owner until they share it). Weeks 1 and 12 are in it; every finished week is added.
