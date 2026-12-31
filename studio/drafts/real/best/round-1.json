@@ -1,0 +1,2030 @@
+{
+ "all": [
+  {
+   "title": "Ten Minutes Away",
+   "key": "F major",
+   "bpm": 68,
+   "chords": "Bbmaj7 | Am7 Dm7 | Bbm6 | Am7 D7 | Gm9 | Am7 C7sus4 | Bbm7 | Fmaj7 F7",
+   "hook": "D5:.75 C5:.25 G4:.5 Bb4:1.5 -:.5 F4:.5 | G4:1 F4:.5 G4:.5 A4:1 -:.5 F4:.5 | Db5:.75 C5:.25 G4:.5 Bb4:1.5 -:.5 F4:.5 | G4:.5 A4:.5 A4:.5 C5:1.5 -:1 | A4:1 Bb4:.5 A4:.25 G4:.25 D4:1 -:1 | A4:1 C5:.5 A4:.25 G4:.25 C5:1 -:.5 C5:.5 | C5:.5 F5:.75 Eb5:.25 Db5:1 C5:.5 F4:.5 F4:.5 | D5:.75 C5:.25 A4:2 -:.5 F4:.5",
+   "idea": "'Ten minutes away' was the last message; when the same figure returns as 'ten winters away' its top note is a semitone darker (D to Db over Bbm6), and the last line sings both words, so Db turns back into D and the figure that hung on the fourth finally comes home on the only tonic chord of the chorus.",
+   "words": "(Ten) minutes away, / it says on my phone. / Ten winters away, / your soup's on the stove. / No car in the street, / no key in the door. / I'd give all ten winters / for ten minutes more. (Ten...)",
+   "id": "1a"
+  },
+  {
+   "title": "Don't Ask Me Twice",
+   "key": "G major",
+   "bpm": 64,
+   "chords": "Gmaj7 | Ebmaj7 | Am7 | D7sus4 | Cmaj9 | B7 Em7 | Am9 D7 | Ebmaj7 G",
+   "hook": "D5:.25 D5:.75 A4:.5 B4:2 -:.5 | D5:.25 D5:.75 A4:.5 Bb4:2 -:.5 | G4:.5 E4:.5 E4:.25 G4:.25 A4:1 -:.5 G4:.5 A4:.5 | B4:.75 A4:.25 G4:.5 A4:1.5 -:1 | D5:.25 D5:.75 A4:.5 B4:1.5 -:.5 G4:.25 A4:.25 | B4:.75 A4:.25 B4:1 E5:1 -:.5 D5:.5 | G5:1.5 F#5:.25 E5:.25 D5:1 B4:.5 -:.5 | D5:.25 D5:.75 A4:.5 Bb4:.5 G4:1.5 -:.5",
+   "idea": "She says 'I'm fine' twice, and the second 'fine' sinks a semitone (B to Bb as G drops to Eb), so the tune admits what the words deny; the last line, 'don't ask me twice', is the same figure with the dark note inside 'twice' before it falls home.",
+   "words": "Really, I'm fine. / Really, I'm fine. / I eat and I sleep, and the neighbours are nice. / Really, I'm fine, / and I'll say it and smile, / but oh, if you love me, / don't ask me twi-ice.",
+   "id": "1b"
+  },
+  {
+   "title": "Nobody Calls Me That",
+   "key": "A minor",
+   "bpm": 84,
+   "chords": "Am9 | Gm9 | Fmaj7 | Dm9 E7 | Fmaj7 G6 | C/E | Dm9 E7 | Fmaj7 Am",
+   "hook": "C5:.5 A4:.25 A4:.25 C5:.75 A4:.25 B4:1.5 -:.5 | C5:.5 A4:.25 A4:.25 C5:.75 A4:.25 Bb4:1 G4:.5 -:.25 E4:.25 | C5:.5 A4:.25 G4:.75 E4:.25 G4:.25 A4:.75 G4:.25 F4:.25 E4:.75 | -:.5 D4:.25 E4:.25 F4:.5 E4:.5 G#4:1.5 -:.5 | A4:.25 B4:.25 E5:1 -:.5 A4:.25 B4:.25 D5:1 -:.5 | A4:.25 B4:.25 C5:.75 B4:.25 G4:1.5 -:.5 E5:.5 | F5:1 E5:.5 C5:.25 D5:.5 C5:.25 B4:1 -:.25 A4:.25 | C5:.5 A4:.25 A4:.25 C5:.75 A4:.25 B4:.5 A4:1 -:.5",
+   "idea": "A lost nickname sung on the falling third children call each other with; its open last note B goes grey to Bb over Gm9 the second time, and the final 'somebody called me that' gives the B back and lets it settle on A.",
+   "words": "Nobody calls me that, / nobody calls me that now. / You took the name with your coat and your keys / when you left the house. / Say it wrong, say it low, / say it half asleep: / I'd turn round on any street / if somebody called me tha-at.",
+   "id": "1c"
+  },
+  {
+   "title": "You Would Have Loved This",
+   "key": "D major",
+   "bpm": 66,
+   "chords": "Dmaj9 | Am7 D9 | Gmaj7 | Em7 A7sus4 | Bm7 | Em7 A7 | Gmaj7 Gm6 | A7sus4 D",
+   "hook": "-:1 E4:.25 F#4:.25 E4:.5 C#5:1 A4:.5 -:.5 | -:1 E4:.25 F#4:.25 E4:.5 C5:1 A4:.5 D4:.5 | B4:.75 A4:.25 F#4:.5 A4:1 F#4:.5 -:.5 D4:.5 | B4:.75 A4:.25 G4:.5 E5:1.5 -:.5 A4:.5 | D5:1 C#5:.5 B4:.5 F#4:1 -:.5 A4:.25 A4:.25 | E5:.75 D5:.25 B4:.5 C#5:1.5 -:.5 A4:.25 D5:.25 | D5:.5 F#5:1.5 E5:.5 D5:.75 Bb4:.25 -:.5 | -:1 E4:.25 F#4:.25 E4:.5 D5:1.5 A4:.5",
+   "idea": "At a wedding with one chair empty, 'loved' is first the bright C#, then the paler C; after the peak on 'looked up' and a beat and a half of silence it goes up to D, the note the C# had been leaning towards all along.",
+   "words": "You would have loved this, / you would have loved this. / It rained on the tables and nobody cared. / I poured you a glass, and I kept you a chair, / and I looked up to tell you: / you would have loved this.",
+   "id": "1d"
+  },
+  {
+   "title": "Say It Slower",
+   "key": "F major",
+   "bpm": 66,
+   "chords": "Fmaj9 | Am7 D7 | Gm9 | Em7b5 A7 | Dm9 | Bbmaj7 | Bbm7 | Gm7 C7",
+   "hook": "D5:1.5 A4:1.5 -:.5 C5:.5 | C5:.5 Bb4:.25 G4:.5 F4:.25 A4:1.5 A4:.5 C5:.5 | D5:1.5 A4:1.5 -:.5 C5:.5 | E5:.5 D5:.25 Bb4:.5 G4:.25 A4:1.5 -:.5 A4:.5 | C5:.75 D5:.25 A4:1 -:.5 A4:.5 C5:.5 D5:.5 | F5:.75 D5:.25 E5:.5 C5:.5 A4:1 A4:.5 C5:.5 | Db5:1.5 Ab4:2 -:.5 | G4:2 -:1 A4:.5 C5:.5",
+   "idea": "Every line comes home to the same A while the chords turn it from hope to doubt; on 'goodbye' the title gesture returns with both notes a semitone paler, the voice loses its A, sinks to G on 'please', and climbs back into the title.",
+   "words": "(Say it) slower, you're halfway through the door. / Say it slower, you never rushed before. / I know the word, I've heard it coming all year long: / say goodbye... / please... say it (slower)",
+   "id": "2a"
+  },
+  {
+   "title": "You Sang It Wrong",
+   "key": "Eb major",
+   "bpm": 63,
+   "chords": "Ebmaj7 | Gm7 | Cm9 | Abmaj7 Bb7sus4 | Ebmaj7 C7 | Fm9 | F9 | Bb7sus4",
+   "hook": "C5:1 Bb4:.5 A4:1.5 G4:.5 F4:.5 | G4:.5 Bb4:.25 G4:.75 F4:.5 D4:1 -:.5 G4:.5 | C5:1 Bb4:.5 A4:1.5 -:.5 G4:.5 | G4:.75 Ab4:.75 C5:1 -:.5 C5:.5 D5:.5 | Eb5:.75 D5:.25 C5:.5 Bb4:.5 G4:1 -:.5 G4:.5 | C5:1 Bb4:.5 Ab4:1.5 G4:.5 C5:.5 | Eb5:1 C5:.5 A4:2 -:.5 | Ab4:.5 Bb4:1.5 -:1.5 G4:.5",
+   "idea": "The word 'wrong' sits on a deliberately wrong note (A natural in Eb, rubbing against the chord on purpose); when the radio sings it 'right' the note is the correct A flat over F minor and sounds empty, then F minor turns to F9 and the wrong note is the only one that shines.",
+   "words": "(You) sang it wrong, and I never let you know. / You sang it wrong, the whole drive home. / Now it's on the radio, they sing it right, / and it's all wrong / without... you (sang it wrong)",
+   "id": "2b"
+  },
+  {
+   "title": "Nobody Tells You",
+   "key": "A major",
+   "bpm": 72,
+   "chords": "Amaj7 | Dmaj7 | F#m7 Bm7 | E7sus4 | Em9 A7 | Dmaj7 | C#m7 F#m7 | Dm6 E7sus4",
+   "hook": "G#4:1.5 A4:1 -:.5 E4:.5 A4:.5 | D5:1.5 C#5:1.5 F#4:.5 A4:.5 | B4:.75 A4:.25 C#5:1 A4:.5 -:.5 F#4:.5 G#4:.5 | B4:2.5 -:.5 E4:.5 C#5:.25 B4:.25 | G4:1.5 A4:1 -:.5 A4:.5 B4:.5 | F#5:1.5 E5:1 -:.5 E4:.5 C#5:.25 B4:.25 | G#4:2.5 -:.5 C#5:.5 B4:.5 | A4:2 -:1 E4:.5 C#5:.25 B4:.25",
+   "idea": "The spoken 'nobody tells you' leaps up a sixth and leans on the leading note; the second time that note is a semitone paler, and at the end the same gesture sings 'or I'd have stayed' and the leaning note itself stays, reaching home only when the chord beneath has already turned minor.",
+   "words": "(Nobody) tells you it's the last time, / you say 'see you Sunday' and you wave. / Nobody tells you it's the last time, / or I'd have stayed. / I'd have stayed. (Nobody)",
+   "id": "2c"
+  },
+  {
+   "title": "Drove Past Twice",
+   "key": "E minor",
+   "bpm": 84,
+   "chords": "Em9 | Cmaj7 | Am9 | Bm7 | Gmaj9 | F#m7b5 B7 | Em7 A9 | Cmaj7 B7",
+   "hook": "B4:.75 F#4:.75 G4:1.5 -:.5 E4:.5 | A4:.75 G4:.75 B4:2 E4:.5 | B4:.75 F#4:.75 G4:1.5 -:.5 E4:.25 E4:.25 | F#4:.75 A4:.75 B4:2 -:.5 | D5:.75 A4:.75 B4:1.5 -:.5 B4:.5 | C5:1 A4:.5 B4:1.5 G4:.5 A4:.5 | B4:2 C#5:1.5 -:.5 | -:.5 D5:.5 E5:1.5 -:1 E4:.5",
+   "idea": "Sung hip-hop on a limping three-note rhythm: every line ends on the word 'on' and on the same B, over chords of hope, doubt and strain, until 'I drove on' lets go of it for the first time, up to a bright C sharp and then the highest note.",
+   "words": "(I) drove past twice, your light was on. / I sat outside with the heater on. / Thirteen months of holding on, / then I drove on, / and on. (I)",
+   "id": "2d"
+  },
+  {
+   "title": "Still Wave at Your Door",
+   "key": "F major",
+   "bpm": 76,
+   "chords": "Fmaj7 | C/E | Dm7 | Cm7 F7 | Bbm6 | Am7 D7 | Gm9 C7sus4 | Fmaj7",
+   "hook": "D5:1.5 C5:1.5 A4:.5 C5:.5 | G4:2 -:1 A4:.5 C5:.5 | D5:1.5 C5:1.5 A4:.5 F4:.5 | G4:1.5 A4:1.5 -:1 | Db5:1.5 C5:1.5 Bb4:.5 C5:.5 | A4:1.5 -:.5 A4:.5 A4:.5 C5:.5 D5:.5 | F5:1.5 D5:1.5 A4:.5 C5:.5 | G4:.5 F4:2 -:.5 A4:.5 C5:.5",
+   "idea": "A limping walk down in 3-3-2 whose first note turns a semitone paler (D to Db over Bbm6) when the names on the bell have changed, until the hand and the tune go up together to F5 and the phrase that always hung on G finally comes home to F.",
+   "words": "Still wave at your door, / on the way home in the rain. / New names on the bell, / but my hand goes up like it still knows, / and I (still wave at your door)",
+   "id": "3a"
+  },
+  {
+   "title": "Seven Years Old",
+   "key": "Eb major",
+   "bpm": 70,
+   "chords": "Ebmaj7 | Cm7 | Abmaj7 | Gm7 | Abm9 | Eb/G | Fm9 Bb7sus4 | Ebmaj7",
+   "hook": "Bb4:.5 G4:1 -:.5 F4:.5 G4:.5 Bb4:.5 G4:.5 | F4:2.5 -:1.5 | Bb4:.5 G4:1 -:.5 F4:.5 G4:.5 Bb4:.5 C5:.5 | Bb4:2.5 -:1.5 | Bb4:.5 Gb4:1 -:.5 Bb4:.5 Cb5:.5 Bb4:.5 Gb4:.5 | F4:.5 G4:1.5 -:1 Bb4:.5 C5:.5 | Eb5:.5 C5:1 Ab4:.25 Bb4:.25 Eb5:.5 C5:.5 Ab4:1 | Bb4:.5 G4:2 -:1.5",
+   "idea": "The two-note call with which someone shouts a child's name up the stairs goes pale (Gb) on 'no one', rings from higher up on 'say it' and 'seven', and is sung at the end on the single word 'old', as the call it began with.",
+   "words": "Say it, shout it up the stairs, / say it, supper's going cold. / No one, no one calls me that now, / so just say it, and I'm seven years old.",
+   "id": "3b"
+  },
+  {
+   "title": "Slam the Door",
+   "key": "A major",
+   "bpm": 62,
+   "chords": "Amaj7 | F#m7 | Dmaj9 | Bm7 E7sus4 | Dm9 | A/C# F#m7 | Bm7 E7sus4 | Amaj7",
+   "hook": "E5:1 B4:.5 C#5:2 -:.5 | F#4:.5 A4:.5 B4:1 A4:.5 F#4:.5 E4:1 | E5:1 B4:.5 C#5:2 -:.5 | F#4:.5 A4:.5 B4:1 C#5:.5 B4:.5 A4:1 | E5:1 B4:.5 C5:1 A4:1 -:.5 | -:1 A4:.5 B4:.5 C#5:.5 B4:.5 D5:.5 C#5:.25 D5:.25 | F#5:1.5 -:.5 E5:.5 C#5:.5 D5:1 | C#5:1 G#4:.5 A4:1.5 -:1",
+   "idea": "An angry sentence sung tenderly: the three notes of 'slam the door' (fall, then a step back up) lose their brightness on 'soft, like last time' (C natural over D minor), the coffee for two is the peak, and the same gesture lower down closes the door on the home note.",
+   "words": "Slam the door, / so I'll know that you're gone. / Slam the door, / let it rattle the stairs. / Soft, like last time, / I'd be making coffee for two. / When you go, / slam the door.",
+   "id": "3c"
+  },
+  {
+   "title": "Good at You",
+   "key": "D minor",
+   "bpm": 84,
+   "chords": "Dm9 | Bbmaj7 | Gm9 | A7 | Bbmaj7 F/A | Gm9 C7 | Fmaj7 A7 | Dm9",
+   "hook": "F4:.75 D4:.75 E4:1.5 -:.5 D4:.25 E4:.25 | F4:.75 D4:.75 E4:.5 A4:1 G4:1 | -:.5 F4:.5 A4:.5 G4:.25 A4:.25 C5:1 Bb4:.5 C5:.5 | A4:2.5 -:1 A4:.5 | D5:.75 Bb4:.75 C5:1.5 -:1 | -:1 Bb4:.5 A4:.25 G4:.25 Bb4:.75 A4:.25 C5:1 | F5:.75 D5:.75 E5:1.5 D5:.5 C#5:.5 | A4:2 -:1.5 D4:.25 E4:.25",
+   "idea": "The word 'good' always sits on the same syncopated three-note turn and changes its meaning each time, from 'good at you' low in minor to 'good without me' at the very top over a cruelly shining F major, before C# pulls it back down.",
+   "words": "(I was) good at you, / I was good at your bad days, / one turn of the key and I knew. / What good is that? / Somebody told me you're / good without me. / (I was...)",
+   "id": "3d"
+  },
+  {
+   "title": "I Still Tell You",
+   "key": "G major",
+   "bpm": 63,
+   "chords": "Cmaj7 | Bm7 | Am7 | B7/D# | Em9 | Fmaj7 | Am7 D7sus4 | G",
+   "hook": "E4:.75 D4:.25 E4:.5 B4:1.5 A4:1 | -:1 D4:.5 E4:.5 F#4:.75 E4:.25 D4:1 | E4:.75 D4:.25 E4:.5 A4:1.5 G4:1 | -:1 D#4:.5 E4:.5 F#4:.75 E4:.25 D#4:1 | E4:.75 D4:.25 E4:.5 G4:1.5 F#4:1 | A4:.75 G4:.25 A4:.5 E5:1.5 D5:1 | -:1 E4:1 D4:.5 A4:1.5 | G4:3 -:1",
+   "idea": "The question 'who do you tell now' starts on the same notes each time but its leap shrinks (B, A, G), it is cried out once a fourth higher over a borrowed F chord, and the quiet answer ends on the second question's own sigh A-G, which over the home chord is now the resolution.",
+   "words": "Who do you tell now / when it goes your way? / Who do you tell now / when it all goes wrong? / Who do you tell now - / WHO DO YOU TELL NOW? / I still tell / you.",
+   "id": "4a"
+  },
+  {
+   "title": "I Say Good",
+   "key": "Bb major",
+   "bpm": 70,
+   "chords": "Gm7 | Dm7 | Cm7 | Ebmaj7 | Gm7 Bb7 | Ebmaj7 Ebm7 | Gbmaj7 | Bb",
+   "hook": "G4:.5 Bb4:.5 C5:.5 D5:1 C5:.25 Bb4:.25 C5:1 | -:.5 F4:.25 G4:.75 D4:2 -:.5 | G4:.5 Bb4:.5 C5:.5 Eb5:1 D5:.25 C5:.25 D5:1 | -:.5 F4:.25 G4:.75 D4:2 -:.5 | -:1 Bb4:1 C5:.5 D5:1.5 | F5:1.5 Eb5:.25 D5:.25 Db5:2 | -:1 F4:.25 Gb4:.75 Db4:1.5 -:.5 | -:.5 F4:.25 G4:.75 D4:2 -:.5",
+   "idea": "The three-note white lie 'I say good' (short, long, falling fourth) comes back a semitone paler after the confession that nobody asks how I am, and then is put bravely back in place for the last time.",
+   "words": "Mama still asks how you are - / I say good. / Neighbors still ask how you are - / I say good. / Nobody / asks how I am. / I say good. / I say good.",
+   "id": "4b"
+  },
+  {
+   "title": "Keep the Coat",
+   "key": "D minor",
+   "bpm": 76,
+   "chords": "Dm9 | Gm7 C7 | Bbmaj7 | Em7b5 A7 | Dm7/F | Bbmaj7 A7 | Gm9 Dm/A | Bbmaj7 Dm",
+   "hook": "F4:1.5 E4:.5 A4:1.5 -:.5 | -:.5 G4:.5 Bb4:1 A4:.25 G4:.25 A4:.5 E4:.5 -:.5 | F4:1.5 E4:.5 A4:1.5 -:.5 | -:.5 G4:.5 Bb4:1 A4:.25 Bb4:.25 C#5:.5 A4:.5 -:.5 | A4:1.5 G4:.5 D5:1.5 -:.5 | D5:1 D5:.5 F5:1.5 E5:1 | -:1.5 A4:.5 F4:1.5 E4:.5 | D4:3 -:1",
+   "idea": "Every gift is the slow three-note figure F-E that turns up to A; only when the giver asks for something, 'don't keep me', do the same two notes finally go down to the home note.",
+   "words": "Keep the coat, / it's cold where you're going. / Keep the lamp, / you read until morning. / Keep the songs, / keep the last word - / just don't keep / me.",
+   "id": "4c"
+  },
+  {
+   "title": "Good in the Car",
+   "key": "Ab major",
+   "bpm": 84,
+   "chords": "Fm9 | Bbm7 Eb7 | Dbmaj7 | Cm7 F7 | Bbm7 Eb7 | Dbmaj7 Dbm6 | Bbm9 Eb7sus4 | Abmaj7",
+   "hook": "C5:1 C5:.25 Bb4:.25 G4:1.5 -:1 | F4:.5 G4:.5 Ab4:.5 G4:.25 F4:.25 Eb4:1 -:.5 Ab4:.25 Bb4:.25 | C5:1 C5:.25 Bb4:.25 G4:1.5 -:1 | G4:.25 G4:.25 Bb4:.5 A4:1 G4:.5 F4:1 -:.5 | Db5:.5 Db5:.25 C5:.25 Ab4:1 Eb5:.5 Eb5:.25 Db5:.25 Bb4:1 | Eb5:.5 Eb5:.5 F5:1 E5:1.5 -:.5 | -:1 Ab4:.25 Bb4:.25 C5:2 C5:.5 | Bb4:.5 G4:2.5 -:.5 Ab4:.25 Bb4:.25",
+   "idea": "The easy figure of 'good in the car' returns at half speed on 'never got there' and stops on the leading note over the home chord, so the tune itself never arrives.",
+   "words": "(We were) good in the car, / windows all the way down, we were / good in the car, / singing the wrong words loud, / good in the rain, good on the bridge, / good for miles - / we just never / got there. (We were)",
+   "id": "4d"
+  },
+  {
+   "title": "I Still Say We",
+   "key": "F major",
+   "bpm": 66,
+   "chords": "Fmaj7 | Am7 F7 | Bbmaj7 | Gm7 C7 | Em7b5 A7 | Dm9 Bbm6 | Dbmaj7 | Gm7 C7sus4",
+   "hook": "A4:2 -:.5 G4:.25 F4:.25 G4:.5 A4:.5 | E4:1.5 -:1 C4:.25 D4:.25 C5:.75 Bb4:.25 | A4:2 -:.5 G4:.25 F4:.25 G4:.5 A4:.5 | D4:1.5 -:1 C4:.25 D4:.25 D5:.75 C5:.25 | Bb4:2 -:.5 A4:.25 Bb4:.25 D5:.75 C#5:.25 | E5:1 D5:.5 -:1 C4:.25 Db4:.25 C5:.75 Bb4:.25 | Ab4:2 G4:.5 F4:1.5 | -:2.5 C4:.25 D4:.25 C5:.75 Bb4:.25",
+   "idea": "A spoken run-up of four notes leaps a seventh and tips into a long 'we'; the last time the same run-up goes pale (D to Db, A to Ab), the word is 'me', and the descent the opening broke off at A finally falls all the way home to F.",
+   "words": "(And I still say) we - should be getting home. And I still say we - never liked the cold. And the whole room stops, and they look behind me, and it's only me. (And I still say...)",
+   "id": "5a"
+  },
+  {
+   "title": "Better in the Car",
+   "key": "Bb major",
+   "bpm": 88,
+   "chords": "Bbmaj7 | Gm7 C9 | D7 | Gm7 | Ebmaj7 | Ebm6 D7 | Gm9 | C9 F7sus4",
+   "hook": "D5:.75 A4:.75 Bb4:.25 A4:.25 F4:1 -:.5 D4:.25 F4:.25 | G4:.75 F4:.25 D4:.25 F4:.25 G4:1 -:.5 G4:.25 Bb4:.5 A4:.25 | D5:.75 A4:.75 Bb4:.25 A4:.25 F#4:1 -:.5 D4:.25 G4:.25 | Bb4:.75 A4:.25 G4:.25 A4:.25 Bb4:1 -:.5 G4:.25 Bb4:.5 C5:.25 | D5:.75 C5:.75 G4:1.5 -:.5 G4:.25 Bb4:.25 | Eb5:.75 C5:.25 Bb4:.25 C5:.25 Eb5:1 -:.5 G4:.25 Bb4:.5 A4:.25 | F5:1.5 Eb5:.5 D5:1.5 -:.5 | -:3 G4:.25 Bb4:.5 A4:.25",
+   "idea": "The rehearsed speech is a fluent, syncopated figure whose last note turns from F to F# the second time; when the door opens, the same run-up 'and I said' leads to one single word on the highest note, and then to silence.",
+   "words": "(I said it) better in the car, you forgave me at the lights. I said it braver in the dark, we were laughing by the bridge. I knew it all by heart, till you opened up the door, and I said... hey. (I said it...)",
+   "id": "5b"
+  },
+  {
+   "title": "You Kept Your Coat On",
+   "key": "D major",
+   "bpm": 60,
+   "chords": "Dmaj7 | Gmaj7 | D7 | Gmaj7 Gm6 | F#m7 Bm7 | Em7 A7sus4 | Gmaj7 Gm6 | D A7sus4",
+   "hook": "D5:1.5 C#5:.5 E5:.5 A4:1 F#4:.5 | G4:.5 F#4:.5 B4:.5 A4:.5 F#4:1 -:.5 A4:.5 | D5:1.5 C5:.5 E5:.5 A4:1 F#4:.25 A4:.25 | B4:1.5 A4:.5 Bb4:1 -:.5 A4:.5 | C#5:.5 B4:.5 E5:1.5 C#5:.5 D5:.5 A4:.5 | B4:2 -:1 G4:.5 A4:.5 | F#5:2 E5:.5 D5:1 -:.5 | E5:.5 A4:1.5 -:1.5 A4:.5",
+   "idea": "'Coat on' is a short-long sigh falling a fifth; one note of the line goes a semitone pale (C# to C) when it returns, and after the high 'knew' the very same falling fifth comes back with the words 'I knew'.",
+   "words": "(You) kept your coat on. I put the kettle on. You kept your coat on, and I talked and talked. I told myself the room was cold. And I knew... I knew. (You...)",
+   "id": "5c"
+  },
+  {
+   "title": "Last One Up",
+   "key": "Eb major",
+   "bpm": 74,
+   "chords": "Ebmaj7 | Cm7 | Abmaj7 | Gm7 C7 | Fm7 | Bb7 | Abmaj7 Abm6 | Eb Bb7sus4",
+   "hook": "-:1 G4:.25 F4:.75 C5:1 Bb4:.5 F4:.5 | G4:1.5 -:.5 Eb4:.25 G4:.5 F4:.25 Eb4:.5 C4:.5 | Eb4:1 G4:.25 F4:.75 C5:1 Bb4:.5 F4:.5 | G4:1.5 -:.5 G4:.25 Bb4:.25 C5:.5 Bb4:.25 G4:.25 E4:.5 | Ab4:1 Bb4:.25 Ab4:.75 D5:1 C5:.5 G4:.5 | Ab4:1.5 -:.5 F4:.25 G4:.25 C5:1 Bb4:.5 | G4:1 G4:.25 F4:.75 Cb5:1 Bb4:.5 F4:.5 | G4:.25 F4:.75 Eb5:2 -:1",
+   "idea": "A parent's bedtime call, a short-long snap and a leap up to 'up', enters after a silent first beat; when the singer is the last one left, 'up' sinks a semitone to Cb, and 'leave it on' answers 'get the light' with the same snap leaping to the high home note.",
+   "words": "Last one up, get the light - you'd call it down the hall. Last one up, say goodnight to the faces on the wall. One by one, you were gone, and the house is mine. Last one up, and I leave it on.",
+   "id": "5d"
+  },
+  {
+   "title": "In This Light",
+   "key": "A major",
+   "bpm": 63,
+   "chords": "A A/G# | F#m7 Dmaj7 | Dm6 | C#m7 F#7 | Bm7 | B7 | Dmaj7 Dm6 | A E7sus4",
+   "hook": "E4:.5 C#5:.5 B4:2 E4:.5 C#5:.5 | B4:2 E4:.5 C#5:.5 B4:1 | -:1 E4:.5 C5:.5 B4:2 | F#4:.5 A4:.5 G#4:1 E4:1 -:1 | F#4:.5 F#4:.5 A4:1 G#4:.5 F#4:.5 B4:1 | A4:1 G#4:.5 F#4:1 -:.5 E4:.5 C#5:.5 | E5:2 A4:.5 C5:.5 B4:1 | A4:2.5 -:1 E4:.5",
+   "idea": "A three-beat waltz gesture drifts across the bar line four times, the last time with its top note a semitone paler; in bar 7 its long note finally opens upward instead of falling, and the paler turn then sinks home for the first time.",
+   "words": "In this light, in this dress, in this room, in this frame, you still love me / And the two of them don't know a thing: in this light, you still love me. (And...)",
+   "id": "6a"
+  },
+  {
+   "title": "Come Home Wrong",
+   "key": "C major",
+   "bpm": 66,
+   "chords": "C | E7 | Am7 | Fmaj7 | Dm7 G7 | Am7 C7 | Fmaj7 | Fm6 C",
+   "hook": "E4:.75 A4:.75 G4:1.5 -:1 | E4:.75 A4:.75 G#4:1.5 -:1 | E4:.75 A4:.75 B4:.25 B4:.25 C5:1 G4:1 | A4:2.5 -:1 G4:.5 | D5:.75 C5:.75 A4:.25 C5:.25 B4:1.5 G4:.5 | C5:.75 C5:.75 B4:.25 A4:.25 G4:1 -:1 | C5:.75 F5:.75 E5:2.5 | G#4:1 G4:2 -:.5 D4:.5",
+   "idea": "On the word 'wrong' the three-note call lands a semitone too bright; at the very end that same wrong note returns over the minor fourth chord and takes one small step home to the note of the first landing.",
+   "words": "Come home late. Come home wrong. Come home when the luck runs out. / I never kept the count, I just left on the light. Come home wrong, come home. (Just...)",
+   "id": "6b"
+  },
+  {
+   "title": "Nobody Had a Car but You",
+   "key": "Bb major",
+   "bpm": 84,
+   "chords": "Ebmaj7 | Bb/D | Cm7 | Fm7 Bb7 | Abmaj7 | Gm7 C7 | Cm7 F7sus4 | Bbmaj7 Bb7",
+   "hook": "G4:.5 F4:.25 G4:.25 Bb4:.75 G4:.25 C5:.75 Bb4:.25 F4:1 | -:1 F4:.25 F4:.25 F4:.25 D4:.25 F4:.5 D4:.25 F4:.25 G4:.25 F4:.25 D4:.5 | G4:.5 F4:.25 G4:.25 Bb4:.75 G4:.25 C5:.75 Bb4:.25 D5:1 | -:1 Bb4:.25 Bb4:.25 Bb4:.25 G4:.25 Bb4:.5 G4:.25 Bb4:.25 Ab4:.25 G4:.25 F4:.5 | C5:1 Bb4:.25 Bb4:.25 G4:.5 Eb5:1.5 C5:.5 | Bb4:.75 Bb4:.75 G4:.5 E5:1 -:1 | G4:.5 F4:.25 G4:.25 Bb4:.75 G4:.25 D5:1.5 G4:.5 | C5:.5 Bb4:2 -:1 F4:.5",
+   "idea": "A half-spoken sung hip-hop line with a chanted answer; 'car' touches Eb and 'seats' one semitone higher, the lonely bright note you wait for, after which the opening line returns with one word changed and at last lands on the home note.",
+   "words": "Nobody had a car but you, seven in the back and the windows down / Nobody had a thing to do, driving up and down till the sun came round / Now I've got a car and four empty seats. Nobody had my heart but you. ('Cause...)",
+   "id": "6c"
+  },
+  {
+   "title": "Say It Slower",
+   "key": "G minor",
+   "bpm": 70,
+   "chords": "Gm9 | Cm9 | Am7b5 D7 | Gm7 Bb7 | Ebmaj7 | Cm7 | Ebmaj7 D7 | Gm9",
+   "hook": "Bb4:.75 G4:1.25 Bb4:.25 C5:.25 D5:1 A4:.5 | -:.5 Bb4:.25 Bb4:.25 C5:.75 Bb4:.25 G4:1 -:.5 F4:.25 G4:.25 | C5:.75 A4:.75 Bb4:.5 C5:.5 D5:1 A4:.5 | -:.5 Bb4:.25 Bb4:.25 D5:.75 C5:.25 Bb4:1.5 -:.5 | -:.5 G4:.5 Bb4:1 F4:.5 G4:1 D4:.5 | Eb4:2.5 -:1.5 | Bb4:1 C5:1 F5:2 | D5:2.5 -:1 F4:.25 G4:.25",
+   "idea": "The tune does what it asks: 'say it slower' comes quickly, then a little wider, and after a low goodbye and a silence it returns stretched over two bars, with 'slow' leaping to a blue F against D7.",
+   "words": "(If you're) leaving, say it slower, so it takes all night. If you're leaving, say it slower, till we get it right. / And right before goodbye... say it slower. (If you're...)",
+   "id": "6d"
+  },
+  {
+   "title": "No, After You",
+   "key": "Bb major",
+   "bpm": 66,
+   "chords": "Ebmaj7 | Dm7 | Cm7 | F7sus4 F7 | Gm9 | Cm7 D7 D7 D7 | Ebmaj7 Ebm6 | Ebm6 Bb Bb Bb",
+   "hook": "F4:.25 G4:.75 D5:1.5 -:.5 F4:1 | C4:.25 D4:.75 A4:1.5 -:1 G4:.5 | C5:1 Bb4:.25 A4:.25 Bb4:.25 G4:1.25 -:.5 G4:.25 F4:.25 | Eb4:.5 F4:.5 C4:1.5 -:.5 F4:1 | C4:.25 D4:.75 A4:1.5 -:1 D4:.5 | G4:.75 A4:.25 Bb4:.25 Gb4:1.25 -:.5 A4:.5 C5:.5 | Eb5:1 D5:.5 Bb4:1.5 F4:1 | F4:.25 Gb4:.75 D5:2 -:1",
+   "idea": "Two people being polite in a doorway: the call leaps up on a short-long snap and the answer repeats it a fourth lower; in bar 5 the answer comes with no call before it, and at the end the answer's words are sung on the caller's notes with one note a semitone paler, so 'No, after you' has become 'no after you', over the first home chord of the chorus.",
+   "words": "\"After you.\" \"No, / after you.\" Two / fools in a doorway, letting / in the cold. \"No, / after you.\" The / door stays open, and the / rain comes through. No / after you.",
+   "id": "7a"
+  },
+  {
+   "title": "Ain't Moved Your Seat",
+   "key": "D major",
+   "bpm": 84,
+   "chords": "Gmaj7 | D/F# F#m7 | B7 | Em7 A7sus4 | Gmaj7 F#7 | Bm7 Bm7/A | Em9 Gm6 | D",
+   "hook": "B4:.5 A4:.75 F#4:.25 E4:1.5 -:.5 E4:.5 | D4:.75 E4:.25 F#4:1 A4:.25 A4:.25 F#4:.5 E4:.5 -:.5 | B4:.5 A4:.75 F#4:.25 D#4:1.5 -:.5 D#4:.5 | E4:.75 F#4:.25 G4:1 G4:.25 G4:.25 A4:1 F#4:.25 A4:.25 | B4:.5 B4:.5 D5:.75 B4:.25 A#4:1.5 F#4:.5 | B4:.5 B4:.5 D5:.75 B4:.25 A4:1 -:.5 F#4:.25 A4:.25 | B4:.5 E5:1.5 D5:.5 A#4:1 -:.5 | B4:.5 A4:.75 F#4:.25 D4:1.5 -:1",
+   "idea": "The passenger seat still leans back the way she left it: the same four-note figure lands on 'seat' a semitone deeper each time (E, D#, D), 'slow' turns from bright A# to plain A, and only after the high 'wake' does the last 'seat' sink onto the home note.",
+   "words": "Ain't moved your seat, still / leaned way back like you're asleep. / Ain't moved your seat, your / song still low on repeat. And I / take the corners slow, I / take the corners slow, so I / don't wake you up. / Ain't moved your seat.",
+   "id": "7b"
+  },
+  {
+   "title": "We Had No Curtains",
+   "key": "A major",
+   "bpm": 64,
+   "chords": "A | F#m7 | Dmaj7 | Bm7 E7sus4 | Fmaj7 | Dm7 G7sus4 | C#m7 F#m7 | E7sus4 A",
+   "hook": "C#5:.5 B4:.5 G#4:.5 A4:1 E4:.5 -:.5 E4:.5 | F#4:.75 E4:.25 F#4:.5 A4:2 -:.5 | C#5:.5 B4:.5 G#4:.5 A4:1 E4:.5 -:.5 E4:.5 | F#4:.75 E4:.25 F#4:.5 B4:2 -:.5 | C5:.5 B4:.5 G4:.5 A4:1 E4:.5 -:.5 E4:.5 | F4:.75 E4:.25 F4:.5 C5:1.5 -:.5 A4:.5 | E5:1 C#5:.5 B4:.5 A4:1 E4:.5 -:.5 | F#4:.75 E4:.25 F#4:.25 F#4:.25 C#5:2 -:.5",
+   "idea": "'Nothing to hide' becomes 'nobody to hide': the opening figure returns in minor colours once there are curtains, and the long note at the end of each answer opens wider (A, B, a pale C) until 'hide' lands on the C# the chorus began with.",
+   "words": "We had no curtains and / nothing to hide. / The whole street watched us, slow- / dancing at night. / Now I've got curtains, all / heavy and white, and / nobody looking, / nobody to hide.",
+   "id": "7c"
+  },
+  {
+   "title": "Not Yet, Love",
+   "key": "F# minor",
+   "bpm": 72,
+   "chords": "F#m7 C#m7 | Dmaj7 C#m7 | Dmaj7 Amaj7/C# | Bm7 E7sus4 | C#7/F F#m7 | Dmaj7 Bm7 | A A/C# | Dmaj7",
+   "hook": "B4:1 A4:.5 E4:.5 G#4:1 F#4:.5 -:.5 | F#4:.5 F#4:.25 E4:.25 A4:.75 F#4:.25 E4:.25 E4:.25 C#4:1 G#4:.5 | B4:1 A4:.5 E4:.5 G#4:1 F#4:.5 -:.5 | F#4:.5 A4:.5 B4:.75 A4:.25 F#4:.25 G#4:.25 E4:1 E4:.5 | G#4:1 F4:.5 F#4:.5 A4:1 F#4:.5 G#4:.5 | C#5:1 B4:.5 F#4:.5 A4:1 F#4:.5 E4:.25 F#4:.25 | A4:.5 B4:.5 E5:2 A4:.5 E4:.5 | G#4:1.5 F#4:1.5 -:.5 G#4:.5",
+   "idea": "'You home yet?' is a sigh and 'Not yet, love' answers it a third lower in the same bar; in bar 5 only the answer is left, its second note a semitone paler, because the other one is already home for good; 'won't be long', low the first time, now opens to the highest note, and the last 'not yet, love' stays unresolved.",
+   "words": "(You) home yet? Not yet, love. / Leave me the light on, won't be long. \"You / home yet?\" \"Not yet, love, / two more corners and I'm home.\" Not / yet, love. Not yet, love. Now / you're home, the light's on, and I / won't be long, but not / yet, love. (You ...)",
+   "id": "7d"
+  },
+  {
+   "title": "Homesick",
+   "key": "F major",
+   "bpm": 66,
+   "chords": "Fmaj7 | Am7 | Dm7 | F7 | Bbmaj7 | Bbm6 | F/C C7 | F C7sus4",
+   "hook": "D5:1.5 C5:1 -:.5 G4:.5 F4:.5 | A4:1.5 E4:1.5 -:1 | D5:1.5 C5:1 -:.5 G4:.5 F4:.5 | A4:1 F4:.5 Eb4:1.5 -:1 | D5:1.5 C5:1 -:1.5 | Db5:1.5 C5:1 -:.5 F4:.5 G4:.5 | F5:1.5 C5:1 -:.5 G4:.5 A4:.5 | F4:2 -:1 A4:.5 C5:.5",
+   "idea": "The two-note sigh 'home-sick' falls four times over four chords, the last time a semitone paler (Db over Bbm6); then the seventh opens once on 'name' in the same rhythm, and the landing that was E, then Eb, finally comes home to F.",
+   "words": "Homesick, in my own home / homesick, with your hand in mine / homesick... homesick... / say my name once, and I'm home. (run-up: oh, I'm)",
+   "id": "8a"
+  },
+  {
+   "title": "Older Now",
+   "key": "G major",
+   "bpm": 62,
+   "chords": "G | Em7 | Bm7 | E7 | Cmaj7 | Cm9 | Am7 D9 | D7sus4 G",
+   "hook": "G4:.75 F#4:.25 D5:2 -:.5 B4:.5 | A4:.5 B4:.75 A4:.25 E4:1.5 -:.5 D4:.5 | G4:.75 F#4:.25 D5:2 -:.5 B4:.5 | B4:.5 A4:.5 B4:.75 A4:.25 G#4:1 -:.5 E4:.5 | G4:.75 F#4:.25 D5:2 -:1 | G4:.75 F4:.25 Eb5:2 -:1 | G4:.75 F#4:.25 E5:2 B4:.5 A4:.5 | A4:.5 B4:.5 A4:.25 F#4:.25 G4:1.5 -:.5 D4:.5",
+   "idea": "Someone outlives the person they looked up to: a small dip and a leap whose top stays D over three chords, aches up to Eb over C minor, and brightens to E on 'young' before the tune first rests on its home note; the short F natural in bar 6 is meant, as the pale twin of the F#.",
+   "words": "(I'm) older now than you'll ever be / I'm older now, your coat won't close on me / I'm older now... older now... / you stay young, I'll grow old for you and me.",
+   "id": "8b"
+  },
+  {
+   "title": "Wrong Kind of Quiet",
+   "key": "C major",
+   "bpm": 76,
+   "chords": "Fmaj7 | Em7 | Gm9 | C7 | Dm9 | E7 | Am7 G7 | C C7",
+   "hook": "A4:.5 C5:1 A4:.5 B4:1.5 E4:.5 | -:.5 D4:.5 E4:.5 G4:1 -:.5 E4:.5 G4:.5 | A4:.5 C5:1 A4:.5 Bb4:1.5 D4:.5 | -:.5 E4:.5 G4:.5 A4:1.5 -:.5 G4:.5 | A4:.5 C5:1 A4:.5 B4:1.5 E4:.5 | -:.5 E4:.5 G#4:.5 A4:.5 B4:1 -:.5 G#4:.5 | E5:2.5 -:.5 A4:.5 B4:.5 | C5:2 -:1 E4:.5 G4:.5",
+   "idea": "A syncopated soul phrase hangs on an unresolved B for 'quiet', turns pale to Bb over Gm9, and is answered by one sixth up on 'home' and by that same B finally rising to C on 'loud'.",
+   "words": "(It's the) wrong kind of quiet in this house / it's the wrong kind of quiet when I laugh / so wake all the neighbours, break ev'ry plate / come home, and be loud.",
+   "id": "8c"
+  },
+  {
+   "title": "Cold with You",
+   "key": "Eb major",
+   "bpm": 84,
+   "chords": "Fm9 | Bb9 | Ebmaj7 | C7b9 | Abmaj7 | Abm6 | Eb/Bb Bb7sus4 | Eb C7",
+   "hook": "-:.5 G4:.5 G4:.5 Bb4:1.5 F4:1 | -:.5 F4:.5 G4:.5 Eb4:.5 F4:.5 C4:1.5 | -:.5 G4:.5 G4:.5 Bb4:1.5 F4:1 | -:.5 F4:.5 G4:.5 E4:.5 F4:.5 Db4:1.5 | -:.5 G4:.5 Bb4:.5 C5:1.5 G4:1 | -:.5 F4:.5 F4:.5 Eb5:1.5 B4:1 | Bb4:1 -:.5 G4:.5 G4:.5 Bb4:1 F4:.5 | Eb4:2 -:1 E4:.5 F4:.5",
+   "idea": "Sung hip-hop that always comes in after the beat: 'we were rich then' ends hanging on F every time, the seventh tears open once on 'burn' over Ab minor, and the opening figure then returns and at last steps down to its home note on 'you'.",
+   "words": "We were rich then: two forks and one chair / we were rich then: no heat, but you there / now there's ten chairs, and I'd burn them all / to be cold with you. (run-up: baby)",
+   "id": "8d"
+  },
+  {
+   "title": "You Held the Door",
+   "key": "F major",
+   "bpm": 66,
+   "chords": "Bbmaj7 | Am7 | A7 | Dm7 | Gm7 Am7 | Bbmaj7 | Bbm6 | F",
+   "hook": "C5:1.5 A4:1 -:.5 D4:.5 F4:.5 | G4:2.5 -:.5 F4:.5 F4:.5 | C#5:1.5 A4:1 -:.5 G4:.5 E4:.5 | F4:2.5 -:1 D4:.5 | Bb4:.75 A4:.25 G4:.5 D4:.5 C5:.75 A4:.25 G4:.5 D4:.5 | D5:.75 C5:.25 F5:1.5 -:.5 F4:.5 F4:.5 | Db5:3 C5:1 | A4:2.5 -:.5 F4:.5 F4:.5",
+   "idea": "The stressed word climbs C, C sharp, D ('asked', 'asked', 'held'), then the bright C sharp of hope returns as a pale D flat over the minor fourth on 'went', and the gesture that opened as 'if you'd asked me' closes as 'and I went home', the only home chord.",
+   "words": "(If you'd) asked me, I'd have stayed / If you'd asked me any way / You held the door, you held my coat, you held your tongue / And I went home",
+   "id": "9a"
+  },
+  {
+   "title": "Out Like a Light",
+   "key": "C minor",
+   "bpm": 80,
+   "chords": "Abmaj7 | Gm7 | Fm9 | Bb7sus4 | Ebmaj7 | Abmaj7 | Fm7 G7 | C",
+   "hook": "-:.5 C5:.25 D5:.25 Eb5:.75 C5:.25 D5:.5 G4:1.5 | -:.5 G4:.25 Bb4:.5 G4:.25 F4:.25 G4:.5 F4:.25 D4:.25 F4:1.25 | -:.5 C5:.25 D5:.25 Eb5:.75 C5:.25 D5:.5 G4:1.5 | -:.5 F4:.25 G4:.25 Ab4:.75 G4:.25 Bb4:.5 Ab4:.25 F4:.75 G4:.25 G4:.25 | Bb4:1 -:.5 Bb4:.25 C5:.25 D5:1.5 -:.5 | -:.5 C5:.25 D5:.25 Eb5:.75 C5:.25 D5:.5 F5:1.5 | -:.5 C5:.25 D5:.25 Eb5:.75 C5:.25 D5:.5 G4:.5 Ab4:.5 G4:.5 | E5:2.5 -:1.5",
+   "idea": "A child pretends to sleep in the car: the gesture nods off a fifth down each time, until the last word is lifted a sixth up onto E natural, the only home chord and suddenly major, a semitone brighter than the E flat the tune has leaned on throughout.",
+   "words": "I was never asleep / I knew every bend by the lean / You said \"out like a light\" / And I kept my breathing slow / I could walk, I could walk / And I think that you knew / I just wanted to be carried in",
+   "id": "9b"
+  },
+  {
+   "title": "Somebody Laughed Like You",
+   "key": "G major",
+   "bpm": 64,
+   "chords": "Cmaj7 | Bm7 | Dm6 | E7 | Am7 | B7 | Cmaj7 D7 | G",
+   "hook": "B4:.75 B4:.25 A4:.5 F#4:2 E4:.5 | A4:2.5 -:1.5 | B4:.75 B4:.25 A4:.5 F4:1.5 E4:.5 E4:.5 | G#4:2.5 -:1 E4:.5 | A4:1 B4:.5 E5:2 D5:.5 | F#5:1 E5:.5 D#5:2 -:.5 | B4:.75 B4:.25 A4:.5 F#4:1.5 E4:.5 A4:.5 | G4:3 -:1",
+   "idea": "The word 'laughed' is first a semitone under home (F sharp), then a semitone paler (F natural), and the unanswered leap of 'like you' (E to A) returns as 'it was me' and at last falls the one step home to G.",
+   "words": "Somebody laughed like you / Somebody laughed, and I knew / I looked for you in every face / Somebody laughed, it was me",
+   "id": "9c"
+  },
+  {
+   "title": "Every Number But One",
+   "key": "D major",
+   "bpm": 76,
+   "chords": "Bm7 | F#m7 | Gmaj7 | F#7 | Gmaj7 | F#m7 | Em9 | A7sus4 D",
+   "hook": "C#5:1.5 B4:.5 A4:1 F#4:.5 A4:.5 | E4:2.5 -:.5 F#4:.5 A4:.5 | C#5:1.5 B4:.5 A4:1 F#4:.5 A4:.5 | E4:2 -:1.5 F#4:.5 | A4:.5 B4:1 A4:.5 F#4:1.5 A4:.5 | C#5:.5 F#5:1 E5:.5 C#5:.5 -:.5 F#4:.5 A4:.5 | C#5:1.5 B4:.5 A4:1 F#4:.5 A4:.5 | -:1 D4:2 F#4:.5 A4:.5",
+   "idea": "The melody is the phone number: it always ends on the same unresolved E, and the third time that last digit is missing, a beat of silence stands in its place, and 'one' comes late on D before the home chord arrives beneath it.",
+   "words": "(I still) know your number by heart / I could dial it drunk in the dark / I don't want to talk, I don't want you back / I press every number but one",
+   "id": "9d"
+  },
+  {
+   "title": "I Was Loved Here Once",
+   "key": "D major",
+   "bpm": 72,
+   "chords": "Am7 D9 | G6 | Fmaj7 | Em7 A7 | Bm7 | G9 Gm6 | Dmaj7/A A7sus4 | G/D D",
+   "hook": "C5:1 B4:.5 A4:1 -:.5 F#4:.5 A4:.5 | B4:.5 G4:.5 A4:.5 E4:1 -:.5 D4:.5 A4:.5 | C5:1 B4:.5 A4:1 -:.5 A4:.5 G4:.5 | B4:.5 A4:.5 G4:.5 F#4:1 -:.5 A4:.5 A4:.5 | B4:.5 A4:.5 B4:.5 -:.5 B4:.5 C#5:.5 D5:.5 E5:.5 | F5:1.5 D5:1 -:.5 D4:.5 A4:.5 | C#5:1.5 B4:.5 -:1 D4:.5 A4:.5 | D5:2 -:1 D4:.5 A4:.5",
+   "idea": "Someone stands at the door of their old house: the word 'loved' first sits on the blue seventh (C), returns over a borrowed chord, then opens to C# and finally comes home on D, while the sentence loses a word each time until only 'I was loved' is left; the awaited place is the blue F natural on 'blue'.",
+   "words": "(I was) loved here once, with the radio low / I was loved here once, forty summers ago / You can paint that door, you can paint it blue / I was loved here / I was loved. (The last two notes, 'I was', are the run-up back to bar 1.)",
+   "id": "10a"
+  },
+  {
+   "title": "Who Sings the Low Part",
+   "key": "Eb major",
+   "bpm": 66,
+   "chords": "Eb Bbm7 | Ab | Abm7 Db9 | Eb/Bb C7 | Cm7 Gm7 | Ab Abm6 | Eb/G Fm7 | Eb Bb7sus4",
+   "hook": "-:.5 G4:.5 Bb4:1.5 Ab4:.5 Db4:1 | Eb4:1.5 -:2.5 | -:.5 Gb4:.5 Bb4:1.5 Ab4:.5 Db4:1 | Eb4:.5 G4:1.5 -:.5 G4:.5 F4:.5 G4:.5 | Bb4:1.5 Ab4:.5 G4:1 Ab4:.5 Bb4:.5 | C5:2 Cb5:1.5 -:.5 | -:.5 G4:.5 Bb4:1.5 Ab4:.5 C4:1 | Bb3:2.5 -:1.5",
+   "idea": "A singer whose harmony partner is gone asks a five-note question that drops to a blue note on 'low', with an empty bar where the other voice used to be; the first note comes back a semitone paler, 'held me' pales the same way at the top, and the answer goes below everything sung before, because now they sing the low part themselves.",
+   "words": "Who sings the low part? / (the room answers) / Who sings the low part now? / I never sang alone 'cause you held me / I'll sing the low part.",
+   "id": "10b"
+  },
+  {
+   "title": "Keep the Coat",
+   "key": "F major",
+   "bpm": 80,
+   "chords": "F | Bbmaj7 Am7 | Gm9 | C7sus4 C7 | Dm7 C/E | F | Gm9 F/A | Bbm6 C7sus4",
+   "hook": "A4:.75 C5:.25 D5:2 -:1 | C5:.5 A4:1 G4:.25 A4:.25 F4:.5 D4:1 -:.5 | A4:.75 C5:.25 D5:1 C5:.5 A4:.5 -:1 | Bb4:.5 G4:1 F4:.25 G4:.25 A4:.5 G4:1 -:.5 | -:1 F4:.5 F4:.5 A4:.75 G4:.25 C5:1 | A4:.75 C5:.25 D5:.5 F5:1.5 -:.5 G4:.5 | A4:.75 C5:.25 D5:1.5 -:1 G4:.5 | A4:.75 C5:.25 Db5:2 -:1",
+   "idea": "A three-note gospel snap, 'keep the coat', grows by one note to its top on 'all the way up' as the bass climbs like buttons being done up, then 'coat' becomes 'cold' and the same note falls a semitone over the minor fourth chord.",
+   "words": "Keep the coat, it's cold where you're going / Keep the coat, it's late and it's snowing / Do the buttons up, all the way up / You keep the coat, I'll keep the cold.",
+   "id": "10c"
+  },
+  {
+   "title": "Don't Tell Sunday",
+   "key": "A minor",
+   "bpm": 84,
+   "chords": "Am9 | Em7/G | Fmaj7 | Dm7 E7 | Dm9 | Fmaj7 D7/F# | C/G | E7sus4 E7/G#",
+   "hook": "A4:1 E4:.5 B4:1 C5:1.5 | -:.5 C5:.5 B4:.5 G4:.5 A4:.5 E4:1 -:.5 | A4:1 E4:.5 B4:1 C5:1.5 | -:.5 C5:.5 B4:.5 A4:.5 B4:.5 G#4:1 -:.5 | -:.5 C5:.5 A4:.5 D5:1 C5:.5 A4:.5 B4:.5 | E5:2.5 -:1.5 | A4:1 E4:.5 B4:1 C5:1.5 | A4:1 E4:.5 B4:1.5 -:1",
+   "idea": "Four notes that ache on the ninth and close by a semitone return over F and then over a warm C chord; at the end, on 'let her wait', the same gesture stops one note early and the missing note stays silent until the chorus comes round.",
+   "words": "Don't tell Sunday, she still thinks you're late / Don't tell Sunday, she still saves your plate / All the other days have cried / Don't tell Sunday / Let her wait.",
+   "id": "10d"
+  },
+  {
+   "title": "Carry Me In",
+   "key": "Bb major",
+   "bpm": 72,
+   "chords": "Ebmaj7 | Dm7 | Gm7 | C9 | Ebm9 | Ab9 | Ebmaj7 F7sus4 | Bb",
+   "hook": "Bb3:.5 C4:.5 F4:.5 D4:1.5 Eb4:.5 D4:.5 | C4:2.5 -:1 F4:.5 | G4:.5 F4:.5 C4:.5 D4:1.5 F4:.5 D4:.5 | E4:3 -:1 | Bb3:.5 C4:.5 F4:.5 Db4:1.5 Eb4:.5 Db4:.5 | C4:2 -:.5 Bb3:.5 C4:.5 F4:.5 | D5:2 Bb4:.5 C5:1.5 | F4:1 D4:2 -:1",
+   "idea": "The four-note lift 'carry me in' comes back with its last note a semitone paler over the minor fourth chord, then opens that same note an octave higher on 'awake', and at the end the same four notes are laid down softly on 'the whole time': the child who pretended to sleep confesses.",
+   "words": "Carry me in from the car, / I'm almost asleep in the back. / Carry me in, it's not far, / I was awake the whole ti~me.",
+   "id": "11a"
+  },
+  {
+   "title": "Only the House",
+   "key": "D major",
+   "bpm": 63,
+   "chords": "Dmaj7 | F#m7 | Gmaj7 | A7sus4 | D7 | Bbmaj7 | Bm7 E7 | A7 D",
+   "hook": "C#5:2 F#4:.5 B4:.75 A4:.25 F#4:.5 | C#5:3 -:1 | B4:.75 A4:.25 F#4:.5 B4:1.5 A4:.5 F#4:.5 | E4:3 -:1 | C5:2 F#4:.5 B4:.75 A4:.25 F#4:.5 | D5:3 -:1 | B4:.75 A4:.25 F#4:.5 D5:2 -:.5 | E4:1 C#4:1 D4:1.5 -:.5",
+   "idea": "A lullaby to oneself in which 'hush' hangs on the unresolved leading note, returns a semitone paler, and reaches the home note only on 'heart', over B flat major, the chord no child would expect; the harmony comes home two bars later, on 'down'.",
+   "words": "Hush, it's only the house, / only the house, settling down. / Hush, it's only my heart, / only my heart, settling down.",
+   "id": "11b"
+  },
+  {
+   "title": "Wait Up for Me",
+   "key": "C major",
+   "bpm": 80,
+   "chords": "C | Fm6 | C/E | A7 | Dm7 | Em7 | Fmaj7 G7sus4 | C",
+   "hook": "G4:.5 D5:1.5 C5:.5 A4:1 -:.5 | G4:.5 D5:1.5 C5:.5 Ab4:1 -:.5 | G4:.5 G4:.5 C5:.75 B4:.25 G4:1 E4:1 | D4:.5 F4:.5 E4:2 -:1 | G4:.5 D5:1.5 C5:.5 A4:1 -:.5 | A4:.5 G4:.5 A4:.5 D5:.75 C5:.25 B4:1 -:.5 | G4:1 D5:2 C5:1 | E5:3 -:1",
+   "idea": "Sung to a parent who is gone and used to wait up: the short-long call always falls back on 'me', until it returns at half speed as 'let me be late' and rises instead, landing an octave above the first, resigned 'late'; it is a plea for a long life.",
+   "words": "Wait up for me, wait up for me, / keep the kitchen light on, I'll be late. / Wait up for me, I'll have so much to say, / let me be late.",
+   "id": "11c"
+  },
+  {
+   "title": "My Side of the Bed",
+   "key": "A minor",
+   "bpm": 64,
+   "chords": "Am9 | Fmaj7 | Dm9 | E7 | Am9 | D9 | Dm9 E7 | A",
+   "hook": "-:.5 B4:.5 C5:1 E4:2 | -:.5 B4:.5 C5:1 F4:1.5 -:.5 | E4:.5 A4:.5 D5:1 C5:.25 B4:.25 C5:1 B4:.25 A4:.25 | G#4:3 -:1 | -:.5 B4:.5 C5:1 E4:2 | -:.5 B4:.5 C5:1 F#4:1.5 -:.5 | G4:.5 A4:.5 E5:1 D5:.25 C5:.25 D5:1 B4:.5 | C#5:3 -:1",
+   "idea": "Three notes, a semitone up and then a drop into the empty half of the bed; at the end the same step up lands a semitone brighter on 'you', over A major, and for the first time does not fall.",
+   "words": "On my side, still my side, / I still sleep on my side of the bed. / On my side, not your side, / and the half I don't use is you.",
+   "id": "11d"
+  },
+  {
+   "title": "You Don't Have to Knock",
+   "key": "F major",
+   "bpm": 68,
+   "chords": "Fmaj7 | Dm7 C | Cm7 F7 | Bbmaj7 Bbm6 | Am7 Dm7 | G9 | Gm9 C7 | F6 C7sus4",
+   "hook": "A4:1.5 F4:.25 G4:.25 E4:1.5 -:.5 | -:.5 D4:.5 F4:.5 E4:.25 D4:.25 G4:1 -:.5 C4:.5 | A4:1.5 F4:.25 G4:.25 Eb4:1.5 -:.5 | -:.5 D4:.5 F4:.5 E4:.25 D4:.25 G4:1 -:.5 A4:.5 | C5:1 A4:.5 D5:1 C5:.25 A4:.25 C5:.5 A4:.5 | -:.25 G4:.25 B4:.5 A4:.25 B4:.5 D5:.25 E5:1.25 -:.25 C5:.5 | A4:1.5 F4:.25 G4:.25 E4:1 -:.5 E4:.5 | F4:2.5 -:1 C4:.5",
+   "idea": "The word 'knock' stands on the leading tone, outside the door: first floating over Fmaj7, then a semitone paler (Eb), and the third time over C7, where 'come in' finally lets it step over the threshold to F, after the one high E on 'you'.",
+   "words": "(You) don't have to knock. / It's still the same key. / You don't have to talk, / it's only just me. / I leave the light on for no one, / it might as well be you. / You don't have to knock. / Come in.",
+   "id": "12a"
+  },
+  {
+   "title": "Did You Eat",
+   "key": "Eb major",
+   "bpm": 62,
+   "chords": "Ebmaj7 | G7 | Cm7 Bbm7 | Abmaj7 | Fm9 Bb7 | Abmaj7 Abm6 | Fm7 Bb7sus4 | Eb",
+   "hook": "-:1 F4:.5 G4:.5 C5:.5 Bb4:1 -:.5 | -:1 F4:.5 G4:.5 C5:.5 B4:1 -:.5 | -:.5 Eb4:.5 G4:1 F4:.5 Bb4:1 G4:.5 | C5:.5 Ab4:.5 Ab4:.5 Bb4:1 G4:.5 -:.5 Bb4:.5 | C5:.5 Eb5:1 C5:.5 Bb4:.5 F5:1 D5:.5 | G5:.5 F5:2 -:1.5 | -:1 F4:.5 G4:.5 C5:.5 Bb4:1 -:.5 | Bb4:1 F4:.5 G4:2 -:.5",
+   "idea": "A mother's question enters after the chord with a small sigh on the last word (C-Bb, then C-B natural), the sigh returns at the very top on 'now', and the answer 'I ate' comes to rest on the same two notes that 'did you' began with.",
+   "words": "Did you eat? (ea-eat) / Did you sleep? (slee-eep) / I'd say, I'm busy, / call me tomorrow. / I'd pick up on the first ring now. (no-ow) / Did you eat? (ea-eat) / Yes. I ate.",
+   "id": "12b"
+  },
+  {
+   "title": "Okay, Then",
+   "key": "D major",
+   "bpm": 76,
+   "chords": "Gmaj7 | F#m7 Bm7 | Gm7 | D/F# B7 | Em9 A7 | Gmaj7 Gm6 | Em7 A7sus4 | D D7",
+   "hook": "F#4:1 -:.5 A4:.5 F#4:.5 E4:.5 -:.5 D4:.5 | E4:1 D4:.25 C#4:.25 D4:.5 F#4:1 -:.5 A4:.5 | F4:1 -:.5 A4:.5 F4:.5 E4:.5 -:.5 D4:.5 | F#4:1 E4:.25 D4:.25 E4:.5 A4:1 -:.5 G4:.25 A4:.25 | B4:1.5 -:.5 F#4:.5 B4:1 A4:.5 | D5:1 B4:.5 A4:.25 B4:.25 E5:1 -:.5 A4:.5 | F#4:1 -:.5 A4:.5 F#4:.5 E4:1 F#4:.5 | A4:2.5 -:1 A4:.5",
+   "idea": "An 'okay' that falls a third, with a hole in the middle of the gesture; the second time its landing note is a semitone paler (F natural), and at the very end the same two notes turn round and the last 'okay' rises, long, like a question.",
+   "words": "(O-)kay. Okay, then. / Your scarf is on the chair. / Okay. Okay, then. / Your cab's already there. / I was fine until you asked me if I'm fine. / Okay. Okay, then. / Okay?",
+   "id": "12c"
+  },
+  {
+   "title": "Still Turn Left",
+   "key": "A minor",
+   "bpm": 86,
+   "chords": "Am7 | D9 | Fmaj7 | Em7 A7 | Dm9 G13 | Cmaj7 F#m7b5 | Fmaj7 | E7",
+   "hook": "C5:.75 B4:.75 G4:1.5 -:1 | -:.5 D4:.25 E4:.25 F#4:.75 D4:.5 C4:.25 E4:1 A4:.5 | C5:.75 B4:.75 G4:1.5 -:1 | -:.5 E4:.25 E4:.25 G4:.75 E4:.5 D4:.25 A4:1 A4:.5 | C5:.75 A4:.25 C5:.5 D5:1.5 -:.5 C5:.5 | C5:.75 B4:.25 A4:.25 C5:.5 B4:.25 E5:1.5 A4:.5 | C5:1.5 B4:1.5 -:1 | G#4:3 -:.5 A4:.5",
+   "idea": "A syncopated four-note habit that always lands on G; at the end it brakes to half speed, hesitates a whole beat before the last word and lands a semitone brighter on G sharp, so the car has turned but never arrives.",
+   "words": "(I) still turn left / at the end of the day. / I still turn left, / get as far as your gate. / I moved across town / and nobody told my hands. / They still turn ... / left.",
+   "id": "12d"
+  }
+ ],
+ "cull": [
+  [
+   {
+    "id": "11c",
+    "title": "Wait Up for Me",
+    "hum": 8,
+    "chill": 7.333333333333333,
+    "fought": 15,
+    "marks": "8/7 8/8 8/7",
+    "like": [],
+    "score": 13.899999999999999,
+    "above": 4.566666666666665
+   },
+   {
+    "id": "9c",
+    "title": "Somebody Laughed Like You",
+    "hum": 6.666666666666667,
+    "chill": 7.666666666666667,
+    "fought": 7,
+    "marks": "7/8 7/8 6/7",
+    "like": [],
+    "score": 11.966666666666665,
+    "above": 2.633333333333331
+   },
+   {
+    "id": "7c",
+    "title": "We Had No Curtains",
+    "hum": 7,
+    "chill": 6.666666666666667,
+    "fought": 5,
+    "marks": "7/7 8/7 6/6",
+    "like": [],
+    "score": 11.5,
+    "above": 2.166666666666666
+   },
+   {
+    "id": "9a",
+    "title": "You Held the Door",
+    "hum": 6.333333333333333,
+    "chill": 7.333333333333333,
+    "fought": 4,
+    "marks": "7/8 6/7 6/7",
+    "like": [],
+    "score": 11.133333333333333,
+    "above": 1.799999999999999
+   },
+   {
+    "id": "8a",
+    "title": "Homesick",
+    "hum": 6.666666666666667,
+    "chill": 6.666666666666667,
+    "fought": 3,
+    "marks": "7/6 7/7 6/7",
+    "like": [],
+    "score": 10.966666666666669,
+    "above": 1.6333333333333346
+   },
+   {
+    "id": "6a",
+    "title": "In This Light",
+    "hum": 6.666666666666667,
+    "chill": 6.333333333333333,
+    "fought": 3,
+    "marks": "6/6 7/6 7/7",
+    "like": [],
+    "score": 10.766666666666667,
+    "above": 1.4333333333333336
+   },
+   {
+    "id": "3a",
+    "title": "Still Wave at Your Door",
+    "hum": 6.333333333333333,
+    "chill": 6.333333333333333,
+    "fought": 4,
+    "marks": "6/6 6/6 7/7",
+    "like": [],
+    "score": 10.533333333333333,
+    "above": 1.1999999999999993
+   },
+   {
+    "id": "8c",
+    "title": "Wrong Kind of Quiet",
+    "hum": 6.333333333333333,
+    "chill": 5.666666666666667,
+    "fought": 0,
+    "marks": "6/5 7/6 6/6",
+    "like": [],
+    "score": 9.733333333333333,
+    "above": 0.3999999999999986
+   },
+   {
+    "id": "3c",
+    "title": "Slam the Door",
+    "hum": 5.666666666666667,
+    "chill": 6.666666666666667,
+    "fought": 0,
+    "marks": "6/7 6/7 5/6",
+    "like": [],
+    "score": 9.666666666666668,
+    "above": 0.3333333333333339
+   },
+   {
+    "id": "ours-1",
+    "title": "Paper Sunday",
+    "hum": 6.666666666666667,
+    "chill": 4.666666666666667,
+    "fought": 0,
+    "marks": "7/5 6/4 7/5",
+    "like": [],
+    "score": 9.466666666666667,
+    "above": 0.13333333333333286
+   },
+   {
+    "id": "5c",
+    "title": "You Kept Your Coat On",
+    "hum": 5.333333333333333,
+    "chill": 6.333333333333333,
+    "fought": 2,
+    "marks": "4/5 7/8 5/6",
+    "like": [],
+    "score": 9.333333333333332,
+    "above": -1.7763568394002505e-15
+   },
+   {
+    "id": "11a",
+    "title": "Carry Me In",
+    "hum": 5.666666666666667,
+    "chill": 6,
+    "fought": 0,
+    "marks": "6/6 5/6 6/6",
+    "like": [],
+    "score": 9.266666666666666,
+    "above": -0.0666666666666682
+   },
+   {
+    "id": "ours-2",
+    "title": "Nobody Believed Me",
+    "hum": 6.666666666666667,
+    "chill": 4,
+    "fought": 2,
+    "marks": "7/4 6/4 7/4",
+    "like": [],
+    "score": 9.266666666666666,
+    "above": -0.0666666666666682
+   },
+   {
+    "id": "ours-3",
+    "title": "Yours, Still",
+    "hum": 5.666666666666667,
+    "chill": 6,
+    "fought": 0,
+    "marks": "6/6 5/6 6/6",
+    "like": [],
+    "score": 9.266666666666666,
+    "above": -0.0666666666666682
+   },
+   {
+    "id": "4a",
+    "title": "I Still Tell You",
+    "hum": 6,
+    "chill": 5.333333333333333,
+    "fought": 0,
+    "marks": "6/5 6/6 6/5",
+    "like": [],
+    "score": 9.2,
+    "above": -0.13333333333333464
+   },
+   {
+    "id": "1a",
+    "title": "Ten Minutes Away",
+    "hum": 5.333333333333333,
+    "chill": 6,
+    "fought": 0,
+    "marks": "5/6 6/6 5/6",
+    "like": [],
+    "score": 8.933333333333334,
+    "above": -0.40000000000000036
+   },
+   {
+    "id": "10c",
+    "title": "Keep the Coat",
+    "hum": 5.666666666666667,
+    "chill": 4.666666666666667,
+    "fought": 0,
+    "marks": "6/5 6/5 5/4",
+    "like": [],
+    "score": 8.466666666666667,
+    "above": -0.8666666666666671
+   },
+   {
+    "id": "2c",
+    "title": "Nobody Tells You",
+    "hum": 5,
+    "chill": 5.666666666666667,
+    "fought": 0,
+    "marks": "4/5 6/7 5/5",
+    "like": [],
+    "score": 8.4,
+    "above": -0.9333333333333336
+   },
+   {
+    "id": "4c",
+    "title": "Keep the Coat",
+    "hum": 5,
+    "chill": 5.333333333333333,
+    "fought": 0,
+    "marks": "5/5 5/5 5/6",
+    "like": [],
+    "score": 8.2,
+    "above": -1.1333333333333346
+   },
+   {
+    "id": "2a",
+    "title": "Say It Slower",
+    "hum": 5,
+    "chill": 5,
+    "fought": 0,
+    "marks": "5/5 5/5 5/5",
+    "like": [],
+    "score": 8,
+    "above": -1.333333333333334
+   },
+   {
+    "id": "12a",
+    "title": "You Don't Have to Knock",
+    "hum": 5.333333333333333,
+    "chill": 4.333333333333333,
+    "fought": 0,
+    "marks": "5/4 5/4 6/5",
+    "like": [],
+    "score": 7.933333333333333,
+    "above": -1.4000000000000012
+   },
+   {
+    "id": "5a",
+    "title": "I Still Say We",
+    "hum": 4.666666666666667,
+    "chill": 5.333333333333333,
+    "fought": 0,
+    "marks": "4/5 6/6 4/5",
+    "like": [],
+    "score": 7.866666666666667,
+    "above": -1.4666666666666668
+   },
+   {
+    "id": "7a",
+    "title": "No, After You",
+    "hum": 4.333333333333333,
+    "chill": 5.333333333333333,
+    "fought": 0,
+    "marks": "4/5 4/5 5/6",
+    "like": [],
+    "score": 7.533333333333333,
+    "above": -1.8000000000000007
+   },
+   {
+    "id": "1c",
+    "title": "Nobody Calls Me That",
+    "hum": 5,
+    "chill": 4,
+    "fought": 0,
+    "marks": "5/4 6/5 4/3",
+    "like": [],
+    "score": 7.4,
+    "above": -1.9333333333333336
+   },
+   {
+    "id": "12c",
+    "title": "Okay, Then",
+    "hum": 4.666666666666667,
+    "chill": 4.333333333333333,
+    "fought": 0,
+    "marks": "4/4 5/4 5/5",
+    "like": [],
+    "score": 7.266666666666667,
+    "above": -2.0666666666666673
+   },
+   {
+    "id": "6c",
+    "title": "Nobody Had a Car but You",
+    "hum": 4.666666666666667,
+    "chill": 4,
+    "fought": 0,
+    "marks": "4/4 5/4 5/4",
+    "like": [],
+    "score": 7.066666666666666,
+    "above": -2.2666666666666675
+   },
+   {
+    "id": "10a",
+    "title": "I Was Loved Here Once",
+    "hum": 4.333333333333333,
+    "chill": 4.333333333333333,
+    "fought": 0,
+    "marks": "4/4 5/5 4/4",
+    "like": [],
+    "score": 6.933333333333333,
+    "above": -2.4000000000000012
+   }
+  ],
+  [
+   {
+    "id": "8b",
+    "title": "Older Now",
+    "hum": 8,
+    "chill": 8,
+    "fought": 14,
+    "marks": "8/8 8/8 8/8",
+    "like": [],
+    "score": 14.200000000000001,
+    "above": 4.28888888888889
+   },
+   {
+    "id": "6b",
+    "title": "Come Home Wrong",
+    "hum": 7.333333333333333,
+    "chill": 7.333333333333333,
+    "fought": 9,
+    "marks": "8/8 7/6 7/8",
+    "like": [],
+    "score": 12.633333333333333,
+    "above": 2.7222222222222214
+   },
+   {
+    "id": "12b",
+    "title": "Did You Eat",
+    "hum": 7,
+    "chill": 7.333333333333333,
+    "fought": 5,
+    "marks": "7/7 7/8 7/7",
+    "like": [],
+    "score": 11.899999999999999,
+    "above": 1.9888888888888872
+   },
+   {
+    "id": "1b",
+    "title": "Don't Ask Me Twice",
+    "hum": 7,
+    "chill": 6.666666666666667,
+    "fought": 5,
+    "marks": "7/7 7/7 7/6",
+    "like": [],
+    "score": 11.5,
+    "above": 1.5888888888888886
+   },
+   {
+    "id": "11d",
+    "title": "My Side of the Bed",
+    "hum": 6.666666666666667,
+    "chill": 7,
+    "fought": 4,
+    "marks": "7/7 7/7 6/7",
+    "like": [],
+    "score": 11.266666666666667,
+    "above": 1.355555555555556
+   },
+   {
+    "id": "11b",
+    "title": "Only the House",
+    "hum": 6.333333333333333,
+    "chill": 6.666666666666667,
+    "fought": 4,
+    "marks": "6/6 6/6 7/8",
+    "like": [],
+    "score": 10.733333333333333,
+    "above": 0.8222222222222211
+   },
+   {
+    "id": "ours-1",
+    "title": "Paper Sunday",
+    "hum": 6.666666666666667,
+    "chill": 6.333333333333333,
+    "fought": 2,
+    "marks": "7/7 6/6 7/6",
+    "like": [],
+    "score": 10.666666666666666,
+    "above": 0.7555555555555546
+   },
+   {
+    "id": "ours-3",
+    "title": "Yours, Still",
+    "hum": 6.333333333333333,
+    "chill": 6.333333333333333,
+    "fought": 2,
+    "marks": "6/6 6/6 7/7",
+    "like": [],
+    "score": 10.333333333333332,
+    "above": 0.4222222222222207
+   },
+   {
+    "id": "10d",
+    "title": "Don't Tell Sunday",
+    "hum": 6.666666666666667,
+    "chill": 5.333333333333333,
+    "fought": 0,
+    "marks": "7/6 6/5 7/5",
+    "like": [],
+    "score": 9.866666666666667,
+    "above": -0.04444444444444429
+   },
+   {
+    "id": "1d",
+    "title": "You Would Have Loved This",
+    "hum": 6,
+    "chill": 6.333333333333333,
+    "fought": 0,
+    "marks": "6/6 6/6 6/7",
+    "like": [],
+    "score": 9.8,
+    "above": -0.11111111111111072
+   },
+   {
+    "id": "8d",
+    "title": "Cold with You",
+    "hum": 6,
+    "chill": 5.666666666666667,
+    "fought": 0,
+    "marks": "6/5 6/6 6/6",
+    "like": [],
+    "score": 9.4,
+    "above": -0.5111111111111111
+   },
+   {
+    "id": "9b",
+    "title": "Out Like a Light",
+    "hum": 5.666666666666667,
+    "chill": 5.333333333333333,
+    "fought": 0,
+    "marks": "5/6 6/5 6/5",
+    "like": [],
+    "score": 8.866666666666667,
+    "above": -1.0444444444444443
+   },
+   {
+    "id": "ours-2",
+    "title": "Nobody Believed Me",
+    "hum": 6.333333333333333,
+    "chill": 4,
+    "fought": 0,
+    "marks": "7/5 6/4 6/3",
+    "like": [],
+    "score": 8.733333333333333,
+    "above": -1.177777777777779
+   },
+   {
+    "id": "10b",
+    "title": "Who Sings the Low Part",
+    "hum": 5,
+    "chill": 6,
+    "fought": 0,
+    "marks": "5/6 5/6 5/6",
+    "like": [],
+    "score": 8.6,
+    "above": -1.3111111111111118
+   },
+   {
+    "id": "3b",
+    "title": "Seven Years Old",
+    "hum": 5.333333333333333,
+    "chill": 5.333333333333333,
+    "fought": 0,
+    "marks": "5/4 6/6 5/6",
+    "like": [],
+    "score": 8.533333333333333,
+    "above": -1.3777777777777782
+   },
+   {
+    "id": "2d",
+    "title": "Drove Past Twice",
+    "hum": 5.666666666666667,
+    "chill": 4.666666666666667,
+    "fought": 0,
+    "marks": "6/5 5/4 6/5",
+    "like": [],
+    "score": 8.466666666666667,
+    "above": -1.4444444444444446
+   },
+   {
+    "id": "4b",
+    "title": "I Say Good",
+    "hum": 5,
+    "chill": 5.666666666666667,
+    "fought": 0,
+    "marks": "5/6 5/6 5/5",
+    "like": [],
+    "score": 8.4,
+    "above": -1.511111111111111
+   },
+   {
+    "id": "4d",
+    "title": "Good in the Car",
+    "hum": 5,
+    "chill": 5.666666666666667,
+    "fought": 0,
+    "marks": "5/6 5/6 5/5",
+    "like": [],
+    "score": 8.4,
+    "above": -1.511111111111111
+   },
+   {
+    "id": "7b",
+    "title": "Ain't Moved Your Seat",
+    "hum": 5.333333333333333,
+    "chill": 4.666666666666667,
+    "fought": 0,
+    "marks": "6/5 5/5 5/4",
+    "like": [],
+    "score": 8.133333333333333,
+    "above": -1.7777777777777786
+   },
+   {
+    "id": "9d",
+    "title": "Every Number But One",
+    "hum": 5.333333333333333,
+    "chill": 4.666666666666667,
+    "fought": 0,
+    "marks": "5/5 5/4 6/5",
+    "like": [],
+    "score": 8.133333333333333,
+    "above": -1.7777777777777786
+   },
+   {
+    "id": "2b",
+    "title": "You Sang It Wrong",
+    "hum": 4.666666666666667,
+    "chill": 5.666666666666667,
+    "fought": 0,
+    "marks": "5/6 5/6 4/5",
+    "like": [],
+    "score": 8.066666666666666,
+    "above": -1.844444444444445
+   },
+   {
+    "id": "5d",
+    "title": "Last One Up",
+    "hum": 4.666666666666667,
+    "chill": 4.666666666666667,
+    "fought": 0,
+    "marks": "5/5 4/4 5/5",
+    "like": [],
+    "score": 7.466666666666667,
+    "above": -2.4444444444444446
+   },
+   {
+    "id": "12d",
+    "title": "Still Turn Left",
+    "hum": 4.666666666666667,
+    "chill": 4,
+    "fought": 0,
+    "marks": "4/4 5/4 5/4",
+    "like": [],
+    "score": 7.066666666666666,
+    "above": -2.844444444444445
+   },
+   {
+    "id": "6d",
+    "title": "Say It Slower",
+    "hum": 4,
+    "chill": 4.666666666666667,
+    "fought": 0,
+    "marks": "4/5 4/5 4/4",
+    "like": [],
+    "score": 6.800000000000001,
+    "above": -3.1111111111111107
+   },
+   {
+    "id": "3d",
+    "title": "Good at You",
+    "hum": 4.333333333333333,
+    "chill": 4,
+    "fought": 0,
+    "marks": "5/4 4/4 4/4",
+    "like": [],
+    "score": 6.7333333333333325,
+    "above": -3.177777777777779
+   },
+   {
+    "id": "5b",
+    "title": "Better in the Car",
+    "hum": 4.333333333333333,
+    "chill": 3.6666666666666665,
+    "fought": 0,
+    "marks": "4/3 4/3 5/5",
+    "like": [],
+    "score": 6.533333333333333,
+    "above": -3.377777777777778
+   },
+   {
+    "id": "7d",
+    "title": "Not Yet, Love",
+    "hum": 3.6666666666666665,
+    "chill": 3.6666666666666665,
+    "fought": 0,
+    "marks": "4/4 3/3 4/4",
+    "like": [],
+    "score": 5.866666666666666,
+    "above": -4.044444444444445
+   }
+  ]
+ ],
+ "finalists": [
+  {
+   "title": "Wait Up for Me",
+   "key": "C major",
+   "bpm": 80,
+   "chords": "C | Fm6 | C/E | A7 | Dm7 | Em7 | Fmaj7 G7sus4 | C",
+   "hook": "G4:.5 D5:1.5 C5:.5 A4:1 -:.5 | G4:.5 D5:1.5 C5:.5 Ab4:1 -:.5 | G4:.5 G4:.5 C5:.75 B4:.25 G4:1 E4:1 | D4:.5 F4:.5 E4:2 -:1 | G4:.5 D5:1.5 C5:.5 A4:1 -:.5 | A4:.5 G4:.5 A4:.5 D5:.75 C5:.25 B4:1 -:.5 | G4:1 D5:2 C5:1 | E5:3 -:1",
+   "idea": "Sung to a parent who is gone and used to wait up: the short-long call always falls back on 'me', until it returns at half speed as 'let me be late' and rises instead, landing an octave above the first, resigned 'late'; it is a plea for a long life.",
+   "words": "Wait up for me, wait up for me, / keep the kitchen light on, I'll be late. / Wait up for me, I'll have so much to say, / let me be late.",
+   "id": "11c"
+  },
+  {
+   "title": "Older Now",
+   "key": "G major",
+   "bpm": 62,
+   "chords": "G | Em7 | Bm7 | E7 | Cmaj7 | Cm9 | Am7 D9 | D7sus4 G",
+   "hook": "G4:.75 F#4:.25 D5:2 -:.5 B4:.5 | A4:.5 B4:.75 A4:.25 E4:1.5 -:.5 D4:.5 | G4:.75 F#4:.25 D5:2 -:.5 B4:.5 | B4:.5 A4:.5 B4:.75 A4:.25 G#4:1 -:.5 E4:.5 | G4:.75 F#4:.25 D5:2 -:1 | G4:.75 F4:.25 Eb5:2 -:1 | G4:.75 F#4:.25 E5:2 B4:.5 A4:.5 | A4:.5 B4:.5 A4:.25 F#4:.25 G4:1.5 -:.5 D4:.5",
+   "idea": "Someone outlives the person they looked up to: a small dip and a leap whose top stays D over three chords, aches up to Eb over C minor, and brightens to E on 'young' before the tune first rests on its home note; the short F natural in bar 6 is meant, as the pale twin of the F#.",
+   "words": "(I'm) older now than you'll ever be / I'm older now, your coat won't close on me / I'm older now... older now... / you stay young, I'll grow old for you and me.",
+   "id": "8b"
+  },
+  {
+   "title": "Come Home Wrong",
+   "key": "C major",
+   "bpm": 66,
+   "chords": "C | E7 | Am7 | Fmaj7 | Dm7 G7 | Am7 C7 | Fmaj7 | Fm6 C",
+   "hook": "E4:.75 A4:.75 G4:1.5 -:1 | E4:.75 A4:.75 G#4:1.5 -:1 | E4:.75 A4:.75 B4:.25 B4:.25 C5:1 G4:1 | A4:2.5 -:1 G4:.5 | D5:.75 C5:.75 A4:.25 C5:.25 B4:1.5 G4:.5 | C5:.75 C5:.75 B4:.25 A4:.25 G4:1 -:1 | C5:.75 F5:.75 E5:2.5 | G#4:1 G4:2 -:.5 D4:.5",
+   "idea": "On the word 'wrong' the three-note call lands a semitone too bright; at the very end that same wrong note returns over the minor fourth chord and takes one small step home to the note of the first landing.",
+   "words": "Come home late. Come home wrong. Come home when the luck runs out. / I never kept the count, I just left on the light. Come home wrong, come home. (Just...)",
+   "id": "6b"
+  },
+  {
+   "title": "Somebody Laughed Like You",
+   "key": "G major",
+   "bpm": 64,
+   "chords": "Cmaj7 | Bm7 | Dm6 | E7 | Am7 | B7 | Cmaj7 D7 | G",
+   "hook": "B4:.75 B4:.25 A4:.5 F#4:2 E4:.5 | A4:2.5 -:1.5 | B4:.75 B4:.25 A4:.5 F4:1.5 E4:.5 E4:.5 | G#4:2.5 -:1 E4:.5 | A4:1 B4:.5 E5:2 D5:.5 | F#5:1 E5:.5 D#5:2 -:.5 | B4:.75 B4:.25 A4:.5 F#4:1.5 E4:.5 A4:.5 | G4:3 -:1",
+   "idea": "The word 'laughed' is first a semitone under home (F sharp), then a semitone paler (F natural), and the unanswered leap of 'like you' (E to A) returns as 'it was me' and at last falls the one step home to G.",
+   "words": "Somebody laughed like you / Somebody laughed, and I knew / I looked for you in every face / Somebody laughed, it was me",
+   "id": "9c"
+  },
+  {
+   "title": "We Had No Curtains",
+   "key": "A major",
+   "bpm": 64,
+   "chords": "A | F#m7 | Dmaj7 | Bm7 E7sus4 | Fmaj7 | Dm7 G7sus4 | C#m7 F#m7 | E7sus4 A",
+   "hook": "C#5:.5 B4:.5 G#4:.5 A4:1 E4:.5 -:.5 E4:.5 | F#4:.75 E4:.25 F#4:.5 A4:2 -:.5 | C#5:.5 B4:.5 G#4:.5 A4:1 E4:.5 -:.5 E4:.5 | F#4:.75 E4:.25 F#4:.5 B4:2 -:.5 | C5:.5 B4:.5 G4:.5 A4:1 E4:.5 -:.5 E4:.5 | F4:.75 E4:.25 F4:.5 C5:1.5 -:.5 A4:.5 | E5:1 C#5:.5 B4:.5 A4:1 E4:.5 -:.5 | F#4:.75 E4:.25 F#4:.25 F#4:.25 C#5:2 -:.5",
+   "idea": "'Nothing to hide' becomes 'nobody to hide': the opening figure returns in minor colours once there are curtains, and the long note at the end of each answer opens wider (A, B, a pale C) until 'hide' lands on the C# the chorus began with.",
+   "words": "We had no curtains and / nothing to hide. / The whole street watched us, slow- / dancing at night. / Now I've got curtains, all / heavy and white, and / nobody looking, / nobody to hide.",
+   "id": "7c"
+  },
+  {
+   "title": "Did You Eat",
+   "key": "Eb major",
+   "bpm": 62,
+   "chords": "Ebmaj7 | G7 | Cm7 Bbm7 | Abmaj7 | Fm9 Bb7 | Abmaj7 Abm6 | Fm7 Bb7sus4 | Eb",
+   "hook": "-:1 F4:.5 G4:.5 C5:.5 Bb4:1 -:.5 | -:1 F4:.5 G4:.5 C5:.5 B4:1 -:.5 | -:.5 Eb4:.5 G4:1 F4:.5 Bb4:1 G4:.5 | C5:.5 Ab4:.5 Ab4:.5 Bb4:1 G4:.5 -:.5 Bb4:.5 | C5:.5 Eb5:1 C5:.5 Bb4:.5 F5:1 D5:.5 | G5:.5 F5:2 -:1.5 | -:1 F4:.5 G4:.5 C5:.5 Bb4:1 -:.5 | Bb4:1 F4:.5 G4:2 -:.5",
+   "idea": "A mother's question enters after the chord with a small sigh on the last word (C-Bb, then C-B natural), the sigh returns at the very top on 'now', and the answer 'I ate' comes to rest on the same two notes that 'did you' began with.",
+   "words": "Did you eat? (ea-eat) / Did you sleep? (slee-eep) / I'd say, I'm busy, / call me tomorrow. / I'd pick up on the first ring now. (no-ow) / Did you eat? (ea-eat) / Yes. I ate.",
+   "id": "12b"
+  },
+  {
+   "title": "You Held the Door",
+   "key": "F major",
+   "bpm": 66,
+   "chords": "Bbmaj7 | Am7 | A7 | Dm7 | Gm7 Am7 | Bbmaj7 | Bbm6 | F",
+   "hook": "C5:1.5 A4:1 -:.5 D4:.5 F4:.5 | G4:2.5 -:.5 F4:.5 F4:.5 | C#5:1.5 A4:1 -:.5 G4:.5 E4:.5 | F4:2.5 -:1 D4:.5 | Bb4:.75 A4:.25 G4:.5 D4:.5 C5:.75 A4:.25 G4:.5 D4:.5 | D5:.75 C5:.25 F5:1.5 -:.5 F4:.5 F4:.5 | Db5:3 C5:1 | A4:2.5 -:.5 F4:.5 F4:.5",
+   "idea": "The stressed word climbs C, C sharp, D ('asked', 'asked', 'held'), then the bright C sharp of hope returns as a pale D flat over the minor fourth on 'went', and the gesture that opened as 'if you'd asked me' closes as 'and I went home', the only home chord.",
+   "words": "(If you'd) asked me, I'd have stayed / If you'd asked me any way / You held the door, you held my coat, you held your tongue / And I went home",
+   "id": "9a"
+  },
+  {
+   "title": "Homesick",
+   "key": "F major",
+   "bpm": 66,
+   "chords": "Fmaj7 | Am7 | Dm7 | F7 | Bbmaj7 | Bbm6 | F/C C7 | F C7sus4",
+   "hook": "D5:1.5 C5:1 -:.5 G4:.5 F4:.5 | A4:1.5 E4:1.5 -:1 | D5:1.5 C5:1 -:.5 G4:.5 F4:.5 | A4:1 F4:.5 Eb4:1.5 -:1 | D5:1.5 C5:1 -:1.5 | Db5:1.5 C5:1 -:.5 F4:.5 G4:.5 | F5:1.5 C5:1 -:.5 G4:.5 A4:.5 | F4:2 -:1 A4:.5 C5:.5",
+   "idea": "The two-note sigh 'home-sick' falls four times over four chords, the last time a semitone paler (Db over Bbm6); then the seventh opens once on 'name' in the same rhythm, and the landing that was E, then Eb, finally comes home to F.",
+   "words": "Homesick, in my own home / homesick, with your hand in mine / homesick... homesick... / say my name once, and I'm home. (run-up: oh, I'm)",
+   "id": "8a"
+  },
+  {
+   "title": "Wait Up for Me",
+   "key": "C major",
+   "bpm": 80,
+   "chords": "C | Fm6 | C/E | A7 | Dm7 | Em7 | Fmaj7 G7sus4 | C",
+   "hook": "G4:.5 D5:1.5 C5:.5 A4:1 -:.5 | G4:.5 D5:1.5 C5:.5 Ab4:1 -:.5 | G4:.5 G4:.5 C5:.75 B4:.25 G4:1 E4:1 | A4:.5 D5:.5 C#5:2 -:1 | G4:.5 D5:1.5 C5:.5 A4:1 -:.5 | G4:.5 D5:1.5 C5:.5 B4:1 -:.5 | G4:1 D5:2 F5:1 | E5:3 -:1",
+   "idea": "Careful version: bars 1, 2, 3, 5 and 8 are untouched, and only bars 4, 6 and 7 change. Bar 4: the D that always falls to C now falls only to C sharp, so the first 'late' hangs open over A7 until the next call's D answers it. Bar 6: the busy variant is gone and the exact call returns, so its landings now read A, A flat, then A, B: the first time it pales, the second time it brightens. Bar 7: one new note. At half speed the D no longer falls to C but rises to F, the highest note, and settles onto the long E of 'late'.",
+   "words": "Wait up for me, wait up for me, / keep the kitchen light on, I'll be late. / Wait up for me, so much to say, / let me be late.",
+   "id": "11c-careful"
+  },
+  {
+   "title": "Let Me Be Late",
+   "key": "G major",
+   "bpm": 72,
+   "chords": "G | G7 | C | Cm6 | G/B | Em7 E7 | Am7 Cm6 | C/G G",
+   "hook": "D4:.5 A4:1.5 G4:.5 E4:1 -:.5 | -:.5 G4:.25 G4:.25 B4:.5 A4:.25 G4:.25 F4:2 | D4:.5 A4:1.5 G4:.5 E4:1 -:.5 | -:.5 G4:.25 G4:.25 C5:.5 A4:.25 G4:.25 Eb4:2 | G4:.5 D5:1.5 C5:.25 C5:.25 A4:1 -:.5 | G4:.5 D5:1.5 C5:.25 C5:.25 G#4:1 -:.5 | G4:.5 D5:1.5 Eb5:2 | -:1 E5:2.5 -:.5",
+   "idea": "Bold version: only the short-long call is kept. In the first half each call gets a quick, spoken answer, and the landings circle one note and sink: 'me' on E, 'stair' on F, 'me' on E, 'there' on a pale E flat over C minor. In the second half the call moves up a fourth, to the parent's own habit of checking the clock. It falls twice, to A and then to G sharp. The third time, on 'let me be', the D does not fall but climbs to E flat, that pale 'there' an octave higher. Then the downbeat stays empty, and 'late' arrives late, on E, as C minor turns to C major. It is the note of the first 'me', an octave up. The moment to wait for is that held breath before the last word.",
+   "words": "Wait up for me, / leave the light on the stair. / Wait up for me, / I'm a long way from there. / Don't look at the time, / don't look at the time, / let me be / late.",
+   "id": "11c-bold"
+  },
+  {
+   "title": "Older Now",
+   "key": "G major",
+   "bpm": 62,
+   "chords": "G | Em7 | Bm7 | E7 | Cmaj7 | Cm9 | Am7 D9 | D7sus4 G",
+   "hook": "G4:.75 F#4:.25 D5:2 -:.5 B4:.5 | A4:.5 B4:.75 A4:.25 E4:1.5 -:.5 D4:.5 | G4:.75 F#4:.25 D5:2 -:.5 B4:.5 | A4:.5 B4:.75 F#4:.25 G#4:1.5 -:.5 E4:.5 | G4:.75 F#4:.25 D5:2 -:1 | G4:.75 F4:.25 Eb5:2 -:1 | G4:.75 F#4:.25 E5:2.5 -:.5 | G4:.75 F#4:.25 G4:2 -:.5 D4:.5",
+   "idea": "Careful version. The gesture leaps to D, D, D, Eb and E, and every time the dip has meant a leap. In bar 8 the same dip comes in the same rhythm and does not leap: 'you stay young' goes up to E, 'I'll grow old' stays on the home note while D7sus4 opens to G underneath it. The run-down after the E is gone; silence stands there instead. Bar 4 now answers bar 2 in the same rhythm with one syllable less, and its quick note dips to F# so the G# is reached from below and held, then pales to G in bar 5. Bars 1, 2, 3, 5 and 6 are untouched. The checker flags the short F natural in bar 6; it is the original's intended pale twin of the F#.",
+   "words": "(I'm) older now than you'll ever be / I'm older now, your coat's small on me / I'm older now... older now... / you stay young. I'll grow old.",
+   "id": "8b-careful"
+  },
+  {
+   "title": "Older Now Instead",
+   "key": "G major",
+   "bpm": 66,
+   "chords": "G | Bm7 | Dm7 G7 | Cmaj7 | Cm6 | Bm7 E7 | Am7 D9 | G Cm6",
+   "hook": "G4:.75 F#4:.25 D5:2 -:.5 G4:.5 | B4:.5 A4:.5 E4:.75 G4:.25 F#4:1.5 -:.5 | G4:.75 F4:.25 D5:2 -:.5 G4:.5 | B4:.5 A4:.5 E4:.75 G4:.25 A4:1.5 -:.5 | A4:.75 G4:.25 Eb5:2 -:.5 C5:.5 | D5:1.5 A4:.5 G#4:1.5 -:.5 | B4:.5 A4:.5 E4:.75 G4:.25 F#4:1.5 -:.5 | B4:.75 A4:.25 G5:2.5 -:.5",
+   "idea": "Bold version. The gesture becomes a child's call, 'wait for me', to someone who always ran ahead. Bar 3 repeats it with one note a semitone paler (F natural over Dm7), once the singer is the older one. The leap aches to Eb over C minor. Bar 7 brings back the 'you always ran ahead' figure, now over D9, so its F# waits for home. The place one waits for is bar 8: the same three words leap to the high G, the octave of the note the song began on, and now they are said to someone who has died. The G is held while the chord under it turns from G to C minor, then silence, and the call starts again an octave lower.",
+   "words": "Wait for me, you always ran ahead / Wait for me, I'm older now instead / Slow these days, still coming home / Don't you run too far... wait for me.",
+   "id": "8b-bold"
+  },
+  {
+   "title": "Come Home Wrong",
+   "key": "C major",
+   "bpm": 66,
+   "chords": "C | E7 | Am7 | Fmaj7 | Dm7 G7 | Gm7 C7 | Fmaj7 | Fm6 C",
+   "hook": "E4:.75 A4:.75 G4:1.5 -:1 | E4:.75 A4:.75 G#4:1.5 -:1 | E4:.75 A4:.75 C5:1.5 G4:1 | A4:2.5 -:1 G4:.5 | D5:1 C5:.5 A4:.5 B4:1.5 G4:.5 | D5:1 C5:.5 A4:.5 Bb4:1.5 -:.5 | C5:.75 F5:.75 E5:2.5 | G#4:1 G4:2 -:.5 D4:.5",
+   "idea": "Careful version. Bars 1, 2, 4, 7 and 8 are untouched. Bar 3 now keeps the rhythm of the call exactly (short, short, long) with C on the long note, so the climb no longer hurries. Bars 5 and 6 follow the tune's own law in reverse: at the start the same three notes return and the last is a semitone too bright (G, then G sharp); here the same phrase D-C-A returns and its last note is a semitone paler (B on 'count', B flat on 'light') while G7 darkens to Gm7 and C7. That pale note leads straight into the F-E peak, and the wrong note then comes home over Fm6 as before.",
+   "words": "Come home late. Come home wrong. Come home out of luck. / I never kept count, I left on the light. Come home wrong, come home. (Just...)",
+   "id": "6b-careful"
+  },
+  {
+   "title": "Shoes in Your Hand",
+   "key": "C major",
+   "bpm": 66,
+   "chords": "C | Caug | Am7 | D9 | Fmaj7 | Fm6 | Am6 B7 | Emaj7",
+   "hook": "E4:.75 A4:.75 G4:1.5 -:1 | E4:.75 A4:.75 G#4:1.5 -:1 | C5:1 B4:.5 G4:.5 A4:1.5 -:.5 | C5:1 B4:.5 G4:.5 F#4:1 -:.5 G4:.5 | C5:.75 F5:.75 E5:1.5 A4:.5 C5:.5 | D5:1 C5:1 -:1 A4:.5 C5:.5 | E5:1.5 C5:.5 B4:1.5 -:.5 | E4:.75 A4:.75 G#4:2 -:.5",
+   "idea": "Bold version. The wrong note never gives way; the house moves to meet it. In bar 2 E-A-G sharp hurts, because G sharp bends the C chord out of shape on the word 'wrong'. In bar 8 the same three notes in the same rhythm come back over E major, where G sharp is simply home, and the word on it is now 'home'. The way there: two quiet pictures with one changed landing (A, then F sharp), the gesture's shape once up high on 'wrong ways out', then the long falling 'no' over Am6 and B7 that opens the door to E. Going round again, G sharp melts back to G over C.",
+   "words": "Come home late. Come home wrong. Rain on your coat, shoes in your hand. There's / wrong ways out, and you found them, but there's no~~ wrong way home.",
+   "id": "6b-bold"
+  },
+  {
+   "title": "Somebody Laughed Like You",
+   "key": "Eb major",
+   "bpm": 64,
+   "chords": "Abmaj7 | Gm7 | Bbm6 | C7 | Fm7 | G7 | Abmaj7 Bb7 | Abm6 Eb",
+   "hook": "G4:.75 G4:.25 F4:.5 D4:2 C4:.5 | F4:2.5 -:1.5 | G4:.75 G4:.25 F4:.5 Db4:1.5 C4:.5 C4:.5 | E4:2.5 -:1 C4:.5 | F4:1 G4:.5 C5:2 Bb4:.5 | D5:1 C5:.5 B4:2 -:.5 | G4:.75 G4:.25 F4:.5 Eb5:1.5 C5:.5 F4:.5 | Eb4:3 -:1",
+   "idea": "Careful version. Bars 1 to 6 are the original note for note, only sung a major third lower (G to Eb), so the old F#5 is now D5 and no longer needs a brave voice. Two notes change, both in bar 7. 'Laughed' has twice fallen short of home, first a semitone under it (D), then a semitone paler (Db). The third time the murmur begins as before and the laugh breaks out upward onto home itself, Eb5, the highest note of the song, held over from Abmaj7 into Bb7. Bars 5 and 6 prepare it with the long C5 and then D5. 'It was' then drops C5 to F4, the same two note names that rose in 'like you', and 'me' lands on Eb4, the same note as the laugh an octave lower: the laugh and 'me' are one note. Abm6 under 'me' makes home hurt for two beats before it turns to Eb.",
+   "words": "Somebody laughed like you / Somebody laughed, and I knew / I looked for you in every face / Somebody laughed, it was me",
+   "id": "9c-careful"
+  },
+  {
+   "title": "Somebody Laughs Like You",
+   "key": "G major",
+   "bpm": 66,
+   "chords": "Gmaj7 | F#m7b5 B7 | Em7 | Dm7 G7 | Cmaj7 B7 | Em7 A7 | Cmaj7 Cm6 | G",
+   "hook": "B4:.75 B4:.25 A4:.5 F#4:2 E4:.5 | A4:2.5 -:1 E4:.5 | G4:.75 A4:.25 B4:.5 D5:1.5 B4:.5 A4:.5 | C5:2 B4:1 -:1 | G4:.75 G4:.25 A4:.5 B4:1.5 -:1 | B4:.75 B4:.25 A4:.5 F#4:2 E4:.5 | E5:2 Eb5:1 -:.5 A4:.5 | D5:3 -:1",
+   "idea": "Bold version. Only the gesture stays, and it is sung just twice. In bar 1 'like you' leaps a fourth, E to A, and gets no answer. It comes back in bar 6, sooner than expected, with one word changed from 'laughed' to 'laughs', and the same F sharp, sweet over Gmaj7, is now held while Em7 turns to A7 beneath it. This time 'like you' leaps a whole octave to E5 at the start of bar 7: that is the moment one waits for. 'You' then fades by a semitone, E to Eb over Cm6, as 'mouth' already sighed C to B in bar 4, and one more semitone down is 'me' on D5. 'It's me' leaps A to D, the same fourth as the first 'like you', so the ending answers the opening and stays up there instead of running home. The range is one octave, E4 to E5.",
+   "words": "Somebody laughed like you / I turned with your name in my mouth (mouth = 2 notes) / Nobody there / Somebody laughs like you (you = 2 notes) / It's me",
+   "id": "9c-bold"
+  },
+  {
+   "title": "We Had No Curtains",
+   "key": "A major",
+   "bpm": 64,
+   "chords": "A | F#m7 | Dmaj7 | Bm7 E7sus4 | Fmaj7 | Dm7 G7sus4 | C#m7 F#m7 | E7 A",
+   "hook": "C#5:.5 B4:.5 G#4:.5 A4:1 E4:.5 -:.5 E4:.5 | F#4:.75 E4:.25 F#4:.5 A4:2 -:.5 | C#5:.5 B4:.5 G#4:.5 A4:1 B4:.5 -:.5 A4:.5 | F#4:.75 E4:.25 F#4:.5 B4:2 -:.5 | C5:.5 B4:.5 G4:.5 A4:1 E4:.5 -:.5 E4:.5 | F4:.75 E4:.25 F4:.5 C5:1.5 -:.5 A4:.5 | E5:1 C#5:.5 B4:.5 G#4:1 A4:.5 -:.5 | E4:.5 A4:.25 G#4:.25 B4:.5 C#5:2 -:.5",
+   "idea": "Careful version. Bars 1, 2, 4, 5 and 6 are untouched. The last line is now the first line sung backwards: 'We had no curtains' is C# B G# A E, 'nobody to hide' is E A G# B C#. This replaces the crammed F#s with an ending only this tune could have, and 'hide' closes on the note the chorus opened with. In bar 7 the high E no longer runs down to the low E. It falls into the opening curl, back in its bright colour (C# B G# A), with G# leaning into A on 'looking'. In bar 3 the voice glances up on 'us' instead of dropping out, so bars 1 and 3 differ and the low E is heard again only when the curtains arrive. The final E7 gives the backwards line's G# a real pull home.",
+   "words": "We had no curtains and / nothing to hide. / The whole street watched us, slow- / dancing at night. / Now I've got curtains, all / heavy and white, and / nobody looking, / nobody to hide.",
+   "id": "7c-careful"
+  },
+  {
+   "title": "No One to Hide",
+   "key": "A major",
+   "bpm": 64,
+   "chords": "A | F#m7 | Bm7 | Dmaj7 Dm7 | Am7 | Dm7 G7sus4 | Cmaj7 | Dm7 A",
+   "hook": "C#5:.5 B4:.5 G#4:.5 A4:1 E4:.5 -:.5 E4:.5 | E4:.5 F#4:.25 A4:.25 G#4:2 -:1 | D5:.5 B4:.5 G#4:.5 A4:1 F#4:.5 -:.5 F#4:.5 | E4:.5 F#4:.25 A4:.25 C#5:1 C5:1 -:1 | C5:.5 B4:.5 G4:.5 A4:1 E4:.5 -:.5 G4:.5 | A4:.5 G4:.25 A4:.25 D5:2 -:1 | E5:1 D5:.5 B4:.5 C5:1.5 -:.5 | E4:.5 F4:.25 A4:.25 C5:1 C#5:1.5 -:.5",
+   "idea": "Bold version: the curtain closes in bar 4 and opens in bar 8. On 'night' the held C# pales to C as Dmaj7 turns to Dm7, and the light goes out. The curl then returns over Am7, the same tonic gone minor. In bar 7, the peak, it is whole and bright again on 'nobody looks', but in C major: the old happiness in the wrong house. Its last note, C, is carried into 'hide', and the moment one waits for comes inside that one word: C opens to C# as Dm7 becomes A. It is bar 4 in reverse, the curtain drawn back with nobody there to see. The C# is also the note the chorus began with, and silence follows it.",
+   "words": "We had no curtains, and / nothing to hide. / The whole street watched us, slow- / dancing at ni~ght. / Now I've got curtains, all / heavy and white. / Nobody looks, / no one to hi~de.",
+   "id": "7c-bold"
+  },
+  {
+   "title": "Did You Eat",
+   "key": "C major",
+   "bpm": 62,
+   "chords": "Cmaj7 | E7 | Am7 Gm7 | Fmaj7 | Dm9 G7 | Fmaj7 Fm6 | Dm7 G7sus4 | C",
+   "hook": "-:1 D4:.5 E4:.5 A4:.5 G4:1 -:.5 | -:1 D4:.5 E4:.5 A4:.5 G#4:1 -:.5 | -:.5 D4:.5 E4:.5 G4:.5 Bb4:.5 A4:1 -:.5 | -:1 D4:.5 E4:.5 F4:.5 E4:.5 -:.5 G4:.5 | A4:.5 C5:1 -:.5 A4:.5 G4:.5 A4:.5 B4:.5 | E5:.5 D5:2 -:1.5 | -:1 D4:.5 E4:.5 A4:.5 G4:1 -:.5 | G4:1 D4:.5 E4:2 -:.5",
+   "idea": "CAREFUL. Bars 1, 2, 6, 7 and 8 are untouched, interval for interval. The whole song sits a minor third lower, so the peak is E5 instead of G5. Bars 3 and 4 no longer wander: the child answers in the mother's own rhythm. In bar 3 he comes in half a beat too early, over her, and the sigh lands a semitone higher again (G, then G sharp, now A over Gm7). In bar 4 the same 'did you' notes no longer leap; the sigh drops to F-E and is cut short, as he hangs up. The climb in bar 5 now has a breath after 'pick up', and 'first ring no-ow' is A-B-E-D, her exact question a fifth higher. He finally picks up with her own tune, and its sigh hangs over Fm6.",
+   "words": "Did you eat? (ea-eat) / Did you sleep? (slee-eep) / I'd say, I'm busy, / call tomorrow. / I'd pick up, on the first ring now. (no-ow) / Did you eat? (ea-eat) / Yes. I ate.",
+   "id": "12b-careful"
+  },
+  {
+   "title": "Yes, Ma, I Ate",
+   "key": "D major",
+   "bpm": 64,
+   "chords": "Gmaj7 | F#m7 Bm7 | C#m7b5 F#7 | Bm7 Am7 | Gmaj7 A7 | G#m7b5 | Gmaj7 Gm6 | D",
+   "hook": "-:1 E4:.5 F#4:.5 B4:.5 A4:1 -:.5 | A4:1 F#4:.5 E4:1.5 -:1 | -:1 E4:.5 F#4:.5 B4:.5 A#4:1 -:.5 | A4:.5 F#4:.5 E4:.5 D4:1.5 -:1 | B4:1 A4:.5 D5:1 C#5:.5 A4:.5 B4:.5 | E5:.5 D5:2.5 -:1 | -:1 E4:.5 F#4:.5 B4:.5 Bb4:1 -:.5 | E4:.5 F#4:1 B4:.5 A4:1.5 -:.5",
+   "idea": "BOLD. Only the gesture stays; the tune becomes a conversation, and the home chord is withheld until the last bar. She asks after the beat. He shrugs on the beat, falling, and lower the second time. The place one waits for is 'coming ho-ome': her gesture a fourth higher, resting on the home note while the chord is the most foreign one, G sharp half-diminished. The bass then slips by semitones, G sharp to G, and reaches D at the end. In bar 7 the question returns with the sigh turned to B flat over Gm6. It is the same piano key that shone as A sharp over F sharp 7 in bar 3, now dark. The answer is made of her four notes in order, E-F#-B-A, but he no longer keeps her waiting: he starts on the downbeat, 'Ma' is held, and 'ate' lands long on beat three, over the first home chord of the chorus.",
+   "words": "Did you eat? (ea-eat) / Ma, I'm fine. / Did you sleep? (slee-eep) / Got to go, Ma. / Now I say it, coming home: (ho-ome) / Did you eat? (ea-eat) / Yes, Ma, I ate.",
+   "id": "12b-bold"
+  },
+  {
+   "title": "You Held the Door",
+   "key": "F major",
+   "bpm": 66,
+   "chords": "Bbmaj7 | Am7 | A7 | Dm7 | Gm7 Am7 | Bbmaj7 | Bbm6 | F",
+   "hook": "C5:1.5 A4:1 -:.5 D4:.5 F4:.5 | G4:2.5 -:.5 F4:.5 F4:.5 | C#5:1.5 A4:1 -:.5 G4:.5 E4:.5 | F4:2.5 -:1 F4:.5 | D5:1.5 A4:.5 A4:1 -:.5 F4:.5 | D5:.75 C5:.25 F5:1.5 -:.5 F4:.5 F4:.5 | Db5:3 C5:1 | A4:2.5 -:.5 F4:.5 F4:.5",
+   "idea": "Only bar 5 and the one-note pickup into it (D4 becomes F4) are changed; everything else is note for note. The see-saw is gone and the gesture itself returns on the third step of its climb. Each stressed word now leaps from the same F4 and falls to the same A4 while only the top note moves: C ('asked'), C sharp ('asked'), D ('held'). The fall widens from a minor third to a major third to a fourth. The A is a floating ninth over Gm7, then settles as the root of Am7. The second 'held' starts on the same D but breaks upward to F5. Then the pale D flat on 'went' sinks through C to that same A, which is home for the first time. One thing is lost from the words: the coat, so the door and the tongue stand alone.",
+   "words": "(If you'd) asked me, I'd have stayed / If you'd asked me any way / You held the door, you held your tongue / And I went home",
+   "id": "9a-careful"
+  },
+  {
+   "title": "Slow with My Coat",
+   "key": "F major",
+   "bpm": 66,
+   "chords": "Bbmaj7 | A7 | Dm7 | G7 | Gm7 | C7sus4 | Bbm6 | F",
+   "hook": "C5:1.5 A4:1 -:.5 F4:.5 F4:.5 | C#5:1.5 A4:1 -:.5 F4:.5 F4:.5 | D5:2.5 -:.5 C5:.5 C5:.5 | B4:1 A4:.5 F4:.5 G4:.5 -:.5 F4:.5 F4:.5 | Bb4:1.5 G4:1 -:.5 C5:.5 D5:.5 | F5:2.5 -:.5 F4:.5 F4:.5 | Db5:2 Bb4:1 -:1 | C5:1.5 A4:1 -:.5 F4:.5 F4:.5",
+   "idea": "The tune wants to say that he never asked, so the moment one waits for is the answer to its own first words. 'If you'd asked me' is sung twice at once, C then a hopeful C sharp, and opens into a long D on 'stayed'. Then 'slow' (B natural over G7) pales to 'kindly' (B flat over Gm7), the first hint of the loss. 'Door' is held open on F5 over a suspended chord that never resolves. 'And you never' uses exactly the notes of the second 'If you'd asked', F4 F4 and the same black key, but over Bbm6 that hope is now a D flat. A beat of silence follows. Then 'asked me' returns on the very C and A that opened the chorus, for the first time over the home chord: the question has become a plain fact. The run-up then starts the 'if' again.",
+   "words": "(If you'd) asked me, if you'd asked me, I'd have stayed / I was slow with my coat / And you kindly held the door / And you never (silence) asked me",
+   "id": "9a-bold"
+  },
+  {
+   "title": "Homesick",
+   "key": "F major",
+   "bpm": 66,
+   "chords": "Fmaj7 | Am7 | Dm7 | F7 | Bbmaj7 | Bbm6 | F/C C7 | F F F C7sus4",
+   "hook": "D5:1.5 C5:1 -:.5 G4:.5 F4:.5 | A4:1.5 E4:1.5 -:1 | E5:1.5 C5:1 -:.5 F4:.5 G4:.5 | A4:1 C5:.5 Eb5:1.5 -:1 | D5:1.5 C5:1 -:.5 A4:.5 C5:.5 | Db5:1.5 C5:1 -:.5 F4:.5 G4:.5 | F5:1.5 C5:1 -:.5 G4:.5 A4:.5 | E4:1.5 F4:1 -:.5 A4:.5 C5:.5",
+   "idea": "Careful version. The sigh always falls to the same C, but its upper note now slips a semitone a bar from bar 3: E, Eb, D, Db, and then, where it should sink into C, it opens to F5 on 'name'. Bar 3 changes one sigh note and turns the limp G-F pickup round to F-G. Bar 4 starts on A like bar 2 but rises to a high Eb instead of dropping to a dull low one. Bar 5 no longer just stops: the chorus's own run-up A-C returns, and this time it lands a semitone short, on Db. Bar 8 earns its ending: 'home' lands on the same low E it hung on in bar 2, in the rhythm of the sigh, and this one time the sigh goes up, E to F. Bars 1, 2, 6 and 7 are note for note the original.",
+   "words": "(oh, I'm) Homesick, in my own home / homesick, with your hand in mine / homesick, oh, I'm homesick... / say my name once, and I'm ho-ome.",
+   "id": "8a-careful"
+  },
+  {
+   "title": "Never Left",
+   "key": "F major",
+   "bpm": 66,
+   "chords": "Bbmaj7 | Am7 | A7sus4 A7 A7 A7 | Dm7 | Gm7 | Bbm6 | C7sus4 C7 | F F F F7",
+   "hook": "D5:1.5 C5:1 -:.5 A4:.5 A4:.5 | C5:.5 A4:.5 G4:2 -:1 | D5:1.5 C#5:1 -:.5 A4:.5 A4:.5 | C5:.5 G4:.5 A4:2 -:1 | -:.5 G4:.5 A4:.5 C5:.5 A4:.5 D5:1 -:.5 | Db5:1.5 C5:1 -:1.5 | C5:1.5 D5:1 -:.5 C5:.5 D5:.5 | F5:2.5 -:.5 A4:.5 C5:.5",
+   "idea": "Bold version. The tune wants to get home, so home is withheld: neither the note F in the melody nor a plain F chord is heard until the word 'home' in bar 8. The sigh falls D-C, then D-C# (a semitone brighter over A7, a moment of hope). In bar 6 that same pitch comes back as Db over Bbm6 and is where the hurt begins, followed by a bar and a half of silence in the voice's place. Then the opening sigh is sung backwards, C-D instead of D-C, in the same rhythm ('come on'), repeated quickly, and it goes through to a long high F, the one place one waits for, with nothing smaller after it. Bars 2 and 4 are a small rhyme: 'never left' sinks to G, 'sound of you' lifts to A.",
+   "words": "(oh, I'm) Homesick, and I never left / homesick, for the sound of you / and the light's still on / homesick... / come on, come on home.",
+   "id": "8a-bold"
+  },
+  {
+   "id": "ours-1",
+   "title": "Paper Sunday",
+   "key": "F major",
+   "bpm": 72,
+   "chords": "F | F/A | Gm7 | C7 | Dm7 | Bbm6 | F/C C7 | F",
+   "hook": "C5:1 B4:.5 C5:1 A4:.5 D5:1 | C5:2.5 -:.5 A4:1 | Bb4:1 A4:.5 Bb4:1 D5:.5 F5:1 | E5:2 -:1 G4:1 | C5:1 B4:.5 C5:1 A4:.5 D5:1 | Db5:2 -:1 F5:1 | C5:1 B4:.5 C5:1 Bb4:.5 G4:1 | A4:1 G4:.5 F4:1 -:.5 A4:1"
+  },
+  {
+   "id": "ours-2",
+   "title": "Nobody Believed Me",
+   "key": "G major",
+   "bpm": 86,
+   "chords": "G6 | E7 | Am7 | D7 | G6 | Cmaj7 | Am7 D7 | G",
+   "hook": "B4:.75 A4:.75 G4:.5 D4:.5 B4:1.5 | -:1 A4:.5 G#4:1.5 -:1 | C5:.75 B4:.75 A4:.5 E4:.5 C5:1.5 | -:1 B4:.5 A4:1.5 -:1 | D5:.75 C5:.75 B4:.5 G4:.5 E5:1.5 | -:1 D5:.5 B4:2 -:.5 | C5:.75 B4:.75 A4:.5 F#4:.5 D5:1.5 | -:1 A4:.5 G4:2 -:.5"
+  },
+  {
+   "id": "ours-3",
+   "title": "Yours, Still",
+   "key": "D minor",
+   "bpm": 63,
+   "chords": "Dm9 | Bbmaj7 | Gm9 | A7 | Bbmaj7 | Am7 | Gm7 A7 | Dm",
+   "hook": "-:.5 F4:.5 E4:1 C5:.5 A4:1.5 | -:.5 G4:.5 F4:1 D4:1 -:1 | -:.5 F4:.5 E4:1 C5:.5 Bb4:1.5 | -:.5 A4:.5 G4:1 Bb4:.5 C#5:1.5 | D5:.5 F5:1.5 E5:1 -:1 | -:.5 F4:.5 E4:1 C5:.5 A4:1.5 | -:.5 G4:.5 F4:1 E4:.5 C#4:1.5 | E4:1 D4:2 -:1"
+  }
+ ],
+ "final": [
+  {
+   "id": "8b-careful",
+   "title": "Older Now",
+   "hum": 7.4,
+   "chill": 7.8,
+   "fought": 20,
+   "marks": "7/8 8/8 6/7 8/8 8/8",
+   "weak": [
+    "Bar 8 collapses: the cell that leapt four times shrugs back to G, so the ending feels unfinished after the E in bar 7.",
+    "Bars 2 and 4 sit low at E4 and G#4 with small, unsteady rhythms; the voice loses the shine the leap gave it.",
+    "Bars 2 and 4 are still knotty, and the ending in bar 8 only settles low.",
+    "Bar 4's dip to F# before G# is awkward to sing, and bars 2 and 4 are plainer than the leaps.",
+    "Bar 4 crosses awkwardly from B through F sharp to G sharp; bar 8 resolves so plainly it almost shrugs."
+   ],
+   "strong": [
+    "Same small step, bigger leap each time: D, Eb, E.",
+    "One leap, widening D, Eb, E, then staying home on G.",
+    "Same leap reaching D5, Eb5, E5, with room to breathe.",
+    "Leap grows D, Eb, E, then stays home on G.",
+    "Leap grows D, E flat, E, then settles on G."
+   ],
+   "like": [],
+   "score": 14.08
+  },
+  {
+   "id": "11c-careful",
+   "title": "Wait Up for Me",
+   "hum": 7.8,
+   "chill": 7,
+   "fought": 18,
+   "marks": "8/7 8/7 8/7 7/7 8/7",
+   "weak": [
+    "Bar 3 with its repeated G and descending triad is a nursery filler between two strong statements.",
+    "Bar 3 is square and chatty, four little steps between two great leaps; it sounds like filler from a children's song.",
+    "Bar 3 is filler with a fussy sixteenth; bar 6 delays the lift one bar too long.",
+    "Bar 4's C# over A7 is reached awkwardly, and bar 3 is a filler scale between two good phrases.",
+    "Bar 3 drops the leap for a stock nursery phrase; the D5 in bar 7 rubs without quite blooming."
+   ],
+   "strong": [
+    "Leap to D, fall to A, then Ab: unforgettable.",
+    "Leap, fall, new last note each time; F5 resolves gloriously.",
+    "Leap of a fifth, A melting to Ab, then F5 resolving.",
+    "Open fifth, A shaded to Ab, final E5 glowing.",
+    "Same leap every time, only the landing note darkens: A, A flat, B."
+   ],
+   "like": [],
+   "score": 13.8
+  },
+  {
+   "id": "6b-careful",
+   "title": "Come Home Wrong",
+   "hum": 7.6,
+   "chill": 7.2,
+   "fought": 18,
+   "marks": "7/7 8/8 8/7 8/7 7/7",
+   "weak": [
+    "Bar 6 merely copies bar 5 with a flat; the middle loses the three-note call that made it.",
+    "Bars 5 and 6 are the plain middle: the same figure twice with stepwise filler, marking time before the leap.",
+    "Bar 6 almost copies bar 5, so the middle treads water before the F5.",
+    "Bars 5 and 6 turn to ordinary descending eighths, less special than the opening. The low D pickup in bar 8 is weak.",
+    "Bar 5 to 6 repeats a common falling phrase, and the low G sharp in bar 8 is hard to hear as an ending."
+   ],
+   "strong": [
+    "E-A-G, then G#, then C: instantly learned, always growing.",
+    "Three small reaches, then C-F-E finally breaks open.",
+    "Three-note cell, one note bent each time; bar 8's G# sigh lands.",
+    "Three notes, G becomes G#, then F5 to E5 opens up.",
+    "Three-note cell opening out: G, G sharp, C, finally F-E."
+   ],
+   "like": [],
+   "score": 13.72
+  },
+  {
+   "id": "9a-careful",
+   "title": "You Held the Door",
+   "hum": 6.4,
+   "chill": 7.2,
+   "fought": 6,
+   "marks": "6/6 7/8 6/7 6/7 7/8",
+   "weak": [
+    "Bar 5 repeats the falling shape without adding anything, so the middle stalls before the high F.",
+    "Bar 5 repeats A4 across two chords and marks time; the phrase needs one more step upward before the F5.",
+    "Bars 2 and 4 sit low and flat; the hook figure loses its energy every second bar.",
+    "Bar 5 falls back to D and A without a reason, and the low pickups in bars 1 and 3 blur the hook.",
+    "The pickup F-F is plain and recurs too often; bar 5 is a slightly static way to climb."
+   ],
+   "strong": [
+    "One rhythm throughout, and a long Db that aches.",
+    "Long Db5 to C to A: the sigh everyone waits for.",
+    "Bar 6 leaps to F5, then Db5 hangs over the minor chord.",
+    "F5 in bar 6, then long Db falling to C.",
+    "F5 peak, then three beats of D flat melting to C."
+   ],
+   "like": [],
+   "score": 11.32
+  },
+  {
+   "id": "8b",
+   "title": "Older Now",
+   "hum": 6.2,
+   "chill": 7,
+   "fought": 2,
+   "marks": "6/7 6/7 5/6 7/7 7/8",
+   "weak": [
+    "Bars 4 and 8 are crowded with small notes; the fiddly walk home blurs a very simple idea.",
+    "Bar 8 fusses around A, B and F# where one plain G would break the heart; bar 4 also has too many syllables.",
+    "Bars 2, 4 and 8 twist through sixteenth ornaments nobody will sing back correctly.",
+    "Bar 8 fusses with sixteenths just when it should come to rest; bar 4 is also one note too busy.",
+    "Bar 8 fusses with quick notes where the tune should simply land, and bar 4 crowds its lovely G sharp."
+   ],
+   "strong": [
+    "Eb leap in bar 6 after the same leap to D.",
+    "The climbing leaps D, Eb, E still carry it.",
+    "The leap to D5 growing to Eb5, then E5.",
+    "Bars 5 and 6: D leap, then Eb, then silence.",
+    "The leap widens: D, then E flat, then E."
+   ],
+   "like": [],
+   "score": 10.6
+  },
+  {
+   "id": "9a-bold",
+   "title": "Slow with My Coat",
+   "hum": 6.4,
+   "chill": 6,
+   "fought": 3,
+   "marks": "5/5 7/7 7/6 7/6 6/6",
+   "weak": [
+    "Bar 4 crumbles into a scale run down to G; the rise from C to C# to D is wasted.",
+    "Bar 4 crumbles into small notes on a hard B natural, right after the D5 the line had worked for.",
+    "Bar 4 crumbles into small steps, and bar 8 replays bar 1 instead of finishing.",
+    "Bar 4 fills up with walking eighths and breaks the spell; bar 7's Bb is less moving than Db falling to C.",
+    "Bar 4 mumbles down through B, A, F, G just when the rising line had me; the momentum never fully returns."
+   ],
+   "strong": [
+    "C, C#, D: the first three bars climb with purpose.",
+    "C, C#, D, later F: a staircase under one sigh.",
+    "C, C sharp, D climb over the same pickup: simple and singable.",
+    "C, C#, D: one step higher each time, instantly remembered.",
+    "C, C sharp, D climbing one step per bar."
+   ],
+   "like": [],
+   "score": 10.3
+  },
+  {
+   "id": "8b-bold",
+   "title": "Older Now Instead",
+   "hum": 5.8,
+   "chill": 6.6,
+   "fought": 4,
+   "marks": "6/7 6/7 5/6 7/7 5/6",
+   "weak": [
+    "The answering phrase in bars 2, 4 and 7 is crooked and forgettable; it ends on F# twice and kills the momentum.",
+    "The octave-high G5 in bar 8 comes from B4-A4 without preparation; it is a shout, and the turning figure in bars 2, 4, 7 is fiddly.",
+    "The winding answer in bars 2, 4 and 7 is awkward to sing, and the G5 at the end feels bolted on.",
+    "Bar 8 jumps a seventh to G5 after a tired line; it shouts where it should settle, and Cm6 disturbs the ending.",
+    "Bars 2, 4 and 7 use an awkward zigzag through E, G and F sharp that the voice forgets at once."
+   ],
+   "strong": [
+    "Eb in bar 5, then the high G finally opens.",
+    "Leap to Eb5 in bar 5, then the slow descent to G#.",
+    "Bar 5's Eb5 over C minor stings.",
+    "The leap to D returns as Eb over Cm6.",
+    "E flat over the C minor stepping down to D."
+   ],
+   "like": [],
+   "score": 10.16
+  },
+  {
+   "id": "7c",
+   "title": "We Had No Curtains",
+   "hum": 6,
+   "chill": 6,
+   "fought": 3,
+   "marks": "6/6 6/6 7/7 5/5 6/6",
+   "weak": [
+    "Bars 1 to 4 hover around A without a peak; bar 8 mumbles on repeated F# before the C#.",
+    "The falling five-note figure comes four times, nearly unchanged; bar 8 stammers on F# before the leap to C#.",
+    "Bar 8 hammers F sharp in sixteenths before the last note; bars 3 and 4 nearly duplicate 1 and 2.",
+    "Bar 8 stammers on repeated F# sixteenths before the last note; the dotted answer in bars 2, 4 and 6 stays small.",
+    "Bar 8 stutters on F sharp, then jumps to C sharp: an ending that needs words to excuse it."
+   ],
+   "strong": [
+    "Bar 5 turns C# to C natural; the light changes.",
+    "Same words, darker room in bar 5, then E5.",
+    "Strict repetition makes the drop to C natural in bar 5 hit.",
+    "Whole phrase slips into F major in bar 5.",
+    "The hook repeated in a sudden shadow at bar 5."
+   ],
+   "like": [],
+   "score": 9.9
+  },
+  {
+   "id": "11c-bold",
+   "title": "Let Me Be Late",
+   "hum": 5.8,
+   "chill": 6.8,
+   "fought": 0,
+   "marks": "5/6 6/7 6/7 6/7 6/7",
+   "weak": [
+    "Bars 2 and 4 patter quickly down to long low notes; the chatter fights the wide opening leap.",
+    "Bars 2 and 4 crowd sixteenths and drop to F4 and Eb4, the dull part of the voice; the low notes get swallowed.",
+    "Bars 2 and 4 are chattery and end on low, dark notes; the hook loses air every second bar.",
+    "The chattering sixteenths in bars 2 and 4 break the slow mood; the hook is all in the odd bars.",
+    "The quick repeated notes in bars 2 and 4 chatter low and make two different songs of the first half."
+   ],
+   "strong": [
+    "D up to Eb, held, then E after the silence.",
+    "Bars 7-8: D to Eb, a breath, then E5 opens.",
+    "Eb5 rising to E5 over the last cadence.",
+    "D, Eb, a held breath, then E over the home chord.",
+    "E flat held, a breath, then E natural: sunrise."
+   ],
+   "like": [],
+   "score": 9.879999999999999
+  },
+  {
+   "id": "11c",
+   "title": "Wait Up for Me",
+   "hum": 6.2,
+   "chill": 6,
+   "fought": 0,
+   "marks": "6/6 6/6 6/6 6/6 7/6",
+   "weak": [
+    "Bar 4 drops to a low E and lets the air out; bar 7 falls to C where it should soar.",
+    "Bar 6 abandons the leap for noodling around A and D, and bar 4 falls down to E4; the hook loses its thread.",
+    "Bar 6 swaps the hook for a wandering line, and bar 7 falls to C, so the end lacks a peak.",
+    "Bar 6 breaks the pattern with a crowded turn exactly when the hook should return; bar 4 drops into the cellar.",
+    "Bar 6 abandons the leap for a busy run, and bar 4 drops low; the pattern breaks exactly where it should pay."
+   ],
+   "strong": [
+    "The leap to D with the A to Ab shadow.",
+    "The fifth leap, then A darkened to Ab.",
+    "The A to Ab change in bars 1 and 2.",
+    "The fifth leap with A, then Ab beneath it.",
+    "The D5 leap whose landing sinks from A to A flat."
+   ],
+   "like": [],
+   "score": 9.8
+  },
+  {
+   "id": "9c",
+   "title": "Somebody Laughed Like You",
+   "hum": 5.8,
+   "chill": 6.6,
+   "fought": 0,
+   "marks": "6/6 7/7 5/6 6/7 5/7",
+   "weak": [
+    "Bar 7 squeezes the motif over two chords and falls low, so the B7 climax leads to a flat landing.",
+    "The low E4 pickups at the ends of bars 1 and 3 steal the breath; bar 8 closes tidily, less than bar 6 promised.",
+    "Bars 1 to 4 droop low, and bar 7 returns to that gloom right after the best moment.",
+    "Bar 6 with F#5 to D#5 is theatrical and hard to sing; bar 8 lands on a plain, expected G.",
+    "The repeated-note opening is speech rather than song, and bar 8 drops to a low G after that climb, deflated."
+   ],
+   "strong": [
+    "Speechlike opening, then the climb to F# and D#.",
+    "E5, F#5, then D# held: the throat truly opens.",
+    "Bars 5 and 6 climb to F sharp, landing on D sharp.",
+    "F# darkening to F over Dm6 in bar 3.",
+    "F sharp to D sharp over B7 in bar 6 aches."
+   ],
+   "like": [],
+   "score": 9.76
+  },
+  {
+   "id": "6b",
+   "title": "Come Home Wrong",
+   "hum": 6,
+   "chill": 6,
+   "fought": 0,
+   "marks": "6/6 6/6 6/6 6/6 6/6",
+   "weak": [
+    "Stuttering short notes in bars 3, 5 and 6 clutter the call; bar 6 sinks just when it should rise.",
+    "Bar 3 stuffs two sixteenth Bs before the C, and bars 5-6 hop about; the clean reach is spoiled by chatter.",
+    "Bars 3, 5 and 6 stuff sixteenths into a cell that worked because it was plain.",
+    "Added sixteenths in bars 3, 5 and 6 clutter a tune whose strength was three plain notes.",
+    "Bars 3, 5 and 6 are cluttered with quick notes that smudge a cell whose strength was its plainness."
+   ],
+   "strong": [
+    "The first two bars and the F-E sigh in bar 7.",
+    "F5 falling into the long E5 still glows.",
+    "Opening cell and the F5-E5 in bar 7 still work.",
+    "The G to G# opening and the F5 to E5 lift.",
+    "C-F-E in bar 7, the cell finally let loose."
+   ],
+   "like": [],
+   "score": 9.6
+  },
+  {
+   "id": "9a",
+   "title": "You Held the Door",
+   "hum": 5.4,
+   "chill": 6.4,
+   "fought": 1,
+   "marks": "6/6 5/7 4/6 5/6 7/7",
+   "weak": [
+    "Bar 5 rushes into busy running figures that belong to another song and break the long-note spell.",
+    "Bar 5 breaks into patter, twice the same busy figure; the long line I was carrying is dropped and the breath with it.",
+    "Bar 5's circling sixteenth figure belongs to another song and breaks the long-note spell.",
+    "Bar 5 rattles two identical dotted figures through two chords; it sounds mechanical and spoils the way to bar 6.",
+    "Bar 5 suddenly chatters in dotted figures, twice, and breaks the long-breathed spell of the first four bars."
+   ],
+   "strong": [
+    "C then C#: one semitone carries the whole longing.",
+    "Db5 held three beats, melting through C to A.",
+    "F5 in bar 6 falling to a held Db5.",
+    "Db held almost a whole bar, melting to C and A.",
+    "C, C sharp, then the long D flat falling home."
+   ],
+   "like": [],
+   "score": 9.34
+  },
+  {
+   "id": "9c-careful",
+   "title": "Somebody Laughed Like You",
+   "hum": 5.6,
+   "chill": 6,
+   "fought": 0,
+   "marks": "5/6 7/6 5/6 6/6 5/6",
+   "weak": [
+    "Sits low and murky through bars 1 to 4; bar 7 leaps to Eb from nowhere, then drops to a dull close.",
+    "Bars 1 and 3 drop to C4, mumbling depth for this voice; bar 7's jump to Eb5 is followed by a clumsy fall.",
+    "Same G-G-F pickup four times over sagging long notes; bars 1 to 4 brood like a verse and never open up.",
+    "Bars 5 and 6 climb by the textbook, and the drop from Eb5 to a low Eb in bar 8 deflates.",
+    "Opens as recitation on repeated G; bar 7 crams a leap to E flat amid too many notes and bar 8 falls flat."
+   ],
+   "strong": [
+    "Bar 7's leap over the old motif surprises.",
+    "Bar 5 to 6 rises C, D, then leans on B.",
+    "Bar 7's leap to Eb5 finally breaks the repeated figure.",
+    "Db over Bbm6 in bar 3 darkens the repeat.",
+    "E natural in bar 4 glows after the D flat."
+   ],
+   "like": [],
+   "score": 9.2
+  },
+  {
+   "id": "7c-careful",
+   "title": "We Had No Curtains",
+   "hum": 5.4,
+   "chill": 6,
+   "fought": 0,
+   "marks": "5/6 5/6 6/6 5/6 6/6",
+   "weak": [
+    "Bar 8 packs a fussy turn before the final C#; the last line trips instead of landing.",
+    "Bars 7-8 tangle: G#-A, then a sixteenth-note turn on the way to C#; the landing deserved a straight road.",
+    "Bar 8 fidgets with sixteenths just when it should land; bars 3 and 4 change details without gaining anything.",
+    "Bar 8 crams a crooked turn, A, G#, B, before the last note; bar 7's G# to A feels fussy.",
+    "Bar 8 ends in a fiddly turn, and the low answers in bars 2, 4 and 6 are recitation, not melody."
+   ],
+   "strong": [
+    "The C natural in bar 5 still darkens the room.",
+    "C# sinks to C in bar 5; the light changes.",
+    "The same phrase darkens when C natural arrives in bar 5.",
+    "The C natural in bar 5, then E5 lifting out.",
+    "The whole phrase slipping into the minor colour at bar 5."
+   ],
+   "like": [],
+   "score": 9
+  },
+  {
+   "id": "8a",
+   "title": "Homesick",
+   "hum": 5.8,
+   "chill": 5,
+   "fought": 0,
+   "marks": "6/5 6/5 6/5 5/5 6/5",
+   "weak": [
+    "Bars 2 and 4 droop to low E and Eb and drain the energy; bar 8 just stops on F.",
+    "Bar 4 sinks to Eb4 where the voice has no colour; four sighs from the same D make bars 1 to 5 stand still.",
+    "Bar 3 repeats bar 1 exactly, bar 5 again; the low Eb in bar 4 sinks the line.",
+    "Bar 4 sinks to a low Eb with no energy, and bar 5 stops halfway; the middle sags badly.",
+    "Bar 5 leaves a hole and bar 8 sits on a low F: the F5 climax in bar 7 is never answered."
+   ],
+   "strong": [
+    "D to C sigh returns until it becomes Db.",
+    "Clear repeated sigh; D turning to Db hurts nicely.",
+    "Two-note sigh D-C turning to Db-C is instantly clear.",
+    "D to C, then Db to C: a simple, true sigh.",
+    "D to D flat over the same C, clean and sad."
+   ],
+   "like": [],
+   "score": 8.8
+  },
+  {
+   "id": "6b-bold",
+   "title": "Shoes in Your Hand",
+   "hum": 5.4,
+   "chill": 5.6,
+   "fought": 0,
+   "marks": "6/6 5/5 6/6 5/6 5/5",
+   "weak": [
+    "Bar 7 to 8 lands in E major with no way home; clever, but the ear leaves without the tune.",
+    "Bars 7-8 land in Emaj7, a foreign room; the chorus ends unresolved and the jump back to C feels like a cut.",
+    "Bars 5 to 7 drift from phrase to phrase, and the E major ending impresses more than it satisfies.",
+    "Ending on Emaj7 in bar 8 leaves the listener stranded; bars 3 to 6 give up the opening idea for wandering eighths.",
+    "Ends in E major with no road back; bars 3 and 4 are drifting filler and the chorus never comes home."
+   ],
+   "strong": [
+    "The opening call returning on G# in a new key.",
+    "G becomes G# over the augmented chord: small, exact ache.",
+    "Opening cell returns transformed, G sharp now sounding like home.",
+    "G to G# over the augmented chord aches.",
+    "Opening cell returns at the end, changed by its chord."
+   ],
+   "like": [],
+   "score": 8.76
+  },
+  {
+   "id": "8a-careful",
+   "title": "Homesick",
+   "hum": 5.2,
+   "chill": 5.2,
+   "fought": 0,
+   "marks": "5/5 5/5 6/6 4/5 6/5",
+   "weak": [
+    "Bar 8 leans on E before F and spoils the homecoming; bar 3's jump to E loosens the refrain.",
+    "Every odd bar has the same long-short sigh with a different tail; bar 8's E-F arrives low and weak after the F5.",
+    "The top note changes nearly every bar, so nothing becomes the hook; bar 4's Eb5 steals from bar 7's F5.",
+    "Bar 3 changes the opening note to E and bar 4 changes everything again, so nothing repeats enough to stick. Bar 8 is limp.",
+    "Every bar leans on the same long-short sigh; by bar 7 the F5 is just another one, and bar 8 lands weakly."
+   ],
+   "strong": [
+    "Bar 4 climbing to Eb pulls hard into the next chord.",
+    "Eb5 over F7 in bar 4 lifts the whole phrase.",
+    "Clear long-short sighs and a proper peak in bar 7.",
+    "Db to C over Bbm6 in bar 6.",
+    "The E flat in bar 4 opens a door."
+   ],
+   "like": [],
+   "score": 8.32
+  },
+  {
+   "id": "12b-bold",
+   "title": "Yes, Ma, I Ate",
+   "hum": 4.8,
+   "chill": 5.8,
+   "fought": 0,
+   "marks": "4/5 5/6 4/5 6/7 5/6",
+   "weak": [
+    "Bar 5 to 6 climbs into a half-diminished chord nobody will sing; bars 2 and 4 are only filler.",
+    "Bars 2 and 4 droop into low, shapeless endings; with every phrase starting after a rest, the chorus never takes the floor.",
+    "Clever chords, shy tune: bars 2 and 4 sag, and bar 5 is a scatter of notes.",
+    "Bar 5 wanders in small steps with no shape, so the climb to bar 6 is not earned. Bar 8 trails off.",
+    "Bar 5 is a scramble of seven notes, and bars 2 and 4 sink low without saying anything."
+   ],
+   "strong": [
+    "A, A#, Bb: the same phrase bruised in different colours.",
+    "A, A#, then Bb: one note changes its whole meaning.",
+    "Bar 6's E5 falling to a long D5 floats.",
+    "Same four notes, last one sinking: A, A#, then Bb over Gm6.",
+    "A, A sharp, B flat: one note changing its meaning."
+   ],
+   "like": [],
+   "score": 8.28
+  },
+  {
+   "id": "8a-bold",
+   "title": "Never Left",
+   "hum": 5,
+   "chill": 5.4,
+   "fought": 0,
+   "marks": "5/5 5/6 5/5 4/5 6/6",
+   "weak": [
+    "Bar 5 noodles around A and C with an offbeat start; the promise of bars 1 and 3 is dropped.",
+    "Bar 5 wanders in eighths after four clear sighs; bar 7 idles on C and D just when it should climb.",
+    "Bar 5 drops the motif for a rambling run, and bar 7 idles around C and D before the last note.",
+    "Bar 5 noodles, bar 7 circles C and D without deciding, and F5 in bar 8 arrives without preparation.",
+    "Bar 5 is a shapeless filler run, and bar 7 rocks between C and D instead of climbing to the F."
+   ],
+   "strong": [
+    "D sinking to C, then to C#, over the suspended chord.",
+    "D-C falling to C#, later Db: the same sigh, bruised.",
+    "D-C becoming D-C sharp in bar 3 is a neat turn.",
+    "D falling to C# in bar 3 is tender.",
+    "D holds while its answer sinks: C, C sharp, D flat."
+   ],
+   "like": [],
+   "score": 8.24
+  },
+  {
+   "id": "9c-bold",
+   "title": "Somebody Laughs Like You",
+   "hum": 4.8,
+   "chill": 5.6,
+   "fought": 0,
+   "marks": "5/5 5/6 5/6 4/5 5/6",
+   "weak": [
+    "Bars 3 to 5 change the rhythm every bar, so nothing settles; the return in bar 6 comes too late.",
+    "Bar 3 wanders and bar 5 sits down halfway; the opening returns only in bar 6, too late to be a hook.",
+    "Bars 3 to 5 wander without a second idea; bar 6 repeats the opening when it should be climbing.",
+    "Bars 3 to 5 have three different ideas and none stays; the return in bar 6 comes too late to matter.",
+    "Bars 3 to 5 wander from idea to idea; the opening comes back in bar 6 too late to feel like a hook."
+   ],
+   "strong": [
+    "E, Eb, D over the minor fourth chord at the end.",
+    "E5, Eb5, up from A to a floating D.",
+    "E5 to Eb5 to D5 across the last two bars.",
+    "E to Eb over Cm6, resolving to D.",
+    "E, E flat, then a long high D over home."
+   ],
+   "like": [],
+   "score": 8.16
+  },
+  {
+   "id": "ours-1",
+   "title": "Paper Sunday",
+   "hum": 5.6,
+   "chill": 4.2,
+   "fought": 0,
+   "marks": "5/4 5/4 6/4 6/4 6/5",
+   "weak": [
+    "The chromatic neighbour note C-B-C sounds like an old salon waltz; bars 7 and 8 wander down without a last word.",
+    "The C-B-C neighbour comes back in bars 1, 5 and 7 and turns into parlour music; bar 8 steps home politely.",
+    "Bars 7 and 8 trickle down the scale and let the tune out by the back door.",
+    "The chromatic neighbour in bars 1, 5 and 7 sounds like an old film tune; pretty and polite, never personal.",
+    "The neighbour-note figure sounds like an old parlour waltz squeezed into four; bar 8 trails off with no arrival."
+   ],
+   "strong": [
+    "Bar 3 to 4 climb to F and E.",
+    "Bar 6: Db5, silence, then the F5 above it.",
+    "The rocking C-B-C-A-D figure sticks at once.",
+    "The long climb to F5 and E5 in bars 3 and 4.",
+    "D flat jumping to F over the minor chord in bar 6."
+   ],
+   "like": [],
+   "score": 8.12
+  },
+  {
+   "id": "ours-3",
+   "title": "Yours, Still",
+   "hum": 4.6,
+   "chill": 5,
+   "fought": 0,
+   "marks": "5/6 4/4 5/5 5/5 4/5",
+   "weak": [
+    "Every line starts after a rest in the same slouch; bar 7 sinks to C# and the ending stays in the cellar.",
+    "Bar 7 to 8 creeps down to C#4 and D4 and dies in the cellar; the same late entry in nearly every bar tires.",
+    "Off-beat entry in nearly every bar gets monotonous; after the F5 in bar 5 it falls back to the opening and fades.",
+    "Every bar starts late with the same rhythm; by bar 6 it feels like an exercise. The A7 bars are stock minor sadness.",
+    "The same off-beat entry in nearly every bar over stock minor chords; bar 7 repeats the gesture and it goes grey."
+   ],
+   "strong": [
+    "The jump from E up to C has real melancholy.",
+    "C#5 opening into D and F, bars 4 to 5.",
+    "F-E-C-A has a real ache and a recognisable shape.",
+    "The sixth from E up to C sighs well.",
+    "D up to F and falling to E in bar 5."
+   ],
+   "like": [],
+   "score": 7.6
+  },
+  {
+   "id": "7c-bold",
+   "title": "No One to Hide",
+   "hum": 4.2,
+   "chill": 5.4,
+   "fought": 0,
+   "marks": "4/5 4/5 4/6 5/6 4/5",
+   "weak": [
+    "The key shift from bar 5 onward piles on too many turns; bar 8's C to C# feels like a trick.",
+    "Bar 2 stalls on G#4 and the tune changes key colour so often that by bar 6 I no longer know my home.",
+    "Too many keys and too many notes; the sixteenth turns in bars 2, 4 and 6 slip out of memory.",
+    "The move to C major in bars 5 to 7 loses the singer; bar 8 hurries home with too many notes.",
+    "Changes key colour so often that by bars 6 to 8 nobody can find the way home; the final C to C sharp feels bolted on."
+   ],
+   "strong": [
+    "C# sliding to C in bar 4 is tender.",
+    "C to C# in the last bar, sunlight returning.",
+    "C natural to C sharp in bar 8 brings the light back.",
+    "C# falling to C in bar 4, answered in bar 8.",
+    "C sharp fading to C in bar 4."
+   ],
+   "like": [],
+   "score": 7.44
+  },
+  {
+   "id": "12b",
+   "title": "Did You Eat",
+   "hum": 4.4,
+   "chill": 5,
+   "fought": 0,
+   "marks": "4/5 4/5 4/5 5/5 5/5",
+   "weak": [
+    "Bars 3 to 5 become a stream of notes with no shape; the opening motif is lost until bar 7.",
+    "Bars 3 and 4 ramble over busy chords without a shape; the voice searches and the listener has nothing to keep.",
+    "Every phrase starts late and stops short; bar 4 mumbles on Ab, and bar 7 returns to the opening just after the peak.",
+    "Bars 3 to 5 are a stream of eighths without a phrase to hold; the opening idea drowns before bar 6.",
+    "Bars 3 to 5 have too many notes and no breath; the F5 in bar 5 spends the height before bar 6."
+   ],
+   "strong": [
+    "Bb becoming B over G7 is a lovely small ache.",
+    "G5 leaning into F over Abm6, high and exposed.",
+    "Bb to B natural in bar 2, F5 to G5 later.",
+    "B natural over G7 in bar 2 turns the light.",
+    "The G5-F5 sigh over the A flat minor."
+   ],
+   "like": [],
+   "score": 7.4
+  },
+  {
+   "id": "ours-2",
+   "title": "Nobody Believed Me",
+   "hum": 5.6,
+   "chill": 3,
+   "fought": 0,
+   "marks": "6/4 5/2 6/3 5/3 6/3",
+   "weak": [
+    "Every two bars the same shape and the same gap; by bar 7 the sequence is predictable and the last G just parks.",
+    "Bars 1, 3, 5 and 7 are one sequence moved about; by bar 7 I know everything and nothing has happened to me.",
+    "Tidy sequence going up by the ruler; every answer is predictable by bar 4 and nothing hurts.",
+    "Bars 1, 3, 5 and 7 are one pattern moved about like a lounge exercise; too brisk and cheerful for late night.",
+    "A cheerful sequence moved up by step; after bar 3 I know bars 5 and 7 already, and nothing costs anything."
+   ],
+   "strong": [
+    "Syncopated drop to the fourth sticks; G# answer has charm.",
+    "Easy swing, good breaths, the G# answer smiles.",
+    "Bouncing question and answer, learned in one pass.",
+    "Clear question and answer, easy to follow.",
+    "Bounces and sticks; anyone sings it second time round."
+   ],
+   "like": [],
+   "score": 7.3999999999999995
+  },
+  {
+   "id": "12b-careful",
+   "title": "Did You Eat",
+   "hum": 4.4,
+   "chill": 4.4,
+   "fought": 0,
+   "marks": "4/4 4/4 4/4 4/4 6/6",
+   "weak": [
+    "The low, late little motif never takes off; bar 4 circles E and F and says nothing.",
+    "Bars 1 to 4 keep starting late on the same low D-E; bar 4 goes nowhere, and the chorus feels like a verse.",
+    "Timid pickup, short note, gap, again and again; bar 4 hangs around E and F and the energy dies.",
+    "Bar 4 mumbles around E and F, bar 3 climbs nowhere; the late entries make the whole tune sound hesitant.",
+    "Bars 4 and 5 wander in even half-beats; the simple cell gets lost just before the peak and bar 5 sounds like an exercise."
+   ],
+   "strong": [
+    "G turned to G# in bar 2.",
+    "E5 leaning into D over the darkening F minor.",
+    "G to G sharp in bar 2 is a good small colour.",
+    "G turning to G# over E7 in bar 2.",
+    "G becoming G sharp, then E-D left hanging over the minor chord."
+   ],
+   "like": [],
+   "score": 7.040000000000001
+  }
+ ],
+ "alike": [
+  {
+   "n": 14,
+   "song": "Over the Rainbow (Harold Arlen)",
+   "where": "Bar 3, C5 B4 G4 A4 (degrees 1-7-5-6): the same 4 pitches in a row as '-where over the' after the opening octave leap. Steps match for 4 notes only. The rhythm matches just in part (long, half as long, short, but then a held A4 where the original runs straight on up to 7 and 1), and the octave leap is missing. Bar 4 repeats the start but drops to F#4, which leaves the original. A weak echo, probably not noticed.",
+   "sure": false,
+   "id": "6b-bold"
+  },
+  {
+   "n": 9,
+   "song": "Moon River (Henry Mancini)",
+   "where": "Bar 6, G4 D5 C5 B4 (degrees 5-2-1-7): the same 4 pitches in a row as the opening 'Moon river, wi-'. Steps match for 4 notes only. The rhythm does not match: the original holds the first note long and passes quickly over the second, while here the first is a short pickup and the second is long. A weak echo, probably not noticed.",
+   "sure": false,
+   "id": "11c-careful"
+  }
+ ],
+ "general": [
+  "The best ones own a single gesture of three or four notes, repeat it exactly, and change one note while the harmony turns underneath, so the ear learns it at once and is then moved by the difference. The rest either fill the answering bars with scale runs and short notes or let the clever chords do the feeling while the melody only accompanies them. None is yet a great one: even the top five have a weak bar in the middle or an ending that does not match their opening.",
+  "The five have one gesture that a single breath can carry, and they repeat it while one note changes, so the ear holds on and the harmony does the hurting. They save the top of the voice for one place, around E5 to F5, prepare it by steps and then leave room for it to ring. The others either fill their bars with sixteenths and pickups that steal the breath, sink to notes below E4 where the voice has no colour, or keep one pattern going until nothing is at stake.",
+  "The best ones have one short cell you know after two bars, repeat it nearly unchanged, and let a single altered note or a chord change underneath do the emotional work. The rest either decorate that cell with sixteenths and wandering answers until it can't be sung back, or start late and low and never open up like a chorus. Many share the same tricks, the minor-fourth sigh and the semitone shift, so what decides it is whether the peak comes late, stands alone and is followed by a real landing; none of them is a great one yet.",
+  "The best ones have one tiny idea, three or four notes with a clear leap or step, and repeat it while a single note changes colour with the chord. They save their highest or strangest note for one moment in the second half and leave silence around it, where the others fill bars 3 to 5 with wandering eighths or sixteenths. Many of the rest have a lovely borrowed chord but no tune you could sing without it, and too many spoil bar 8 with extra notes instead of coming home.",
+  "The best ones have a single small shape you own after one hearing, and they change just one note of it while the chord turns underneath, so the chill comes out of the hook itself. The rest either have a lovely chord moment with a forgettable tune around it, or they lose their nerve in bars 4 to 6 and fill them with quick notes that belong to nothing. Endings are the common failure: too many climb beautifully and then mumble home in bar 8, and even my favourites would gain from a last bar as sure as their first."
+ ],
+ "missing": {
+  "writers": 0,
+  "cull": 0,
+  "mend": 0,
+  "final": 0,
+  "resemblance": false
+ }
+}
