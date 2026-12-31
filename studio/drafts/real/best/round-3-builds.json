@@ -1,0 +1,185 @@
+[
+ {
+  "title": "Come Home Wrong",
+  "versions": [
+   {
+    "tune": "-:.5 C4:.5 F4:.5 G4:.25 F4:.25 E4:1 C4:.5 C4:.5 | F#4:.75 E4:.25 F#4:.5 A4:2 A4:.5 | G4:.75 E4:.25 D4:.5 E4:1 D4:.5 C#4:.5 D4:.25 E4:.25 | F4:2.5 -:1.5",
+    "words": "old",
+    "words2": "old",
+    "idea": "as it was",
+    "mark": 5.85,
+    "best": 0,
+    "notes": [
+     "Fussy and wordy; wanders by step, too close to the verse, no single shape.",
+     "Wordy, close to verse chatter; the last run up to F helps, little space.",
+     "Real motif and good F landing, but bar three is wordy and chromatically fiddly.",
+     "Busy turning figures sound like more verse; only the last F creates any pull."
+    ]
+   },
+   {
+    "tune": "-:1 G4:1 G4:1 F4:.5 D4:.5 | Eb4:2.5 -:.5 C4:1 | A4:3 G4:.5 G4:.5 | F4:2.5 -:1.5",
+    "words": "you don't need a key / just lean on the door",
+    "words2": "you don't need a key / just lean on the door",
+    "idea": "The missing note: the build never sings E. 'Key' rests a half step below it (E flat), 'door' hangs a half step above it (F), and the hook's first note lands exactly between. One murmured phrase, one breath, then the only leap, a sixth up on 'lean': its A hangs loose over C/G until A7 arrives under it. From there A, G, F walk down and stop one step short; 'Come' is the next step.",
+    "mark": 6.925000000000001,
+    "best": 0,
+    "notes": [
+     "Repeated G, dark Eb, leap to A; bold, though the Eb feels slightly stranded.",
+     "Eb is a lovely ache; sixth up to A lifts; F leans into E.",
+     "Eb-C-A leap is striking; long A4 spends the hook's top note early.",
+     "Eb to A leap is memorable and F leans to E; long A4 pre-empts hook."
+    ]
+   },
+   {
+    "tune": "-:.5 A4:.5 A4:2 G4:.5 G4:.5 | F#4:2 -:1 Eb4:1 | D4:2 C#4:1.5 A3:.5 | D4:1.5 B3:1 -:1.5",
+    "words": "it sticks in the cold / so lean on the do~or",
+    "words2": "it sticks in the cold / so lean on the do~or",
+    "idea": "The whole weight sinks: the tune starts at its top, sticks there on one note, then gives way downwards (A, G, F sharp, E flat, D, C sharp) while the bass climbs towards it. It ends at the bottom on the leading note B, the door still shut. The hook then opens upwards in two equal fourths, B to E to A. No E is sung before the hook.",
+    "mark": 6.2250000000000005,
+    "best": 0,
+    "notes": [
+     "Lovely chromatic fall from A, but it sinks to B3 and loses lift.",
+     "Beautiful chromatic sigh, but it sinks; B asks for C more than E.",
+     "Chromatic slide sinks to B3; energy drains, and the hook starts from a hole.",
+     "Elegant chromatic descent, but it sinks; low B3 ending loses energy before the hook."
+    ]
+   },
+   {
+    "tune": "-:1.5 A3:.5 C4:1 C4:.5 D4:.5 | F#4:2.5 -:1 F#4:.5 | G4:4 | F4:2.5 -:1.5",
+    "words": "you don't need a key / just lea~n",
+    "words2": "you don't need a key / just lea~n",
+    "idea": "One slow climb and one word that really leans. The voice comes from below the verse, and 'key' is the surprise of light on F sharp. After the breath 'lean' holds one G while the chords turn under it: at home over C/G, a pulling seventh over A7. It gives way to F, which turns from the third of Dm7 into the seventh of G7, and only the hook's E lets it go. Eight notes; the door itself is left for the hook to name.",
+    "mark": 7.75,
+    "best": 4,
+    "notes": [
+     "Climbs from low A; F#, long G, then F leans straight into the hook's E.",
+     "Low start, one slow climb to F sharp, G, then F falls into E.",
+     "Plain climb A3 to F#, G; held F over G7 leans straight into E.",
+     "Slow climb F#, G, then F hanging as the seventh; falls straight into the hook's E."
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Older Now",
+  "versions": [
+   {
+    "tune": "G4:.5 E4:1 F#4:.25 G4:.25 A4:2 | E4:.5 F#4:.5 G4:1.5 E4:.25 D4:.25 B3:.5 -:.5 | E4:.25 F#4:.25 G4:.5 E4:.5 B4:1 G4:.5 A4:.5 -:.5 | G4:.5 B4:1 A4:1 -:1 D4:.5",
+    "words": "old",
+    "words2": "old",
+    "idea": "as it was",
+    "mark": 5.525,
+    "best": 0,
+    "notes": [
+     "Too many small notes; touches B early and crowds the hook's rhythm.",
+     "Too many small notes; touches B early and steals the hook's lift.",
+     "Lively and rising, but crowded; B4-A4 gives away the hook's closing cadence.",
+     "Fidgety short notes, no single gesture; uses up G and B before the hook."
+    ]
+   },
+   {
+    "tune": "E4:.5 A4:2.5 A4:.5 F#4:.5 | E4:3 -:1 | -:.5 E4:.5 A4:1 B4:1 A4:.5 E4:.5 | A4:2.5 -:1 D4:.5",
+    "words": "went first in the snow / and I walked in your steps / I'm",
+    "words2": "went first in the snow / and I walked in your steps / I'm",
+    "idea": "The missing note. The line goes round G4 on every side (E, F#, A, B) and never sings it, so the first note of the hook is the one the ear has been waiting for. 'First' and 'steps' are the same leap E4-A4: the small one lands exactly in the big one's footprint. 'Snow' lies still for three beats, then the breath. The opening 'You' is the D4 at the end of the verse.",
+    "mark": 7.4,
+    "best": 3,
+    "notes": [
+     "Fourth leap, long E, then climb to B; held A really wants G.",
+     "Singable arches, open held A; circles the verse's E, A, B a little.",
+     "Long suspended A4s, spacious, unlike the verse; second climb to B4 asks for D5.",
+     "Long held A, real space, climb to B4, suspended A4 begging for G. Own shape."
+    ]
+   },
+   {
+    "tune": "E4:1.5 C4:.5 D4:2 | -:1.5 A3:.5 B3:1.5 D4:.5 | E4:1.5 D4:.5 E4:1 B3:1 | A3:2.5 -:1 D4:.5",
+    "words": "broke the snow / two steps of mine to one of yours / I'm",
+    "words2": "broke the snow / two steps of mine to one of yours / I'm",
+    "idea": "The low one. After the high end of the verse the voice drops to the child's height and stays between A3 and E4. It climbs a little on 'two steps of mine' and sinks on 'one of yours' with E-B-A, the last three notes of the verse an octave lower. From the low A3 the way out is a ladder of fourths: A3 'yours', D4 'I'm', G4 'older', then D5 opens above it. The opening 'You' is the D4 at the end of the verse.",
+    "mark": 6.0249999999999995,
+    "best": 0,
+    "notes": [
+     "Low and calm, good contrast, but it sags; the hook arrives without being asked for.",
+     "Low and intimate, real contrast; A3, D, G opens well, but middle wanders.",
+     "Low and murmured; makes D5 feel high, but wanders and stops on A3.",
+     "Stays low and circles; hook lifts by contrast, but the build itself never builds."
+    ]
+   },
+   {
+    "tune": "A4:1.5 G4:.5 F#4:1.5 D4:.5 | E4:1.5 D4:.5 B3:2 | -:1 D4:.5 E4:.5 D4:2 | A4:2.5 -:1 D4:.5",
+    "words": "walked a-head a-cross the snow / and I called: wait / I'm",
+    "words2": "walked a-head a-cross the snow / and I called: wait / I'm",
+    "idea": "He walks away, the child calls. One long line goes down from A4 to B3 at walking pace and gets smaller, then a full beat of breath, a nearly spoken 'and I called', and a single leap of a fifth on 'wait'. That A4 hangs over the sus chord, unanswered, one step above the G4 the hook begins on. 'You walked' and 'called: wait' are the same fifth D4-A4, his and mine. The opening 'You' is the D4 at the end of the verse.",
+    "mark": 6.95,
+    "best": 1,
+    "notes": [
+     "Graceful fall, then a fifth up to A; the middle circles D and stalls.",
+     "Long falling sighs, a hush, then the leap to A; D pulls to G.",
+     "Clear falling phrases, good open A4; the middle sags around D4.",
+     "Clear falling phrases, then the A4 leap opens up; third bar stalls on D."
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Wait Up for Me",
+  "versions": [
+   {
+    "tune": "-:.5 D4:.5 F4:.5 D4:.5 G4:1.5 F4:.5 | D4:1 Bb3:.5 F4:1 -:1.5 | -:.5 Eb4:.5 G4:.5 F4:.5 E4:1.5 G4:.5 | Bb4:1 Eb4:.5 G4:1 -:1.5",
+    "words": "old",
+    "words2": "old",
+    "idea": "as it was",
+    "mark": 5.775,
+    "best": 0,
+    "notes": [
+     "Restless leaps, verse-like rhythm; the ending Bb Eb G scatters the tension.",
+     "Bouncy rhyme of bars two and four, but verse-like, and Bb comes early.",
+     "Restless arpeggios; the last bar jumps about and touches Bb4 before the hook.",
+     "Wordy and verse-like; Bb4 peak at the end steals the hook's leap."
+    ]
+   },
+   {
+    "tune": "-:1 Bb3:.5 D4:1 C4:1.5 | G4:1 Eb4:.5 D4:1 -:1.5 | -:.5 C4:.5 Eb4:1 E4:2 | G4:2.5 -:1.5",
+    "words": "you don't ask where, you hum / the coin drops soon",
+    "words2": "you don't ask when, you hum / my girl wakes soon",
+    "idea": "The missing note. The build never sings an F. The voice lifts on \"where\" like the question she does not ask, and Eb sinks to D for the hum. After the breath the same Eb goes the other way, up to E and over to G. E and G stand on both sides of the F, and the first note of the hook is that F. Ten notes instead of the old nineteen.",
+    "mark": 7.675,
+    "best": 3,
+    "notes": [
+     "Falling answer, then C, Eb, E, G climbs clearly; held G drops nicely to F.",
+     "C, Eb, E, G climbs with real tension; G settles down onto F.",
+     "C-Eb-E-G climb has real pull; held G hangs, then settles into F.",
+     "C, Eb, E climb skips over F to a hanging G; hook's F resolves it."
+    ]
+   },
+   {
+    "tune": "-:.5 G4:.5 Bb4:2 G4:1 | F4:1 F4:.5 D4:1 -:1.5 | Eb4:.5 G4:1 F4:.5 E4:2 | Eb4:1 C4:1.5 -:1.5",
+    "words": "you don't ask where, you hum / be-fore the coin drops through",
+    "words2": "you don't ask when, you hum / be-fore my girl wakes up",
+    "idea": "The coin falls. The line starts at its highest note on \"don't\" and sinks. After the breath it slides G, F, E, Eb and drops to a low C. From there the hook springs up C, F, C, a whole octave in two moves, so its long high note is the answer to the fall.",
+    "mark": 6.125,
+    "best": 0,
+    "notes": [
+     "Strong Bb opening and chromatic descent, but it peaks early and ends deflated.",
+     "Starts at the top and sags; ending on C drains the hook's lift.",
+     "E to Eb is lovely, but it peaks first and droops to C4.",
+     "High Bb comes too early; E natural is lovely, then the ending droops to C."
+    ]
+   },
+   {
+    "tune": "-:1 Bb3:.5 G4:1.5 F4:1 | D4:1 C4:.5 Bb3:1 -:1.5 | -:.5 Bb3:.5 C4:1 C4:.5 D4:1.5 | Eb4:2.5 -:1.5",
+    "words": "you don't ask where, you hum / be-fore the coin drops",
+    "words2": "you don't ask when, you hum / be-fore my girl wakes",
+    "idea": "The stair with the last step missing. One wide leap on \"don't\", then down to a low Bb where she hums. After the breath the voice climbs back slowly, Bb, C, D, Eb, and stops. The next step is F, the first note of the hook. The second half stays low, so the hook opens the room.",
+    "mark": 7.449999999999999,
+    "best": 1,
+    "notes": [
+     "Big sixth, then Bb C D Eb steps right up to F; middle slightly plain.",
+     "Bb, C, D, Eb step by step; the held Eb begs for F.",
+     "Patient stepwise climb from Bb3; held Eb steps up to F, though bars are plain.",
+     "Bb, C, D, Eb steps right up to the hook's F; slightly modest, low middle."
+    ]
+   }
+  ]
+ }
+]

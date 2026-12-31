@@ -1,0 +1,4 @@
+// node finish.mjs [BUILDS.json] : the three songs as they go into the page, with their words
+import { readFileSync, writeFileSync } from 'node:fs'; import { WORDS } from './words.mjs'; const here = f => new URL(f, import.meta.url), J = f => JSON.parse(readFileSync(f)), six = J(here('songs-six.json')), builds = process.argv[2] ? J(process.argv[2]) : [];
+const out = [['Come Home Wrong B', "a story, no key"], ['Older Now A'], ['Wait Up for Me A']].map(([t]) => { const w = six.find(x => x.title === t), { story, ...words } = WORDS[w.id], b = builds.find(x => x.id === w.id); return { ...w, title: w.title.slice(0, -2), ...(b ? { pre: { chords: w.pre.chords, tune: b.tune } } : {}), story, words: { ...words, ...(b ? { pre: b.words, pre2: b.words2 } : {}) } }; });
+writeFileSync(here('final.json'), JSON.stringify(out, null, 1)); console.log(out.map(w => w.title).join(', '));

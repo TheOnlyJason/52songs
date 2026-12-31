@@ -1,0 +1,20 @@
+[
+ {
+  "id": "come-home-wrong",
+  "tune": "-:1.5 A3:.5 C4:1 C4:.5 D4:.5 | F#4:2.5 -:1 F#4:.5 | G4:4 | F4:2.5 -:1.5",
+  "words": "You don't need a key, / just lean ~",
+  "words2": "You don't need a key, / just lean ~"
+ },
+ {
+  "id": "older-now",
+  "tune": "E4:.5 A4:2.5 A4:.5 F#4:.5 | E4:3 -:1 | -:.5 E4:.5 A4:1 B4:1 A4:.5 E4:.5 | A4:2.5 -:1 D4:.5",
+  "words": "went first in the snow, / and I walked in your steps. / I'm",
+  "words2": "went first in the snow, / and I walked in your steps. / I'm"
+ },
+ {
+  "id": "wait-up-for-me",
+  "tune": "-:1 Bb3:.5 D4:1 C4:1.5 | G4:1 Eb4:.5 D4:1 -:1.5 | -:.5 C4:.5 Eb4:1 E4:2 | G4:2.5 -:1.5",
+  "words": "You don't ask where, you hum. / The coin drops soon.",
+  "words2": "You don't ask when, you hum. / My girl wakes soon."
+ }
+]

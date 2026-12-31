@@ -8,6 +8,9 @@ import { SEEDS } from '../../src/rack/seeds.js';
 import { STYLES, build, line, styleOf } from '../../src/rack/styles.js';
 import { DRUMS, VOICES } from '../../src/rack/voices.js';
 import { sounding } from '../../src/score.js';
+import { build as arranged } from '../../src/arrange/build.js';
+import { best } from '../../src/arrange/cast.js';
+import { plan } from '../../src/arrange/forms.js';
 import { parseKey } from '../../src/theory.js';
 import { BAND_LEVELS } from '../../src/fresh/band-levels.js';
 import { BANDS } from '../../src/fresh/bands.js';
@@ -56,6 +59,14 @@ test('a tune in another shape: every bar is whole, what runs up to the hook also
 test('songs in a row do not all begin on the one and rise in bar 7', () => {
   let bar7 = 0, one = 0, n = 0; for (let salt = 1; salt < 5; salt++) { const had = []; for (let i = 0; i < 26; i++) { const m = mark(another(styleOf(ids[(i * 5 + salt) % ids.length]), had, (i * 104729 + 17) * salt)); had.push(m); n++; const [peak, start] = m.shape.split(' '); if (peak === '7') bar7++; if (start === 'on') one++; } }
   assert.ok(bar7 / n < 0.4, `bar 7 in ${bar7} of ${n}`); assert.ok(one / n < 0.5, `on the one in ${one} of ${n}`);
+});
+test('a song written as a story is laid out as it was written: its bridge, every note and every word, and its last word last', () => {
+  const songs = wholes().filter(w => w.story); assert.ok(songs.length >= 3); for (const w of songs) for (const recent of [undefined, ['one song before']]) {
+    const p = M.prepare(build({ style: w.style, own: wholeOf(w), title: w.title, week: 'ostory01' })), b = best(p), q = M.prepare(M.checked(arranged(p, plan(p, { take: [b.from, b.to], ...(recent ? { recent } : {}) })))), lead = q.tracks.find(t => t.role === 'lead').id, two = w.story === 'story';
+    assert.deepEqual(q.sections.map(s => s.name.replace(/ \d$/, '')), ['Intro', 'Verse', ...(two ? ['Pre-Chorus'] : []), 'Chorus', 'Verse', 'Pre-Chorus', 'Chorus', 'Bridge', 'Chorus'], w.title);
+    const said = q.sections.map(s => sounding(q, lead, s.t, s.t + s.len - 0.01).filter(h => h.t >= s.t - 0.01).map(h => h.m.w).join(' ')), text = k => w.words[k].replaceAll(' / ', ' ').replace(/-(?=\S)/g, '- '); assert.deepEqual(said, ['', text('verse'), ...(two ? [text('pre')] : []), text('hook'), text('verse2'), text('pre2'), text('hook'), text('bridge'), text('last')], w.title);
+  }
+  for (const w of songs) for (const meter of ['3/4', '6/8', '12/8']) assert.ok(build({ style: w.style, own: wholeOf(w), meter, week: 'ostory02' }).patterns.length, `${w.title} ${meter}`);
 });
 test('two songs that are one tune in two keys are told apart from others', () => { const [a, b] = ['synthwave', 'drill'].map((id, i) => mark(fresh(styleOf(id), 3, { turn: [1, 0][i], asWritten: true }))); assert.ok(a.fours.some(x => b.fours.includes(x))); });
 test('the same number makes the same song', () => { for (const id of ids) assert.deepEqual(fresh(styleOf(id), 4711), fresh(styleOf(id), 4711)); });
