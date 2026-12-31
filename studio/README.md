@@ -209,7 +209,9 @@ engine has loaded, then every half second to take new events. The engine compare
 difference; in a file that would cut off the first notes or change the speed after a hold-up, so `clock-worklet.js` gives it the time that
 has been computed instead. At every stop the page waits until the engine has read what was sent (`heard()`): Safari would go on with the
 time first and play everything half a second late. A browser without `OfflineAudioContext.suspend` (Firefox; `STOPS` in `engine.js`) plays
-the song through once, unheard, and `tape-worklet.js` keeps it; that takes as long as the song.
+the song through once, unheard, and `tape-worklet.js` keeps it; that takes as long as the song. A song of more than 24 instruments is
+computed one piece after the other, whoever asks for it (`inLine` in `render.js`): seven engines with a whole orchestra in each took 6.4 GB.
+More than 15 instruments apart take several runs; the first gives the mix, the others play only their own instruments (`alone`).
 
 Live playback has a set of groups in the engine (a `Session`). Every start, stop and jump fades the old set out and opens a new one; edits
 made while the song plays go on in the same set. The main mixer belongs to the engine, not to a set (`outlet()`): it replaces what is on the

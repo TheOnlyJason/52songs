@@ -12,6 +12,8 @@ Listens to the hook and a verse, every instrument apart, says in plain sentences
 
 6. `survey.js` puts six seconds of every section one after the other (`medley`), renders them in one go and compares: sections of one kind that differ by more than 2.5 dB (the last hook may be 4.5 dB louder), and any section more than 1.2 dB above the loudest hook (`JUMP`). The pieces agree with the whole song to about 0.5 dB. A hook that is too soft makes others look too loud: then only the hook is raised.
 
+All of it is rendered at once, but of a song with more than 24 instruments one piece after the other (`inLine` in `src/render.js`): a piece that waits says 0 now and then, and `patient` gives it 90 seconds from each 0 on, 20 once it sounds.
+
 Everything but the rendering happens in `worker.js`. `index.js` is the panel, `chart.js` the picture.
 
 `check(project, {notes, signal, on, render, fixes})` gives `{found, vitals, heard, mend(), close()}`. `mend()` works through all findings, each on top of the last, and has the result heard again.

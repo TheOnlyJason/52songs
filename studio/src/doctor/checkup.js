@@ -17,10 +17,10 @@ const buffers = parts => [parts.mix, ...Object.values(parts.tracks)].flat().map(
 const again = async (go, signal) => { try { return await go(); } catch (e) { if (signal?.aborted || e.name === 'AbortError' || e.name === 'NotSupportedError') throw e; return go(); } };
 
 const STILL = 20000, QUEUE = 90000;
-/** nobody should wait for an engine that has stopped; before its first word a call may be waiting for a free core */
+/** nobody should wait for an engine that has stopped; before its first sound, while it says 0, a call may be waiting for a free core or for its turn */
 export const patient = (render, signal, still = STILL) => (p, o = {}) => again(() => new Promise((ok, bad) => {
-  const c = new AbortController(); let timer; const over = () => { clearTimeout(timer); signal?.removeEventListener('abort', stop); }, stop = () => { over(); c.abort(); bad(new DOMException('cancelled', 'AbortError')); }, beat = (most = still) => { clearTimeout(timer); timer = setTimeout(() => { over(); c.abort(); bad(new Error('the engine stood still')); }, most); };
-  if (signal?.aborted) return stop(); signal?.addEventListener('abort', stop); beat(still === STILL ? QUEUE : still); render(p, { ...o, signal: c.signal, onProgress: x => { if (c.signal.aborted) return; beat(); o.onProgress?.(x); } }).then(v => { over(); ok(v); }, e => { over(); bad(e); });
+  const c = new AbortController(); let timer; const over = () => { clearTimeout(timer); signal?.removeEventListener('abort', stop); }, stop = () => { over(); c.abort(); bad(new DOMException('cancelled', 'AbortError')); }, beat = x => { const most = !x && still === STILL ? QUEUE : still; clearTimeout(timer); timer = setTimeout(() => { over(); c.abort(); bad(new Error('the engine stood still')); }, most); };
+  if (signal?.aborted) return stop(); signal?.addEventListener('abort', stop); beat(0); render(p, { ...o, signal: c.signal, onProgress: x => { if (c.signal.aborted) return; beat(x); o.onProgress?.(x); } }).then(v => { over(); ok(v); }, e => { over(); bad(e); });
 }), signal);
 
 /** What somebody has drawn as a volume curve is meant: a fade is no part that is too quiet */

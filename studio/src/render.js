@@ -8,12 +8,25 @@ const frame = s => Math.round(s * RATE / 128) * 128;
 const engineIn = async (ctx, more) => { await comeIn(() => ctx.audioWorklet.addModule(new URL('./clock-worklet.js', import.meta.url))); return Engine.create(ctx, { ...more, live: false }); };
 const time = s => 1.7e9 + 2208988800 + s;
 
+// Every render has an engine of its own with all the recordings of the song in it, and up to 32 channels of sound. What Mix it begins at once took 6.4 GB with 44 instruments, and in the end it gave up. So a song that large is computed one piece after the other
+const LARGE = 24, SIGN = 5000;
+let line = Promise.resolve();
+/** onProgress(0) now and then while a render waits for its turn */
+async function inLine(project, { onProgress = () => {}, signal }, go) {
+  if (project.tracks.length <= LARGE) return go(); const before = line, sign = setInterval(() => onProgress(0), SIGN); let over; line = new Promise(r => { over = r; });
+  try {
+    await new Promise((ok, no) => { const stop = () => no(new DOMException('cancelled', 'AbortError')); if (signal?.aborted) return stop(); signal?.addEventListener('abort', stop, { once: true }); before.then(ok); });
+    clearInterval(sign); return await go();
+  } finally { clearInterval(sign); before.then(over); }
+}
+
 /**
  * The song as it sounds, start to last echo: {left, right, rate}. onProgress(0..1).
  * The offline context stops every few milliseconds of sound (LOADING seconds at most) until the engine has loaded, then every half second to take new events.
  * A browser that cannot do that (Firefox) has to play the song through: onSlow(seconds) tells how long that takes.
  */
-export async function renderSong(project, { onProgress = () => {}, onSlow = () => {}, signal } = {}) {
+export const renderSong = (project, how = {}) => inLine(project, how, () => wholeSong(project, how));
+async function wholeSong(project, { onProgress = () => {}, onSlow = () => {}, signal }) {
   const c = compile(project), secs = c.end * c.spb + 6, stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); }; if (!STOPS) return record(project, c, secs, { onProgress, onSlow, stop });
   return offline(project, c, secs, { signal, onProgress, stop, read: (channel, from) => trim(channel(0), channel(1), from) });
 }
@@ -77,16 +90,22 @@ class Apart extends Session {
   }
 }
 export const MOST = 15;   // instruments in one go: browsers compute at most 32 channels
+/** The first run gives the mix, so any other one plays only its own instruments. When they step back for others, and which knobs follow others, stands in the compiled song */
+function alone(p, c, ids) {
+  const own = new Set(ids), rows = new Set(p.tracks.map(t => t.id)), stays = x => own.has(x.track) || !rows.has(x.track), patterns = p.patterns.filter(q => own.has(q.track)), there = new Set(patterns.map(q => q.id)), solo = p.tracks.some(t => t.solo);
+  return [{ ...p, tracks: p.tracks.filter(t => own.has(t.id)).map(t => solo && !t.solo ? { ...t, mute: true } : t), patterns, clips: p.clips.filter(k => there.has(k.p)) }, { ...c, notes: c.notes.filter(stays), insts: c.insts.filter(stays), dips: c.dips.filter(stays), ...(c.lines ? { lines: c.lines.filter(stays) } : {}) }];
+}
 /**
  * A stretch of the song (beats) with every instrument apart: {rate, from, to, mix: [left, right], tracks: {id: [left, right]}}, Float32Arrays that begin at `from` and end `tail` seconds after `to`.
  * tracks: which ones (all). More than MOST take several runs. Muted ones are silent. aside: tracks that are heard apart only and are not in the mix (another version of an instrument, to compare). whole: true gives {whole: [left, right]} as well, the mix with its effects but before its level and before Sonic Pi's output stage with its filters and limiter; for at most 14 tracks. Not in a browser without STOPS (Firefox): rejects with name 'NotSupportedError'.
  */
-export async function renderParts(project, { from = 0, to, tracks, aside, whole = false, tail = 1, onProgress = () => {}, signal } = {}) {
+export const renderParts = (project, how = {}) => inLine(project, how, () => stretch(project, how));
+async function stretch(project, { from = 0, to, tracks, aside, whole = false, tail = 1, onProgress = () => {}, signal }) {
   if (!STOPS) throw new DOMException('this browser cannot compute instruments apart', 'NotSupportedError'); const stop = () => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); };
   const all = tracks || project.tracks.map(t => t.id), c = compile(project, { from, to, chase: true }), end = to ?? c.end, n = Math.round((end - from) * c.spb * RATE + tail * RATE), out = { rate: RATE, from, to: end, mix: null, tracks: {} }, more = whole ? 2 : 0, runs = Math.max(Math.ceil(all.length / MOST), 1);
   for (let r = 0; r < runs; r++) {
     const apart = all.slice(r * MOST, (r + 1) * MOST), make = class extends Apart { get apart() { return apart; } get aside() { return aside; } get whole() { return whole; } };
-    await offline(project, c, n / RATE, { outs: 2 + 2 * apart.length + more, make, signal, stop, onProgress: x => onProgress((r + x) / runs), read: (channel, a) => {
+    await offline(...(r && !apart.includes(SHARED) ? alone(project, c, apart) : [project, c]), n / RATE, { outs: 2 + 2 * apart.length + more, make, signal, stop, onProgress: x => onProgress((r + x) / runs), read: (channel, a) => {
       const cut = k => channel(k).slice(a, a + n); out.mix ||= [cut(0), cut(1)]; if (whole) out.whole ||= [cut(2), cut(3)]; apart.forEach((id, k) => { out.tracks[id] = [cut(2 + more + 2 * k), cut(3 + more + 2 * k)]; });
     } });
   }

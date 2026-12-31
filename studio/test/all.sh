@@ -11,4 +11,4 @@ one() {
   s=$SECONDS; eval "timeout ${TIMEOUT:-300} $c" > $L/$n.log 2>&1; e=$?; if [ $e = 0 ]; then echo "ok   $n ($((SECONDS - s)) s)"; else echo "FAIL $n (code $e, $((SECONDS - s)) s): $(grep -m3 -E '^ *(FAIL|not ok)' $L/$n.log | tr '\n' ' ' | cut -c1-400)"; fi
 }
 export -f one; export UI L; LIST=$(printf '%s\n' $ALL | awk '!a[$0]++' | awk -v part="${PART:-1/1}" 'BEGIN { split(part, p, "/") } NR % p[2] == p[1] % p[2]'); LAST=$(grep -xF -f <(printf '%s\n' $QUIET) <<< "$LIST")
-{ grep -vxF -f <(printf '%s\n' $QUIET) <<< "$LIST" | SLACK=$([ "${JOBS:-3}" -gt 1 ] && echo 3 || echo 1) xargs -r -P "${JOBS:-3}" -I{} bash -c 'one {}'; xargs -r -I{} bash -c 'one {}' <<< "$LAST"; } | tee $L/summary.txt & wait $!; ! grep -q ^FAIL $L/summary.txt
+{ grep -vxF -f <(printf '%s\n' $QUIET) <<< "$LIST" | SLACK=${SLACK:-$([ "${JOBS:-3}" -gt 1 ] && echo 3 || echo 1)} xargs -r -P "${JOBS:-3}" -I{} bash -c 'one {}'; xargs -r -I{} bash -c 'one {}' <<< "$LAST"; } | tee $L/summary.txt & wait $!; ! grep -q ^FAIL $L/summary.txt

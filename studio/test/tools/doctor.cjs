@@ -27,10 +27,11 @@ const still = async () => {
   const t = await start({ width: 1366, height: 800, claude: true }), { page } = t; const r = await page.evaluate(async () => {
     const [{ patient, check }, { renderParts }, { build }, { prepare }] = await Promise.all(['./doctor/checkup.js', './render.js', './rack/styles.js', './model.js'].map(m => import(m))), out = {}; let n = 0, cut = 0; const stuck = (p, { signal }) => { n++; signal.addEventListener('abort', () => cut++); return new Promise(() => {}); };
     out.gives = await patient(stuck, null, 100)({}).catch(e => e.message); out.tried = [n, cut]; const c = new AbortController(), go = patient(stuck, c.signal, 5000)({}).catch(e => e.name); c.abort(); out.stop = await go;
+    const { setTimeout: real } = window; let asked = 0; window.setTimeout = (f, ms, ...a) => real(f, ms / 100, ...a); const inLine = (p, o) => { asked++; o.onProgress(0); return new Promise(ok => real(() => ok('came'), 500)); }; out.waits = [await patient(inLine)({}).catch(e => e.message), asked]; window.setTimeout = real;
     const p = prepare(build({ style: 'drill', week: 'oabcdefg' })); let first = true; const late = (q, o) => first ? (first = false, new Promise(() => {})) : renderParts(q, o); const r = await check(p, { render: late, still: 6000, fixes: false, sections: false, glance: false }); out.done = r.vitals.length;
     const loud = await check({ ...p, mix: { vol: 2 } }, { fixes: false, sections: false }); out.peak = loud.vitals.find(v => v.id === 'peak'); return out;
   });
-  ok(r.gives === 'the engine stood still' && r.tried.join() === '2,2' && r.stop === 'AbortError' && r.done > 3, `an engine that stands still is tried once more, then given up (${JSON.stringify(r)})`); ok(r.peak && !r.peak.ok, `a peak above 0 dB is said (${r.peak?.value})`); ok(!t.errors.length, `no errors (${t.errors.slice(0, 2)})`); await t.close();
+  ok(r.gives === 'the engine stood still' && r.tried.join() === '2,2' && r.stop === 'AbortError' && r.done > 3, `an engine that stands still is tried once more, then given up (${JSON.stringify(r)})`); ok(r.waits.join() === 'came,1', `one that waits for its turn is not given up after 20 seconds (${r.waits})`); ok(r.peak && !r.peak.ok, `a peak above 0 dB is said (${r.peak?.value})`); ok(!t.errors.length, `no errors (${t.errors.slice(0, 2)})`); await t.close();
 };
 const odd = async () => {
   const t = await open({}), { page } = t; const r = await page.evaluate(async () => {
