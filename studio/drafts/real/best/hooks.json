@@ -1,0 +1,32 @@
+[
+ {
+  "id": "Older Now",
+  "title": "Older Now",
+  "key": "G major",
+  "bpm": 62,
+  "chords": "G | Em7 | Bm7 | E7 | Cmaj7 | Cm9 | Am7 D9 | D7sus4",
+  "hook": "G4:.75 F#4:.25 D5:2 -:.5 B4:.5 | A4:1 G4:2 -:.5 D4:.5 | G4:.75 F#4:.25 D5:2 -:.5 B4:.5 | A4:1 G#4:2 -:.5 E4:.5 | G4:.75 F#4:.25 D5:2 -:1 | G4:.75 F4:.25 Eb5:2 -:1 | G4:.75 F#4:.25 E5:2.5 -:.5 | B4:1 A4:2 -:1",
+  "idea": "THE SENTENCE THAT RUNS INTO ITS OWN BEGINNING. Bars 2 and 4 become one slow three-note sigh, B A G, then B A G sharp: the same words' worth of notes, the last one a half step brighter. That is a small forecast of the great D, E flat, E. No low E and no dip before the G sharp any more. Bar 8 starts the same sigh a third time, \"I'll grow\", B A, and stops: a whole beat of silence. The missing G is the first note of bar 1, and the missing word is its first word: \"I'll grow / old-er now\". So the round has no seam, and the leap to D completes a sentence. For this, bar 8 stays on D7sus4 and the G chord waits for bar 1; the pickup \"I'm\" is sung only the first time. Checker: the only remark is on the F in bar 6, which is the untouched original.",
+  "words": "(I'm) older now than you'll be / I'm older now, your coat's small / I'm older now... older now... / you stay young. I'll grow... / older now than you'll be (the very last time, end on a long G4: \"old\")"
+ },
+ {
+  "id": "Wait Up for Me",
+  "title": "Wait Up for Me",
+  "key": "C major",
+  "bpm": 80,
+  "chords": "C | Fm6 | C/E | A7 | Dm7 | Em7 | Fmaj7 G7sus4 | C",
+  "hook": "G4:.5 D5:1.5 C5:.5 A4:1 -:.5 | G4:.5 D5:1.5 C5:.5 Ab4:1 -:.5 | -:3 A4:.5 D5:.5 | C#5:3 -:1 | G4:.5 D5:1.5 C5:.5 A4:1 -:.5 | G4:.5 D5:1.5 C5:.5 B4:1 -:.5 | G4:1 D5:2 F5:1 | E5:3 -:1",
+  "idea": "Bar 3 is left empty for three beats after the dark A flat: the singer keeps you waiting. 'I'll be' then slips in at the very end of the bar, and 'late' falls on the downbeat of bar 4 as a long C sharp, exactly where the chord turns to A7. The original three notes A, D, C sharp stay; only the chatter before them is gone, so the turn and the returning leap come out of silence.",
+  "words": "Wait up for me, wait up for me, / (nobody sings) I'll be late. / Wait up for me, so much to say, / let me be late."
+ },
+ {
+  "id": "Come Home Wrong",
+  "title": "Come Home Wrong",
+  "key": "C major",
+  "bpm": 66,
+  "chords": "C | E7 | Am7 | Fmaj7 | Dm7 G7 | Gm7 C7 | Fmaj7 | Fm6 C",
+  "hook": "E4:.75 A4:.75 G4:1.5 -:1 | E4:.75 A4:.75 G#4:1.5 -:1 | E4:.75 A4:.75 C5:1.5 G4:1 | A4:2.5 -:1.5 | D4:.75 A4:.75 B4:1.5 -:1 | D4:.75 A4:.75 Bb4:2 -:.5 | C5:.75 F5:.75 E5:2.5 | G#4:1 G4:2 -:1",
+  "idea": "The three-note call comes back, and this time the bend goes down. At the start G was bent up to G sharp; here B sinks to B flat, on \"light\". The reach now starts a step lower and is wider, and its last note lands above the A instead of falling back. The B flat is held longer into C7 with only a short breath, so C, F, E is the release it has been asking for. Six notes replace twelve. The pickups at the end of bars 4 and 8 are gone.",
+  "words": "Come home late. Come home wrong. Come home out of luck. / Same old door. Same old light. Come home wrong, come home."
+ }
+]
