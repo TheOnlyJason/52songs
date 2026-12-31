@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { DENSE, dense, full, loose, small } from '../../src/dense.js';
+import { DENSE, dense, full, handOver, handedOver, loose, small } from '../../src/dense.js';
 
 const songs = fs.readdirSync(new URL('../../songs/', import.meta.url)).filter(f => /^w\d+\.json$/.test(f)).map(f => fs.readFileSync(new URL(`../../songs/${f}`, import.meta.url), 'utf8')); let seed = 7; const chance = n => (seed = seed * 48271 % 2147483647) % n;
 const text = (n, letters) => Array.from({ length: n }, () => letters[chance(letters.length)]).join('');
@@ -12,3 +12,4 @@ test('a long song needs less than half the room, a short one goes as it is', () 
   for (const d of [{ v: 1, f: 5, project: '{"a":1}' }, { v: 1, f: 5, project: '' }, { v: 1 }]) { assert.equal(dense(d), d); assert.equal(loose(d), d); } for (const d of [null, undefined]) assert.equal(loose(d), d);
 });
 test('what cannot be unpacked stays as it is, to be kept', () => { for (const project of ['lzw:%%%', 'lzw:////////////']) { const d = { v: 1, f: DENSE, project }; assert.equal(loose(d), d); } });
+test('a page hands a long song over packed, a short one as it is', () => { const short = JSON.parse(songs[0]), long = { ...short, more: 'xyz'.repeat(90000) }; assert.equal(handOver(short), short); assert.equal(handedOver(short), short); assert.equal(handedOver(null), null); assert.equal(typeof handOver(long), 'string'); assert.deepEqual(handedOver(handOver(long)), long); });

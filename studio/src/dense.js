@@ -29,3 +29,7 @@ export function full(letters) {
 export const dense = d => d.project?.length > PLAIN ? { ...d, f: Math.max(d.f || 0, DENSE), project: MARK + small(d.project) } : d;
 /** and on its way back. What cannot be unpacked stays as it is: the store says that it cannot be read, and keeps it */
 export const loose = d => { try { return d?.project?.startsWith?.(MARK) ? { ...d, project: full(d.project.slice(MARK.length)) } : d; } catch { return d; } };
+
+/** a song on its way from this page to its next version, which gets 256 KiB at most as well */
+export const handOver = p => { const text = JSON.stringify(p); return text.length > PLAIN ? MARK + small(text) : p; };
+export const handedOver = h => typeof h === 'string' ? JSON.parse(loose({ project: h }).project) : h;
