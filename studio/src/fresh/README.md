@@ -23,6 +23,8 @@ What ten songs in a row have in common no single song shows. `mark().shape` hold
 
 The 48 written tunes were alike in just this (36 have their summit in bar 7, 37 begin on the one), so 38 of them stand in the pool in other shapes as well: `shape-list.js`, written by `drafts/real/shapes/install.mjs`. Most are the same tune with a run-up before the bar line; `shaped()` puts it at the end of the build, the verse and the bridge too. Who had one shape has had the tune. The first song of a style may be such a shape or a whole song; with no song before it at all it begins like the written tune, for the start page plays its first seconds from a file. Which shapes lost against their tune, and why: `drafts/real/shapes/FINDINGS.md`.
 
+A song can be written as a story, with its words: `story` (`story2`: the build only comes after the second verse) and `words`, a syllable for every note in each part (`~` holds the one before, a stroke begins a line; the tests count them). `styles.js` puts the syllables on the notes, so they stand on the page Words and can be sung or replaced, and the Arranger lays the song out as it was written: intro, verses, builds, choruses, bridge, last chorus, no fill, no ringing chord, no second voice that nobody wrote. Three songs are made like this; how they were found: `drafts/real/best/FINDINGS.md`. All songs are put into `songs.js` by `bash drafts/real/whole/install-all.sh`.
+
 Two songs are taken for one when four bars of a tune, in the second verse too, have the same steps and rhythm, in whatever key (`mark().fours`).
 
 ## Bands and modes

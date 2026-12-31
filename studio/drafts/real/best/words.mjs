@@ -1,0 +1,21 @@
+// the words of the three songs, a syllable for every note, a stroke for every new line; the builds are put in by finish.mjs
+export const WORDS = {
+  'come-home-wrong': { story: 'story2',
+    verse: "There's soup on the stove, / I made too much a-gain, / the ra-di-o's low. / The step is still loose, / I nev-er got it fixed, / go eas-y in the snow.",
+    verse2: "A car's at the gate, / it's been there since the news, / the head-lights are off. / There's snow on the roof / and none a-cross the hood, / I'm look-ing for my shoes.",
+    hook: 'Come home late. / Come home wrong. / Come home out of luck. / Same old door. / Same old light. / Come home wrong, / come home.',
+    last: 'Come home late. / Come home wrong. / Come home out of luck. / Same old door. / Same old light. / Come home wrong. / Come on in.',
+    bridge: "I sat at that gate, / my hands on the wheel, / and count-ed the win-dows, / and drove round a-gain. / My moth-er came out / in her slip-pers and coat / and knocked on the glass, / and she said:" },
+  'older-now': { story: 'story2',
+    verse: "Your coat was on the kitch-en door, / I put it on and lost my hands. / You knelt down and rolled the sleeves, / two turns left, / two turns right. / I'm",
+    verse2: "Be-side that door, the pen-cil lines, / with yours a hand a-bove my own. / One spring mine went o-ver yours. / Dad put down the pen-cil. / You",
+    hook: "old-er now than you'll be, / I'm old-er now, your coat's small, / I'm old-er now, / old-er now, / you stay young. / I'll grow",
+    last: "old-er now than you'll be, / I'm old-er now, your coat's small, / I'm old-er now, / old-er now, / you stay young, / I'll grow old.",
+    bridge: "My girl holds up a pho-to-graph, / your coat, the snow, the gar-den gate, / and says: who is that lit-tle boy? / I say: that's my big broth-er. / I'm" },
+  'wait-up-for-me': { story: 'story',
+    verse: "Last bus is gone, I'm at the phone, / one coin, and rain in my shoe. / You leave the light on by the stove, / I hear the tap and you.",
+    verse2: "Ten years have gone, I'm in the car, / my girl's a-sleep in my coat. / You leave the light on, and the soup / sits on the stove for two.",
+    hook: "Wait up for me, / wait up for me, / I'll be late. / Wait up for me, / so much to say, / let me be late.",
+    last: "Wait up for me, / wait up for me, / I'll be late. / Wait up for me, / so much to say. / I'm still a-wake.",
+    bridge: "Now it's my kitch-en, and my light, / I run the tap, I hum like you, / then my girl calls, it's past mid-night: / last bus is gone, rain in her shoe." },
+};

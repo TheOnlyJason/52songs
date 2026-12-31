@@ -1,0 +1,46 @@
+[
+ {
+  "writer": 1,
+  "hook": "Older Now",
+  "style": "ballad",
+  "line": "Somebody outlives the one they looked up to. The coat, the age, the photograph. G, then G sharp: the answers sigh \"B A G\", \"B A G sharp\"; the leaps grow D, D, D, E flat, E; bar 8 breaks off on \"I'll grow\" and the missing word \"old\" is the first word of the next round. In the very last hook that word comes home: a long G4, quiet.",
+  "band": "your own (`players`): one piano (real-grand) opens (`opens`), written note by note, near and plain; a cello that answers low; an upright bass that comes only in the second verse and the hooks. No pad, no second voice. No drums until the last hook, and there only a few."
+ },
+ {
+  "writer": 2,
+  "hook": "Older Now",
+  "style": "ballad",
+  "line": "Somebody outlives the one they looked up to. The coat, the age, the photograph. G, then G sharp: the answers sigh \"B A G\", \"B A G sharp\"; the leaps grow D, D, D, E flat, E; bar 8 breaks off on \"I'll grow\" and the missing word \"old\" is the first word of the next round. In the very last hook that word comes home: a long G4, quiet.",
+  "band": "your own: a nylon guitar opens, picked, written note by note; hummed voices (real-oohs) that come first in the second half of the hook; a round bass (subRound); slow strings only from the second hook feeling on (use `last`); soft brushes from the first hook."
+ },
+ {
+  "writer": 3,
+  "hook": "Wait Up for Me",
+  "up": -2,
+  "style": "rnb",
+  "line": "Somebody on the way home, late, on the phone to the one who waits, in a kitchen with a light on. Bar 3 is EMPTY for the voice for three beats: the singer keeps you waiting. What sounds in that bar is as important as the tune, and it is the same every time but once.",
+  "band": "your own: an electric piano (real-tine) opens, written note by note; a finger bass that talks with the kick; two parts of hummed voices (two players with the voice real-oohs, one of them answering) that fill the empty bar; finger snaps instead of a snare; a slow, deep half-time beat. No pad."
+ },
+ {
+  "writer": 4,
+  "hook": "Wait Up for Me",
+  "up": -2,
+  "style": "pop",
+  "line": "Somebody on the way home, late, on the phone to the one who waits, in a kitchen with a light on. Bar 3 is EMPTY for the voice for three beats: the singer keeps you waiting. What sounds in that bar is as important as the tune, and it is the same every time but once.",
+  "band": "your own: a dull upright piano (real-grand-dark) opens, written note by note; a muted trumpet that has the empty bar to itself; an upright bass; dusty, swinging drums, few. No pad, no voices besides the singer."
+ },
+ {
+  "writer": 5,
+  "hook": "Come Home Wrong",
+  "style": "rnb",
+  "line": "To somebody who does not dare to come back: come as you are. Three notes, bent up a semitone the second time (G, G sharp); in bars 5 and 6 the same call bends down (B, B flat); bar 7 opens; bar 8 sighs G sharp to G home. There is silence after every call; what answers there must never step on the bent note.",
+  "band": "your own: a jazz organ opens, church on a weekday, written note by note; an upright bass; a small hummed choir (two players with real-oohs in two parts) that answers in the silences; a slow beat with a side stick or snaps and much air."
+ },
+ {
+  "writer": 6,
+  "hook": "Come Home Wrong",
+  "style": "ballad",
+  "line": "To somebody who does not dare to come back: come as you are. Three notes, bent up a semitone the second time (G, G sharp); in bars 5 and 6 the same call bends down (B, B flat); bar 7 opens; bar 8 sighs G sharp to G home. There is silence after every call; what answers there must never step on the bent note.",
+  "band": "your own: a jazz guitar opens, written note by note, with the bent note already in its chords; an electric piano that enters with the hook; a round bass; a clarinet or a cello that answers with two notes at most; brushes. No choir, no strings."
+ }
+]
