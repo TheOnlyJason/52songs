@@ -1,6 +1,6 @@
 import * as M from '../model.js';
 import { el } from '../record/dom.js';
-import { icon, under } from '../ui.js';
+import { hush, icon, under } from '../ui.js';
 import { answer } from '../tune/plan.js';
 import { has } from './enter.js';
 import { settings } from '../record/mic.js';
@@ -19,7 +19,7 @@ export class Singing {
     const { app } = this; if (this.box || !app.record) return; if (app.readOnly) return app.edit(); if (this.rec.phase !== 'idle') return app.say('Something is being recorded: stop that first'); const s = app.project.sections[i]; if (!s) return; const { player: pl } = app;
     dispatchEvent(new Event('studio:covered')); if (pl.playing) pl.pause(); this.i = i; this.part = part; this.from = part?.from ?? s.t; this.to = part?.to ?? s.t + s.len; this.name = part?.name ?? s.name; this.week = app.state.week; this.text = part ? partOf({ ...app.project, sections: [{ ...s, name: s.name, t: this.from, len: this.to - this.from }] }, 0) : partOf(app.project, i); this.mine = []; this.take = this.made = this.job = this.ahead = null; this.placing = this.busy = this.leaving = false; this.way = settings.get().voice === 'tuned' ? 'tuned' : 'sung'; this.before = { mode: app.state.mode, loop: app.state.loop, looping: app.state.looping, rest: pl.rest };
     if (!this.told) { this.told = true; this.rec.on(phase => { if (phase === 'saving' && this.box && /count|on$/.test(this.step)) this.atOnce(); }); }
-    app.set({ mode: 'song', looping: false }); this.back = document.activeElement; this.build(); this.say_ = app.say; this.warn_ = app.warn; app.say = app.warn = (...a) => this.note(...a);
+    app.set({ mode: 'song', looping: false }); hush(); this.back = document.activeElement; this.build(); this.say_ = app.say; this.warn_ = app.warn; app.say = app.warn = (...a) => this.note(...a);
     this.keys = e => { if (document.querySelector('#dialog').open || !document.querySelector('#menu').hidden) return; const t = this.box.contains(e.target) && e.target.tagName === 'BUTTON'; if (e.key === 'Tab') { const l = [...this.box.querySelectorAll('button:not([hidden]):not(:disabled)')].filter(b => b.offsetWidth), at = l.indexOf(document.activeElement); e.preventDefault(); l[(at + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus(); } else if (e.key === 'Escape') { e.preventDefault(); this.away(); } else if (e.key === ' ' || e.key === 'Enter') { if (!t) { e.preventDefault(); if (!e.repeat) this.main.click(); } } if (!t || !/^( |Enter)$/.test(e.key)) e.stopPropagation(); }; addEventListener('keydown', this.keys, true);
     this.seen = () => { if (!document.hidden && this.box && this.awake) this.light(true); }; document.addEventListener('visibilitychange', this.seen); this.be('ready'); this.box.tabIndex = -1; this.box.focus({ preventScroll: true }); const draw = () => { if (!this.box) return; this.frame(); requestAnimationFrame(draw); }; requestAnimationFrame(draw);
   }
